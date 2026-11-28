@@ -138,7 +138,8 @@ class AssetTests(unittest.TestCase):
 
     def test_a_wrongly_approved_test_or_secret_key_is_still_refused(self):
         # Even if a test-only or secret key were approved by mistake (its hash in the config), the bundle is refused.
-        for bad in ['sb_publishable_TESTONLY_not_a_real_key', 'sb_publishable_CI_COMPILE_ONLY_0000', 'sb_secret_abcdefghijklmnop']:
+        for bad in ['sb_publishable_TESTONLY_not_a_real_key', 'sb_publishable_CI_COMPILE_ONLY_0000', 'sb_secret_abcdefghijklmnop',
+                    'eyJhbGciOiJIUzI1NiJ9.e30.legacyjwt']:
             with self.subTest(key=bad[:18]), self.assertRaises(ValueError):
                 self.check(key=bad, key_sha=hashlib.sha256(bad.encode()).hexdigest())
 
