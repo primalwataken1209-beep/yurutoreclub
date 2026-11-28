@@ -3468,7 +3468,8 @@ function ytDelLegacyDone(d){
   if(!supabaseClient)return {data:null,error:t('legal.delFail')};
   if(!uid||uid==='guest')return {data:null,error:t('legal.delNeedLogin')};
   try{
-    const {data,error}=await supabaseClient.functions.invoke('delete-account',{body:{}});
+    /* accepts: このクライアントが理解する応答の形。新しい本番の関数は、これがない旧いクライアントの要求を、ジョブの作成・削除の前に拒否できる */
+    const {data,error}=await supabaseClient.functions.invoke('delete-account',{body:{accepts:['yt-deletion-v1','legacy-hard-delete']}});
     if(error)throw error;
     if(ytDelAccepted(data))return {data,pending:true};      // U1: 受付（完了ではない）
     if(ytDelLegacyDone(data))return {data,done:true};       // 旧い本番: サーバーの削除の完了

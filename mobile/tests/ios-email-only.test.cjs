@@ -165,3 +165,63 @@ test('simulated success: reset mail → link back to the app → PASSWORD_RECOVE
   assert.match(s.w.document.getElementById('root').textContent,/新しいパスワードを保存しました/,'saved');
   assert.equal(s.log.open.length,0);assert.deepEqual(s.remote,[]);
 });
+// ── Google-only account adds a password (simulated server; NOT a check of the real Supabase project) ──
+// Supabase docs (auth-identity-linking FAQ): a user created with OAuth can add a password with updateUser({password})
+// while signed in; the recovery link (resetPasswordForEmail → PASSWORD_RECOVERY) gives that signed-in session.
+// Conditions checked here on the app side: no sign-up, the same UUID, the Google identity kept, records read by the same UUID.
+const GUID='00000000-0000-4000-8000-0000000000bb';
+function googleOnlySupabase(){
+  const calls=[];let password=null;
+  const now=()=>Math.floor(Date.now()/1000);
+  const jwt=()=>{const b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');return b({alg:'HS256',typ:'JWT'})+'.'+b({sub:GUID,aud:'authenticated',role:'authenticated',exp:now()+3600,iat:now()})+'.sig';};
+  const user=()=>({id:GUID,aud:'authenticated',role:'authenticated',email:'google-user@example.test',email_confirmed_at:new Date().toISOString(),
+    app_metadata:{provider:'google',providers:password?['google','email']:['google']},user_metadata:{},
+    identities:[{provider:'google',identity_id:'g-1',user_id:GUID},...(password?[{provider:'email',identity_id:'e-1',user_id:GUID}]:[])]});
+  const session=()=>({access_token:jwt(),token_type:'bearer',expires_in:3600,expires_at:now()+3600,refresh_token:'fake-refresh',user:user()});
+  const fetch=async(url,init)=>{
+    const u=new URL(String(url)),method=(init&&init.method)||'GET',body=init&&init.body?String(init.body):'';calls.push({url:u,method,body});
+    const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
+    if(u.pathname==='/auth/v1/token'&&u.searchParams.get('grant_type')==='pkce')return json(session());
+    if(u.pathname==='/auth/v1/token'&&u.searchParams.get('grant_type')==='password'){
+      const b=JSON.parse(body||'{}');return password&&b.password===password&&b.email==='google-user@example.test'?json(session()):json({error:'invalid_grant'},400);}
+    if(u.pathname==='/auth/v1/recover')return json({});
+    if(u.pathname==='/auth/v1/user'&&method==='PUT'){const b=JSON.parse(body||'{}');if(b.password)password=b.password;return json(user());}
+    if(u.pathname==='/auth/v1/user')return json(user());
+    if(u.pathname==='/auth/v1/logout')return new Response(null,{status:204});
+    if(u.pathname.startsWith('/rest/v1/'))return json([]);
+    return json({});
+  };
+  return {fetch,calls};
+}
+test('simulated: a Google-only account adds a password via the reset link and then signs in by email with the same UUID',async t=>{
+  const sb=googleOnlySupabase();
+  const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
+  const c=s.w.eval('supabaseClient'),events=[];c.auth.onAuthStateChange(e=>events.push(e));
+  // Before: no password yet → email sign-in is refused, nothing is created.
+  await s.click('ログイン');
+  s.fill(EMAIL,'google-user@example.test');s.fill('input[type=password]','new-password-123');await s.click('ログインする');await settle(500);
+  assert.equal((await c.auth.getSession()).data.session,null,'no session before a password exists');
+  // Recovery link → PASSWORD_RECOVERY → new password.
+  await s.click('パスワードを忘れた方はこちら');s.fill(EMAIL,'google-user@example.test');await s.click('再設定メールを送る');await settle(300);
+  assert.equal(await s.w.YT_NATIVE.handleUrl(CALLBACK+'?code=recovery-google-1'),true);await settle(800);
+  assert.ok(events.includes('PASSWORD_RECOVERY'));
+  for(const id of ['recovery-password','recovery-confirm']){const el=s.w.document.getElementById(id);
+    Object.getOwnPropertyDescriptor(s.w.HTMLInputElement.prototype,'value').set.call(el,'new-password-123');el.dispatchEvent(new s.w.Event('input',{bubbles:true}));}
+  await settle();s.button('パスワードを保存').click();await settle(600);
+  assert.match(s.w.document.getElementById('root').textContent,/新しいパスワードを保存しました/);
+  // Then sign out and sign in with the email password.
+  await c.auth.signOut();await settle(300);
+  const fresh=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
+  await fresh.click('ログイン');
+  fresh.fill(EMAIL,'google-user@example.test');fresh.fill('input[type=password]','new-password-123');await fresh.click('ログインする');await settle(700);
+  const after=(await fresh.w.eval('supabaseClient').auth.getSession()).data.session;
+  assert.equal(after&&after.user.id,GUID,'same UUID');
+  assert.deepEqual([...after.user.identities].map(i=>i.provider).sort(),['email','google'],'the Google identity is kept and email is added');
+  assert.equal(sb.calls.some(x=>x.url.pathname==='/auth/v1/signup'),false,'no new account');
+  assert.equal(sb.calls.some(x=>x.url.pathname.includes('/identities')),false,'no identity unlinking');
+  assert.equal(sb.calls.some(x=>x.url.pathname==='/auth/v1/user'&&x.method==='DELETE'),false);
+  // Existing server records are read by the same UUID.
+  const reads=sb.calls.filter(x=>x.url.pathname==='/rest/v1/profiles'&&x.method==='GET').map(x=>decodeURIComponent(x.url.search));
+  assert.ok(reads.some(q=>q.includes('id=eq.'+GUID)),'profile read by the same UUID');
+  assert.equal(reads.some(q=>/id=eq\.(?!00000000-0000-4000-8000-0000000000bb)/.test(q)),false,'no other UUID');
+});

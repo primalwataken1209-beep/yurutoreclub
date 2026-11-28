@@ -11,7 +11,7 @@ const settle=(ms=250)=>new Promise(r=>setTimeout(r,ms));
 
 async function setup(t,{lang='ja',answer}){
   const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{url:'http://offline.invalid/',runScripts:'outside-only',pretendToBeVisual:true});t.after(()=>dom.window.close());
-  const w=dom.window,calls=[],errors=[];
+  const w=dom.window,calls=[],errors=[],bodies=[];
   w.localStorage.setItem('yurutore_language',lang);
   w.fetch=()=>{throw Error('No network');};w.XMLHttpRequest=function(){throw Error('No network');};w.WebSocket=function(){throw Error('No network');};
   w.matchMedia=()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}});
@@ -25,7 +25,7 @@ async function setup(t,{lang='ja',answer}){
     select:()=>({eq:()=>({maybeSingle:()=>Promise.resolve({data:row,error:null})})})};
   w.supabase={createClient:()=>({from:tb=>tb==='profiles'?profiles:q({data:[],error:null,count:0}),
     storage:{from:()=>({download:async()=>({data:null,error:{message:'none'}})})},rpc:()=>q({data:null,error:null}),
-    functions:{invoke:async(name)=>{calls.push(['invoke',name]);return invokeImpl(name);}},
+    functions:{invoke:async(name,opts)=>{calls.push(['invoke',name]);bodies.push(opts&&opts.body);return invokeImpl(name);}},
     auth:{getSession:async()=>({data:{session}}),getUser:async()=>({data:{user:session&&session.user}}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>{calls.push(['signOut']);session=null;return {error:null};}}})};
   for(const [pkg,file] of [['react','react.production.min.js'],['react-dom','react-dom.production.min.js']])w.eval(fs.readFileSync(path.join(path.dirname(require.resolve(pkg+'/package.json')),'umd',file),'utf8'));
@@ -36,7 +36,7 @@ async function setup(t,{lang='ja',answer}){
   const L=lang==='ja'?{prof:'プロフ',del:'アカウントを削除',go:'削除へ進む',confirm:'削除する'}:{prof:'Profile',del:'Delete account',go:'Continue to delete',confirm:'Delete account'};
   const runDeletion=async()=>{await click(L.prof,400);await click(L.del);await click(L.go);
     const buttons=[...doc.querySelectorAll('button')].filter(b=>b.textContent.trim()===L.confirm);assert.ok(buttons.length>=1);buttons.at(-1).click();await settle(500);};
-  return {w,doc,calls,errors,runDeletion,setInvoke:fn=>{invokeImpl=fn;},text:()=>doc.getElementById('root').textContent};
+  return {w,doc,calls,errors,bodies,runDeletion,setInvoke:fn=>{invokeImpl=fn;},text:()=>doc.getElementById('root').textContent};
 }
 const PENDING={ja:'退会の手続きを受け付けました。削除の確認には少し時間がかかります。',en:'We have received your deletion request. Confirming the deletion takes a little time.'};
 const FAIL={ja:'アカウントを削除できませんでした',en:"We couldn't delete your account"};
@@ -148,3 +148,9 @@ for(const [name,answer] of Object.entries(legacyBad)){
     assert.equal(s.text().includes(DONE.ja),false);assert.equal(deviceLeft(s),before,'device data untouched');
   });
 }
+// The request says which replies this client understands, so a new production function can refuse older clients before it
+// creates a job or deletes anything (non-destructive refusal). The old function ignores the body.
+test('the deletion request carries the reply forms this client understands',async t=>{
+  const s=await setup(t,{answer:reply('awaiting_assurance')});await s.runDeletion();
+  assert.equal(JSON.stringify(s.bodies),JSON.stringify([{accepts:['yt-deletion-v1','legacy-hard-delete']}]),'one request with the marker (objects come from the page realm)');
+});
