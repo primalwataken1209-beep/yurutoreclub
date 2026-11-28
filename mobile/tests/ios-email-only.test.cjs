@@ -170,13 +170,14 @@ test('simulated success: reset mail → link back to the app → PASSWORD_RECOVE
 // while signed in; the recovery link (resetPasswordForEmail → PASSWORD_RECOVERY) gives that signed-in session.
 // Conditions checked here on the app side: no sign-up, the same UUID, the Google identity kept, records read by the same UUID.
 const GUID='00000000-0000-4000-8000-0000000000bb';
-function googleOnlySupabase(){
+function googleOnlySupabase({addEmailIdentity}={}){
+  // addEmailIdentity: whether the stand-in server lists an email identity after the password is added (an assumption either way).
   const calls=[];let password=null;
   const now=()=>Math.floor(Date.now()/1000);
   const jwt=()=>{const b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');return b({alg:'HS256',typ:'JWT'})+'.'+b({sub:GUID,aud:'authenticated',role:'authenticated',exp:now()+3600,iat:now()})+'.sig';};
   const user=()=>({id:GUID,aud:'authenticated',role:'authenticated',email:'google-user@example.test',email_confirmed_at:new Date().toISOString(),
-    app_metadata:{provider:'google',providers:password?['google','email']:['google']},user_metadata:{},
-    identities:[{provider:'google',identity_id:'g-1',user_id:GUID},...(password?[{provider:'email',identity_id:'e-1',user_id:GUID}]:[])]});
+    app_metadata:{provider:'google',providers:password&&addEmailIdentity?['google','email']:['google']},user_metadata:{},
+    identities:[{provider:'google',identity_id:'g-1',user_id:GUID},...(password&&addEmailIdentity?[{provider:'email',identity_id:'e-1',user_id:GUID}]:[])]});
   const session=()=>({access_token:jwt(),token_type:'bearer',expires_in:3600,expires_at:now()+3600,refresh_token:'fake-refresh',user:user()});
   const fetch=async(url,init)=>{
     const u=new URL(String(url)),method=(init&&init.method)||'GET',body=init&&init.body?String(init.body):'';calls.push({url:u,method,body});
@@ -193,8 +194,8 @@ function googleOnlySupabase(){
   };
   return {fetch,calls};
 }
-test('simulated: a Google-only account adds a password via the reset link and then signs in by email with the same UUID',async t=>{
-  const sb=googleOnlySupabase();
+for(const addEmailIdentity of [false,true])test('simulated: a Google-only account adds a password via the reset link and signs in by email with the same UUID (server lists email identity: '+addEmailIdentity+')',async t=>{
+  const sb=googleOnlySupabase({addEmailIdentity});
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
   const c=s.w.eval('supabaseClient'),events=[];c.auth.onAuthStateChange(e=>events.push(e));
   // Before: no password yet → email sign-in is refused, nothing is created.
@@ -216,11 +217,11 @@ test('simulated: a Google-only account adds a password via the reset link and th
   fresh.fill(EMAIL,'google-user@example.test');fresh.fill('input[type=password]','new-password-123');await fresh.click('ログインする');await settle(700);
   const after=(await fresh.w.eval('supabaseClient').auth.getSession()).data.session;
   assert.equal(after&&after.user.id,GUID,'same UUID');
-  assert.deepEqual([...after.user.identities].map(i=>i.provider).sort(),['email','google'],'the Google identity is kept and email is added');
+  assert.ok([...after.user.identities].some(i=>i.provider==='google'),'the Google identity is kept (listing an email identity is up to the server)');
   assert.equal(sb.calls.some(x=>x.url.pathname==='/auth/v1/signup'),false,'no new account');
   assert.equal(sb.calls.some(x=>x.url.pathname.includes('/identities')),false,'no identity unlinking');
   assert.equal(sb.calls.some(x=>x.url.pathname==='/auth/v1/user'&&x.method==='DELETE'),false);
-  // Existing server records are read by the same UUID.
+  // The app reads server records by the same UUID (the stand-in returns no rows: this does not show that real records are kept).
   const reads=sb.calls.filter(x=>x.url.pathname==='/rest/v1/profiles'&&x.method==='GET').map(x=>decodeURIComponent(x.url.search));
   assert.ok(reads.some(q=>q.includes('id=eq.'+GUID)),'profile read by the same UUID');
   assert.equal(reads.some(q=>/id=eq\.(?!00000000-0000-4000-8000-0000000000bb)/.test(q)),false,'no other UUID');
