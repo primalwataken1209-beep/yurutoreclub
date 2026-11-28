@@ -132,6 +132,15 @@ class AssetTests(unittest.TestCase):
         for bad_sha in [None, '', KEY, hashlib.sha256(b'other').hexdigest()]:
             with self.subTest(sha=bad_sha), self.assertRaises(ValueError):
                 self.check(key_sha=bad_sha)
+        # The definition points at a non-Supabase host while the production URL appears only in a comment (no other project named).
+        with self.assertRaises(ValueError):
+            self.check(bundle="// " + P + "\nconst SUPABASE_URL = 'https://evil.example';\nconst SUPABASE_ANON_KEY = '" + KEY + "';\n")
+
+    def test_a_wrongly_approved_test_or_secret_key_is_still_refused(self):
+        # Even if a test-only or secret key were approved by mistake (its hash in the config), the bundle is refused.
+        for bad in ['sb_publishable_TESTONLY_not_a_real_key', 'sb_publishable_CI_COMPILE_ONLY_0000', 'sb_secret_abcdefghijklmnop']:
+            with self.subTest(key=bad[:18]), self.assertRaises(ValueError):
+                self.check(key=bad, key_sha=hashlib.sha256(bad.encode()).hexdigest())
 
     def test_refusal_messages_never_carry_the_key(self):
         for kw in [dict(key='sb_publishable_SomeOtherKey_000'), dict(key='sb_publishable_TESTONLY_x_000')]:
