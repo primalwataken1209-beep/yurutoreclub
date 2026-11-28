@@ -90,3 +90,61 @@ test('network failure (invoke throws) → failure, device data kept',async t=>{
   await s.runDeletion();
   assert.ok(s.text().includes(FAIL.ja));assert.equal(deviceLeft(s),before);
 });
+
+// ── Old production server (delete-account before U1, e.g. production version 3): a completed hard delete ──
+// Accepted only in its exact shape: every known step once (done or skipped), in order, ending with auth.users(hard delete).
+// This is a completed server-side deletion (not the U1 write refusal); it says nothing about images still being uploaded.
+const DONE={ja:'アカウントを削除しました。',en:'Your account has been deleted.'};
+const legacyFull=['storage:avatars(1)','storage:post-images(2)','user_progress','app_events','blocks:blocker','blocks:blocked','reports',
+  'profiles(+posts/comments/reactions/follows cascade)','auth.users(hard delete)'];
+const legacy=(deleted,skipped=[],extra={})=>({data:{ok:true,deleted,skipped,...extra},error:null});
+const legacyGood={
+  'every step done':legacy(legacyFull),
+  'no images (count 0)':legacy(['storage:avatars(0)','storage:post-images(0)',...legacyFull.slice(2)]),
+  'missing tables skipped':legacy(['storage:avatars(0)','user_progress','profiles(+posts/comments/reactions/follows cascade)','auth.users(hard delete)'],
+    ['storage:post-images','app_events','blocks','reports']),
+  'blocked side not removed':legacy(legacyFull.filter(x=>x!=='blocks:blocked')),
+};
+for(const [name,answer] of Object.entries(legacyGood))for(const lang of ['ja','en']){
+  test(`${lang}: old server completed (${name}) → signed out, local data cleared, "deleted" notice, no pending/failure text`,async t=>{
+    const s=await setup(t,{lang,answer});
+    assert.ok(deviceLeft(s)>0);
+    await s.runDeletion();
+    assert.deepEqual(s.calls.map(c=>c[0]),['invoke','signOut']);
+    assert.ok(s.text().includes(DONE[lang]));assert.equal(s.text().includes(PENDING[lang]),false);assert.equal(s.text().includes(FAIL[lang]),false);
+    assert.equal(deviceLeft(s),0);assert.deepEqual(s.errors,[]);
+  });
+}
+// U1 replies are still "received", never "deleted".
+test('U1 accepted reply never shows the "deleted" notice',async t=>{
+  const s=await setup(t,{answer:reply('awaiting_assurance')});await s.runDeletion();
+  assert.ok(s.text().includes(PENDING.ja));assert.equal(s.text().includes(DONE.ja),false);
+});
+const legacyBad={
+  'auth deletion missing':legacy(legacyFull.slice(0,-1)),
+  'auth deletion not last':legacy([...legacyFull.slice(0,-2),'auth.users(hard delete)',legacyFull.at(-2)]),
+  'a step missing (neither done nor skipped)':legacy(legacyFull.filter(x=>x!=='reports')),
+  'a step both done and skipped':legacy(legacyFull,['reports']),
+  'unknown step':legacy([...legacyFull.slice(0,-1),'something_else','auth.users(hard delete)']),
+  'unknown skipped name':legacy(legacyFull.filter(x=>x!=='reports'),['reports','other']),
+  'duplicate step':legacy([legacyFull[0],...legacyFull]),
+  'steps out of order':legacy([legacyFull[2],legacyFull[0],legacyFull[1],...legacyFull.slice(3)]),
+  'blocked without blocker':legacy(legacyFull.filter(x=>x!=='blocks:blocker'),['blocks']),
+  'image count not a number':legacy(['storage:avatars(x)',...legacyFull.slice(1)]),
+  'skipped missing':{data:{ok:true,deleted:legacyFull},error:null},
+  'deleted not a list':{data:{ok:true,deleted:'auth.users(hard delete)',skipped:[]},error:null},
+  'with an error field':legacy(legacyFull,[],{error:'x'}),
+  'with a step field':legacy(legacyFull,[],{step:'profiles'}),
+  'mixed with the U1 contract':legacy(legacyFull,[],{accepted:true,contract:'yt-deletion-v1',job:JOB,status:'awaiting_assurance'}),
+  'ok:false with the old list':{data:{ok:false,deleted:legacyFull,skipped:[]},error:null},
+  'U1 contract with ok:true':{data:{ok:true,accepted:true,contract:'yt-deletion-v1',job:JOB,status:'awaiting_assurance'},error:null},
+};
+for(const [name,answer] of Object.entries(legacyBad)){
+  test(`not accepted (${name}) → failure, still signed in, device data kept`,async t=>{
+    const s=await setup(t,{answer});
+    const before=deviceLeft(s);assert.ok(before>0);
+    await s.runDeletion();
+    assert.ok(s.text().includes(FAIL.ja));assert.equal(s.calls.some(c=>c[0]==='signOut'),false);
+    assert.equal(s.text().includes(DONE.ja),false);assert.equal(deviceLeft(s),before,'device data untouched');
+  });
+}

@@ -220,6 +220,7 @@ ja:{
     delFailContact:'解決しない場合はお問い合わせください',
     delNeedLogin:'アカウントの削除にはログインが必要だよ🐼',
     delPending:'退会の手続きを受け付けました。削除の確認には少し時間がかかります。',
+    delDone:'アカウントを削除しました。',
     menuAria:'この投稿のメニュー',
     report:'この投稿を通報', reportComment:'このコメントを通報', reportUser:'このユーザーを通報',
     reportTitle:'通報する', reportSub:'どんな内容か教えてね。運営だけが確認します。',
@@ -509,6 +510,7 @@ en:{
     delFailContact:'If this keeps happening, please contact us',
     delNeedLogin:'You need to be signed in to delete an account 🐼',
     delPending:'We have received your deletion request. Confirming the deletion takes a little time.',
+    delDone:'Your account has been deleted.',
     menuAria:'Post menu',
     report:'Report post', reportComment:'Report comment', reportUser:'Report user',
     reportTitle:'Report', reportSub:'Tell us what the problem is. Only we can see this.',
@@ -3438,15 +3440,38 @@ function snsAutoPostBody(act){
 }
 
 
-/* delete-account の受付済みの応答（契約 yt-deletion-v1）。合わない・通信失敗なら端末のデータを消さない */
-function ytDelAccepted(d){return !!d&&d.accepted===true&&d.contract==='yt-deletion-v1'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(d.job))&&['in_progress','awaiting_assurance','needs_retry','needs_operator'].includes(d.status);}
-async function ytDeleteAccount(uid){
+/* delete-account の受付済みの応答（契約 yt-deletion-v1、U1）。受付であって削除の完了ではない。ok:true との組み合わせは矛盾として受け付けない */
+function ytDelAccepted(d){return !!d&&d.ok===false&&d.accepted===true&&d.contract==='yt-deletion-v1'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(d.job))&&['in_progress','awaiting_assurance','needs_retry','needs_operator'].includes(d.status);}
+/* 本番の旧い delete-account（U1 の前）の完了の応答。ok:true だけでは成功にしない。手順の名前がすべて既知で、各手順が「実行」か「スキップ」の
+   どちらか1回だけ、決まった順で、最後が auth.users(hard delete) のときだけ完了とみなす。ほかの項目（error・step・accepted・job など）があれば矛盾として拒否 */
+const YT_DEL_LEGACY_STEPS=[['storage:avatars',/^storage:avatars\(\d{1,6}\)$/],['storage:post-images',/^storage:post-images\(\d{1,6}\)$/],
+  ['user_progress',/^user_progress$/],['app_events',/^app_events$/],['blocks',/^blocks:blocker$/],['reports',/^reports$/],
+  ['profiles',/^profiles\(\+posts\/comments\/reactions\/follows cascade\)$/]];
+function ytDelLegacyDone(d){
+  if(!d||typeof d!=='object'||Array.isArray(d)||d.ok!==true)return false;
+  if(Object.keys(d).some(k=>!['ok','deleted','skipped'].includes(k)))return false;
+  const done=d.deleted,skip=d.skipped;
+  if(!Array.isArray(done)||!Array.isArray(skip)||!done.every(x=>typeof x==='string')||!skip.every(x=>typeof x==='string'))return false;
+  if(new Set(done).size!==done.length||new Set(skip).size!==skip.length)return false;
+  if(done[done.length-1]!=='auth.users(hard delete)')return false;
+  const rest=done.slice(0,-1),order=[];
+  for(const [name,re] of YT_DEL_LEGACY_STEPS){
+    const i=rest.findIndex(x=>re.test(x)),s=skip.includes(name);
+    if((i>=0)===s)return false;                       // 実行とスキップの両方、またはどちらもない
+    if(i>=0)order.push(i);
+    if(name==='blocks'){const j=rest.indexOf('blocks:blocked');if(j>=0){if(i<0||j!==i+1)return false;order.push(j);}}
+  }
+  if(order.length!==rest.length)return false;         // 知らない手順がある
+  for(let k=1;k<order.length;k++)if(order[k]<=order[k-1])return false;
+  return skip.every(n=>YT_DEL_LEGACY_STEPS.some(([x])=>x===n));
+}async function ytDeleteAccount(uid){
   if(!supabaseClient)return {data:null,error:t('legal.delFail')};
   if(!uid||uid==='guest')return {data:null,error:t('legal.delNeedLogin')};
   try{
     const {data,error}=await supabaseClient.functions.invoke('delete-account',{body:{}});
     if(error)throw error;
-    if(ytDelAccepted(data))return {data,pending:true};
+    if(ytDelAccepted(data))return {data,pending:true};      // U1: 受付（完了ではない）
+    if(ytDelLegacyDone(data))return {data,done:true};       // 旧い本番: サーバーの削除の完了
     throw new Error((data&&data.error)||'delete not accepted');
   }catch(e){
     try{ console.error('[delete-account]',e); }catch(_){}
@@ -3977,6 +4002,7 @@ function AppLogic({devId}){
     setForceAuthScreen(true);
     setShowWelcomeGate(true);
     if(r.pending)setAuthNotice(t('legal.delPending'));
+    else if(r.done)setAuthNotice(t('legal.delDone'));
     return {ok:true};
   };
 
