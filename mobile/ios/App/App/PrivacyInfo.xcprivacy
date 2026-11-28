@@ -115,6 +115,20 @@
 			</array>
 		</dict>
 		<dict>
+			<!-- Emails or text messages: the conversation with Panjiro (the user's text, the reply and the time) is synced while
+			     signed in (user_progress). Replies are made on the device; no outside AI service. Not person-to-person messages. -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeEmailsOrTextMessages</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
 			<!-- Gameplay content: the saved game-like progress synced while signed in (user_progress: pandaPoints,
 			     completedMissions, missionHistory; app.js DEF). Apple's additional guidance: game saves / gameplay logic ->
 			     declare Gameplay Content. Other User Content is for free-form text, which these values are not. -->

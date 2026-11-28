@@ -1,0 +1,6 @@
+{
+  "appId": "club.yurutore.app",
+  "supabaseRef": "eszheiabjwehcbrteqza",
+  "displayName": null,
+  "note": "displayName stays null until the owner approves the App Store display name; every production check refuses while it is null."
+}

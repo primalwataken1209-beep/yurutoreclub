@@ -138,9 +138,12 @@ test('iOS: only exempt (OS-provided) encryption is declared, and the privacy man
   // Not in this app manifest: device or advertising IDs (devId is the fixed label 'ios'/'android' used only as a local storage key),
   // precise location. Customer Support: the app itself sends no support data (the contact page only opens a mailto: link);
   // whether the App Store Connect label declares the support email is a separate decision, not settled by this test.
+  // The Panjiro conversation (user text, reply, time) is synced while signed in: Emails or Text Messages (Work's classification).
+  // Diagnostics/performance are server-side request logs, not data the app itself sends; they are App Store Connect answers only.
   const expected={Name:['AppFunctionality'],EmailAddress:['AppFunctionality'],UserID:['AppFunctionality','Analytics'],PhotosorVideos:['AppFunctionality'],
     OtherUserContent:['AppFunctionality'],Fitness:['AppFunctionality','ProductPersonalization'],Health:['AppFunctionality','ProductPersonalization'],
-    GameplayContent:['AppFunctionality'],ProductInteraction:['Analytics'],Contacts:['AppFunctionality'],CoarseLocation:['AppFunctionality']};
+    EmailsOrTextMessages:['AppFunctionality'],GameplayContent:['AppFunctionality'],ProductInteraction:['Analytics'],Contacts:['AppFunctionality'],
+    CoarseLocation:['AppFunctionality']};
   assert.deepEqual(entries.map(e=>e.type).sort(),Object.keys(expected).map(k=>'NSPrivacyCollectedDataType'+k).sort(),'exactly the reviewed types, once each');
   for(const e of entries){
     assert.equal(e.linked,'true',e.type+' linked');assert.equal(e.tracking,'false',e.type+' never used for tracking');
