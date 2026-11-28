@@ -35,5 +35,7 @@ test('the repository keeps the staging display name; production replaces it only
   assert.match(plist,/<key>CFBundleDisplayName<\/key>\s*<string>ゆるトレ倶楽部 STG<\/string>/);
   const rel=JSON.parse(fs.readFileSync(path.join(mobile,'release/ios-production.json'),'utf8'));
   assert.equal(rel.displayName,null,'no production name until the owner approves it');
+  assert.equal(rel.displayNameCandidate,'ゆるトレ倶楽部','the brand name is a candidate only');
+  assert.equal(rel.publishableKeySha256,null,'no production key until it is approved (stored as SHA-256 only)');
   assert.equal(rel.appId,'club.yurutore.app');assert.equal(rel.supabaseRef,'eszheiabjwehcbrteqza');
 });

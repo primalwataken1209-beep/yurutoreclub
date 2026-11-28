@@ -6,6 +6,7 @@ Every production entry point refuses unless an explicit approval, the reviewed S
 and an owner-approved display name are all given. The staging route (ios_signing_check.py, ios_testflight_upload.py,
 ios-testflight-upload.yml) is not changed and still accepts staging assets only.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -36,11 +37,39 @@ def approved_display_name(name):
     return name
 
 
+def approved_key_hash(value):
+    # The approved production publishable key is held as its SHA-256 only (the value itself is never logged or compared in clear).
+    require(isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None,
+            'Production publishable key is not approved (release/ios-production.json)')
+    return value
+
+
 def load_config(path=None):
     config = json.loads(Path(path or CONFIG).read_text(encoding='utf-8'))
     require(config.get('appId') == APP and config.get('supabaseRef') == PRODUCTION_REF, 'Release config changed')
     approved_display_name(config.get('displayName'))
+    approved_key_hash(config.get('publishableKeySha256'))
     return config
+
+
+def bundle_connection(bundle_text):
+    """The one SUPABASE_URL and the one SUPABASE_ANON_KEY definition in the compiled bundle (a URL elsewhere proves nothing)."""
+    urls = re.findall(r"""\bconst\s+SUPABASE_URL\s*=\s*['"]([^'"]*)['"]""", bundle_text)
+    keys = re.findall(r"""\bconst\s+SUPABASE_ANON_KEY\s*=\s*['"]([^'"]*)['"]""", bundle_text)
+    require(len(urls) == 1 and len(keys) == 1, 'SUPABASE_URL and SUPABASE_ANON_KEY must each be defined exactly once')
+    require(not re.search(r'\b(SUPABASE_URL|SUPABASE_ANON_KEY)\s*=(?!=)', re.sub(r"""\bconst\s+SUPABASE_(URL|ANON_KEY)\s*=""", '', bundle_text)),
+            'SUPABASE_URL or SUPABASE_ANON_KEY is reassigned')
+    return urls[0], keys[0]
+
+
+def check_bundle_connection(bundle_text, key_sha256):
+    url, key = bundle_connection(bundle_text)
+    require(url == PRODUCTION, 'The bundle connects to another project')
+    require(re.fullmatch(r'sb_publishable_[A-Za-z0-9_-]{10,200}', key) is not None, 'The bundle key is not a publishable key')
+    require('TESTONLY' not in key.upper() and 'CI_COMPILE_ONLY' not in key, 'The bundle carries a test-only key')
+    require(hashlib.sha256(key.encode('utf-8')).hexdigest() == key_sha256, 'The bundle key is not the approved production key')
+    hosts = set(re.findall(r'https://([a-z0-9]{20})\.supabase\.co', bundle_text))
+    require(hosts == {PRODUCTION_REF}, 'The bundle names another Supabase project')
 
 
 def production_request(env, config):
@@ -55,8 +84,9 @@ def production_request(env, config):
     return {'sha': sha, 'display_name': config['displayName'], 'email_only': mode == 'true'}
 
 
-def check_production_assets(public, email_only):
+def check_production_assets(public, email_only, key_sha256):
     public = Path(public)
+    approved_key_hash(key_sha256)
     info = json.loads((public / 'build-info.json').read_text(encoding='utf-8'))
     require(info.get('target') == 'production' and info.get('appId') == APP and info.get('supabaseUrl') == PRODUCTION,
             'Not a production build')
@@ -73,7 +103,7 @@ def check_production_assets(public, email_only):
     require(csp is not None, 'CSP missing')
     connect = [d for d in csp.group(1).split(';') if d.strip().startswith('connect-src')]
     require(len(connect) == 1 and connect[0].split()[1:] == [PRODUCTION], 'CSP connect-src must be the production project only')
-    require(PRODUCTION in (public / 'app.bundle.js').read_text(encoding='utf-8'), 'Production URL missing from the bundle')
+    check_bundle_connection((public / 'app.bundle.js').read_text(encoding='utf-8'), key_sha256)
     for f in public.rglob('*'):
         if f.is_file() and f.suffix.lower() in ('.js', '.html', '.json', '.css'):
             text = f.read_text(encoding='utf-8')
@@ -102,7 +132,7 @@ def main(env=None):
     env = os.environ if env is None else env
     config = load_config()
     request = production_request(env, config)
-    check_production_assets(Path.cwd() / 'ios/App/App/public', request['email_only'])
+    check_production_assets(Path.cwd() / 'ios/App/App/public', request['email_only'], config['publishableKeySha256'])
     # Signing, export and upload for production are a separate, approved step and are not part of this candidate.
     raise SystemExit('Production checks passed; signing/upload is not enabled in this candidate')
 

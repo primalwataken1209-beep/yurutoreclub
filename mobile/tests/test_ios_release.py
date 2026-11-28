@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import os
@@ -16,6 +17,8 @@ spec2.loader.exec_module(signing)
 
 SHA = 'a' * 40
 NAME = 'ApprovedName'   # synthetic; the real name is an owner decision and is not in the repository
+KEY = 'sb_publishable_SyntheticApproved_0001'   # synthetic, not a real key
+KEY_SHA = hashlib.sha256(KEY.encode()).hexdigest()
 
 
 def env(**kw):
@@ -25,7 +28,8 @@ def env(**kw):
     return {k: v for k, v in e.items() if v is not None}
 
 
-def write_assets(p, *, target='production', url=release.PRODUCTION, email_only=True, providers='[]', connect=None, extra=None):
+def write_assets(p, *, target='production', url=release.PRODUCTION, email_only=True, providers='[]', connect=None, extra=None,
+                 bundle=None, key=KEY):
     p = Path(p)
     (p / 'build-info.json').write_text(json.dumps(dict(target=target, appId=release.APP, supabaseUrl=url,
                                                        **({'iosEmailOnly': True} if email_only else {}))), encoding='utf-8')
@@ -36,12 +40,19 @@ def write_assets(p, *, target='production', url=release.PRODUCTION, email_only=T
                                         encoding='utf-8')
     csp = "default-src 'self'; connect-src " + (connect or url) + "; object-src 'none'"
     (p / 'index.html').write_text('<meta http-equiv="Content-Security-Policy" content="' + csp + '"/>', encoding='utf-8')
-    (p / 'app.bundle.js').write_text("const SUPABASE_URL='" + url + "';" + (extra or ''), encoding='utf-8')
+    if bundle is None:
+        bundle = ("const SUPABASE_URL = '" + url + "';\nconst SUPABASE_ANON_KEY = '" + key + "';\n"
+                  "const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);\n")
+    (p / 'app.bundle.js').write_text(bundle + (extra or ''), encoding='utf-8')
 
 
 class ReleaseConfigTests(unittest.TestCase):
-    def test_repository_config_refuses_until_the_name_is_approved(self):
-        self.assertIsNone(json.loads(release.CONFIG.read_text(encoding='utf-8'))['displayName'])
+    def test_repository_config_refuses_until_the_name_and_key_are_approved(self):
+        repo = json.loads(release.CONFIG.read_text(encoding='utf-8'))
+        self.assertIsNone(repo['displayName'])
+        self.assertIsNone(repo['publishableKeySha256'])
+        # The brand name is only a candidate: it would pass the name rules, but the guard stays closed while displayName is null.
+        self.assertEqual(release.approved_display_name(repo['displayNameCandidate']), 'ゆるトレ倶楽部')
         with self.assertRaises(ValueError):
             release.load_config()
         with mock.patch.dict(os.environ, env(), clear=True), self.assertRaises(ValueError):
@@ -54,14 +65,15 @@ class ReleaseConfigTests(unittest.TestCase):
                 release.approved_display_name(bad)
 
     def test_config_must_keep_app_id_and_project(self):
+        good = dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=NAME, publishableKeySha256=KEY_SHA)
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / 'c.json'
-            for cfg in [dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=NAME)]:
+            for cfg in [good]:
                 f.write_text(json.dumps(cfg), encoding='utf-8')
                 self.assertEqual(release.load_config(f)['displayName'], NAME)
-            for cfg in [dict(appId='other.app', supabaseRef=release.PRODUCTION_REF, displayName=NAME),
-                        dict(appId=release.APP, supabaseRef=release.STAGING_REF, displayName=NAME),
-                        dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=None)]:
+            for cfg in [dict(good, appId='other.app'), dict(good, supabaseRef=release.STAGING_REF), dict(good, displayName=None),
+                        dict(good, publishableKeySha256=None), dict(good, publishableKeySha256=KEY),
+                        dict(good, publishableKeySha256=KEY_SHA.upper()), dict(good, publishableKeySha256=KEY_SHA[:63])]:
                 f.write_text(json.dumps(cfg), encoding='utf-8')
                 with self.subTest(cfg=cfg), self.assertRaises(ValueError):
                     release.load_config(f)
@@ -87,10 +99,50 @@ class RequestTests(unittest.TestCase):
 
 
 class AssetTests(unittest.TestCase):
-    def check(self, request_email_only=True, **kw):
+    def check(self, request_email_only=True, key_sha=KEY_SHA, **kw):
         with tempfile.TemporaryDirectory() as d:
             write_assets(d, **kw)
-            release.check_production_assets(d, request_email_only)
+            release.check_production_assets(d, request_email_only, key_sha)
+
+    def test_connection_is_the_one_definition_with_the_approved_key(self):
+        P, S = release.PRODUCTION, 'https://' + release.STAGING_REF + '.supabase.co'
+        other = 'https://abcdefghijklmnopqrst.supabase.co'
+        cases = {
+            'wrong publishable key': dict(key='sb_publishable_SomeOtherKey_000'),
+            'test-only key': dict(key='sb_publishable_TESTONLY_not_a_real_key'),
+            'compile-only key': dict(key='sb_publishable_CI_COMPILE_ONLY_000'),
+            'secret key as anon key': dict(key='sb_secret_abcdefghijklmnop'),
+            'legacy JWT as anon key': dict(key='eyJhbGciOiJIUzI1NiJ9.e30.x'),
+            'right URL only in a comment, definition elsewhere':
+                dict(bundle="// " + P + "\nconst SUPABASE_URL = '" + other + "';\nconst SUPABASE_ANON_KEY = '" + KEY + "';\n"),
+            'right URL in a string, definition elsewhere':
+                dict(bundle="const note = '" + P + "';\nconst SUPABASE_URL = '" + other + "';\nconst SUPABASE_ANON_KEY = '" + KEY + "';\n"),
+            'two URL definitions': dict(extra="const SUPABASE_URL = '" + P + "';\n"),
+            'two key definitions': dict(extra="const SUPABASE_ANON_KEY = '" + KEY + "';\n"),
+            'URL reassigned later': dict(extra="SUPABASE_URL = '" + other + "';\n"),
+            'key reassigned later': dict(extra="window.SUPABASE_ANON_KEY = 'sb_publishable_SomeOtherKey_000';\n"),
+            'no URL definition': dict(bundle="const SUPABASE_ANON_KEY = '" + KEY + "';\n"),
+            'no key definition': dict(bundle="const SUPABASE_URL = '" + P + "';\n"),
+            'another project named in the bundle': dict(extra="fetch('" + other + "/rest/v1/x');\n"),
+            'staging project named in the bundle': dict(extra="fetch('" + S + "/rest/v1/x');\n"),
+        }
+        for label, kw in cases.items():
+            with self.subTest(case=label), self.assertRaises(ValueError):
+                self.check(**kw)
+        for bad_sha in [None, '', KEY, hashlib.sha256(b'other').hexdigest()]:
+            with self.subTest(sha=bad_sha), self.assertRaises(ValueError):
+                self.check(key_sha=bad_sha)
+
+    def test_refusal_messages_never_carry_the_key(self):
+        for kw in [dict(key='sb_publishable_SomeOtherKey_000'), dict(key='sb_publishable_TESTONLY_x_000')]:
+            with tempfile.TemporaryDirectory() as d:
+                write_assets(d, **kw)
+                try:
+                    release.check_production_assets(d, True, KEY_SHA)
+                    self.fail('not refused')
+                except ValueError as e:
+                    self.assertNotIn('sb_publishable_', str(e))
+                    self.assertNotIn(KEY_SHA, str(e))
 
     def test_production_assets_pass(self):
         self.check()
@@ -145,7 +197,8 @@ class MainTests(unittest.TestCase):
     def test_main_never_signs_even_when_every_check_passes(self):
         with tempfile.TemporaryDirectory() as d:
             cfg = Path(d) / 'c.json'
-            cfg.write_text(json.dumps(dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=NAME)), encoding='utf-8')
+            cfg.write_text(json.dumps(dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=NAME,
+                                           publishableKeySha256=KEY_SHA)), encoding='utf-8')
             pub = Path(d) / 'ios/App/App/public'
             pub.mkdir(parents=True)
             write_assets(pub)
