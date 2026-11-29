@@ -24,7 +24,7 @@ CONFIG = {'appId': release.APP, 'supabaseRef': release.PRODUCTION_REF, 'displayN
 def good_env(**over):
     env = dict(YT_PRODUCTION_APPROVAL=release.APPROVAL, YT_REVIEWED_SHA=SHA, GITHUB_SHA=SHA, GITHUB_REF=release.RELEASE_BRANCH,
                YT_APPROVED_DISPLAY_NAME='ゆるトレ倶楽部', YT_IOS_EMAIL_ONLY='true', GITHUB_ACTIONS='true',
-               YT_MANUAL_RELEASE_CONFIRMED='true', IOS_BUILD_NUMBER='4', ASC_KEY_ID='ABCDEFGHIJ',
+               YT_MANUAL_RELEASE_CONFIRMED='true', YT_DISTRIBUTION_REVIEWED='true', IOS_BUILD_NUMBER='4', ASC_KEY_ID='ABCDEFGHIJ',
                ASC_ISSUER_ID='00000000-0000-0000-0000-000000000001')
     env.update(over)
     return env
@@ -46,7 +46,8 @@ class WorkflowStaticTests(unittest.TestCase):
         text = workflow_text()
         guard = re.search(r'\n    if: (.+)\n', text).group(1)
         for part in ("github.ref == 'refs/heads/claude/ios-production-release'", 'inputs.reviewed_sha == github.sha',
-                     "inputs.approval == 'RELEASE_PRODUCTION_ONLY'", 'inputs.manual_release_confirmed'):
+                     "inputs.approval == 'RELEASE_PRODUCTION_ONLY'", 'inputs.manual_release_confirmed',
+                     'inputs.distribution_reviewed'):
             self.assertIn(part, guard)
         self.assertEqual(re.findall(r'\n    environment: (\S+)\n', text), ['ios-production'])
         self.assertIn('\npermissions:\n  contents: read\n', text)
@@ -105,6 +106,7 @@ class RequestTests(unittest.TestCase):
         for key, bad in [('YT_PRODUCTION_APPROVAL', 'UPLOAD_STAGING_ONLY'), ('YT_REVIEWED_SHA', 'c' * 40),
                          ('GITHUB_REF', 'refs/heads/claude/store-release-prep'), ('YT_APPROVED_DISPLAY_NAME', 'other'),
                          ('YT_IOS_EMAIL_ONLY', 'yes'), ('GITHUB_ACTIONS', ''), ('YT_MANUAL_RELEASE_CONFIRMED', 'false'),
+                         ('YT_DISTRIBUTION_REVIEWED', 'false'), ('YT_DISTRIBUTION_REVIEWED', ''),
                          ('IOS_BUILD_NUMBER', '3'), ('IOS_BUILD_NUMBER', '0'), ('IOS_BUILD_NUMBER', '04'), ('IOS_BUILD_NUMBER', ''),
                          ('ASC_KEY_ID', 'short'), ('ASC_ISSUER_ID', 'x')]:
             with self.subTest(key=key, value=bad), self.assertRaises(ValueError):
@@ -180,6 +182,116 @@ class UploadTests(unittest.TestCase):
                 self.assertNotIn('IOS_DISTRIBUTION_P12_PASSWORD', names)
                 self.assertTrue(set(names) <= {'PATH', 'HOME', 'TMPDIR', 'DEVELOPER_DIR', 'API_PRIVATE_KEYS_DIR'})
             self.assertIn('No build selection, review submission, release', (Path(d) / 'summary').read_text())
+
+
+class VersionTests(unittest.TestCase):
+    def test_repository_project_is_version_1_0(self):
+        prod.check_marketing_version((ROOT / 'mobile/ios/App/App.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
+
+    def test_other_or_mixed_versions_refuse(self):
+        for text in ('MARKETING_VERSION = 1.1;', 'MARKETING_VERSION = 1.0;\nMARKETING_VERSION = 1.0.1;', 'no version'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                prod.check_marketing_version(text)
+        prod.check_exported_version({'CFBundleShortVersionString': '1.0'})
+        for v in ('1.0.0', '1.1', None):
+            with self.subTest(v=v), self.assertRaises(ValueError):
+                prod.check_exported_version({'CFBundleShortVersionString': v})
+
+
+class AppleFailureTests(unittest.TestCase):
+    def run_upload(self, codes):
+        calls = []
+        class R:
+            def __init__(self, c): self.returncode = c
+        it = iter(codes)
+        def fake(args, env, **kw):
+            calls.append(args[-1])
+            return R(next(it))
+        with tempfile.TemporaryDirectory() as d:
+            ipa = Path(d) / 'test.ipa'
+            ipa.write_bytes(b'synthetic')
+            key = '-----BEGIN PRIVATE KEY-----\nsynthetic\n-----END PRIVATE KEY-----'
+            with patch.object(prod.subprocess, 'run', side_effect=fake), self.assertRaises(ValueError):
+                prod.upload_verified(ipa, hashlib.sha256(b'synthetic').hexdigest(), 'ABCDEFGHIJ', 'issuer', key, d, Path(d) / 'summary')
+            leftover = list(Path(d).glob('yt-prod-upload-*'))
+            summary = (Path(d) / 'summary')
+            return calls, leftover, summary.exists()
+
+    def test_validate_failure_never_uploads_and_removes_the_api_key(self):
+        calls, leftover, summary = self.run_upload([1])
+        self.assertEqual(calls, ['--validate-app'])
+        self.assertEqual(leftover, [], 'temporary API key directory removed')
+        self.assertFalse(summary, 'no success summary')
+
+    def test_upload_failure_is_not_retried(self):
+        calls, leftover, summary = self.run_upload([0, 1])
+        self.assertEqual(calls, ['--validate-app', '--upload-app'])
+        self.assertEqual(leftover, [])
+        self.assertFalse(summary)
+
+
+class CleanupTests(unittest.TestCase):
+    def fixture(self, d):
+        mobile = Path(d) / 'mobile'
+        (mobile / 'ios/App/App').mkdir(parents=True)
+        (mobile / 'ios/App/App.xcodeproj').mkdir(parents=True)
+        (mobile / 'ios/App/App.xcodeproj/project.pbxproj').write_text('MARKETING_VERSION = 1.0;\n', encoding='utf-8')
+        (mobile / 'ios/App/App/Info.plist').write_text('<key>CFBundleDisplayName</key>\n<string>ゆるトレ倶楽部 STG</string>\n', encoding='utf-8')
+        runner = Path(d) / 'runner'
+        runner.mkdir()
+        env = good_env(RUNNER_TEMP=str(runner), GITHUB_STEP_SUMMARY=str(Path(d) / 'summary'),
+                       IOS_DISTRIBUTION_P12_BASE64='p12', IOS_DISTRIBUTION_P12_PASSWORD='pw', IOS_APPSTORE_PROFILE_BASE64='prof',
+                       ASC_PRIVATE_KEY_P8='p8')
+        return mobile, runner, env
+
+    def test_exception_after_secrets_cleans_up_and_never_uploads(self):
+        with tempfile.TemporaryDirectory() as d:
+            mobile, runner, env = self.fixture(d)
+            seen = {}
+            def failing(mobile_, request, config, secret_values, child_env, root, state):
+                seen['child_env'] = set(child_env)
+                seen['root'] = root
+                (root / 'App.xcarchive').mkdir()
+                raise RuntimeError('Tool failed: xcodebuild; private output suppressed')
+            cwd = os.getcwd()
+            try:
+                os.chdir(mobile)
+                with patch.object(prod.sys, 'platform', 'darwin'), \
+                     patch.object(prod.release, 'load_config', return_value=CONFIG), \
+                     patch.object(prod.release, 'check_production_assets'), patch.object(prod, 'check_server_sync'), \
+                     patch.object(prod, 'sign_export_verify', side_effect=failing), \
+                     patch.object(prod, 'upload_verified') as up, patch.object(prod.subprocess, 'run') as run:
+                    with self.assertRaises(RuntimeError):
+                        prod.main(argv=['--upload'], env=env)
+            finally:
+                os.chdir(cwd)
+            up.assert_not_called()
+            self.assertFalse(seen['root'].exists(), 'temporary signing directory removed after the failure')
+            self.assertEqual(list(runner.iterdir()), [])
+            for name in prod.SIGNING_SECRETS + prod.UPLOAD_SECRETS:
+                self.assertNotIn(name, env, name + ' left in the environment')
+                self.assertNotIn(name, seen['child_env'], name + ' passed to tools')
+            self.assertIn('ゆるトレ倶楽部', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
+            self.assertNotIn('STG', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
+
+    def test_cleanup_removes_installed_profile_and_restores_keychains(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / 'root'
+            root.mkdir()
+            (root / 'IPA.ipa').write_bytes(b'x')
+            installed = Path(d) / 'profile.mobileprovision'
+            installed.write_bytes(b'p')
+            keychain = root / 'signing.keychain-db'
+            keychain.write_bytes(b'k')
+            calls = []
+            class R:
+                returncode = 0
+            with patch.object(prod.subprocess, 'run', side_effect=lambda args, **kw: calls.append(args) or R()):
+                prod.cleanup({'keychain': keychain, 'installed': installed, 'old_chains': ['login.keychain-db']}, root)
+            self.assertFalse(installed.exists())
+            self.assertFalse(root.exists())
+            self.assertEqual(calls[0][:4], ['security', 'list-keychains', '-d', 'user'])
+            self.assertEqual(calls[1][:2], ['security', 'delete-keychain'])
 
 
 if __name__ == '__main__':

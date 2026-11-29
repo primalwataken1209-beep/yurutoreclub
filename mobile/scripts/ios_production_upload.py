@@ -27,6 +27,7 @@ import ios_signing_check as signing
 APP = release.APP
 # Version 1.0 builds 1-3 were used by the staging Beta under the same bundle ID; App Store Connect must still be checked.
 MIN_BUILD = 4
+MARKETING_VERSION = '1.0'
 SIGNING_SECRETS = signing.SECRET_NAMES
 UPLOAD_SECRETS = ('ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_PRIVATE_KEY_P8')
 
@@ -37,13 +38,26 @@ def validate_request(env, config):
     signing.require(env.get('GITHUB_ACTIONS') == 'true', 'Actions runner required')
     signing.require(env.get('YT_MANUAL_RELEASE_CONFIRMED') == 'true',
                     'Confirm that App Store Connect is set to manual release before upload')
-    build = env.get('IOS_BUILD_NUMBER', '')
+    signing.require(env.get('YT_DISTRIBUTION_REVIEWED') == 'true',
+                    'Review TestFlight automatic distribution in App Store Connect before upload')
+    build =env.get('IOS_BUILD_NUMBER', '')
     signing.require(re.fullmatch(r'[1-9][0-9]{0,8}', build) is not None and int(build) >= MIN_BUILD,
                     'Build number must be an unused number of at least %d' % MIN_BUILD)
     signing.require(re.fullmatch(r'[A-Z0-9]{10}', env.get('ASC_KEY_ID', '')) is not None, 'Invalid API key ID')
     signing.require(re.fullmatch(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',
                                  env.get('ASC_ISSUER_ID', '')) is not None, 'Team API issuer ID required')
     return dict(request, build=build)
+
+
+def check_marketing_version(project_text):
+    """The project carries exactly one marketing version value, 1.0 (Debug and Release may both state it)."""
+    values = set(re.findall(r'MARKETING_VERSION = ([^;]+);', project_text))
+    signing.require(values == {MARKETING_VERSION}, 'Marketing version must be ' + MARKETING_VERSION)
+
+
+def check_exported_version(info):
+    signing.require(info.get('CFBundleShortVersionString') == MARKETING_VERSION,
+                    'Exported marketing version must be ' + MARKETING_VERSION)
 
 
 def check_server_sync(public):
@@ -154,7 +168,9 @@ def sign_export_verify(mobile, request, config, secret_values, child_env, root, 
     prefix = root / 'leaf'
     signing.run(['codesign', '-d', '--extract-certificates=' + str(prefix), app], child_env)
     signing.require(Path(str(prefix) + '0').read_bytes() in p['DeveloperCertificates'], 'Wrong signing certificate')
-    release.check_exported_info(plistlib.loads((app / 'Info.plist').read_bytes()), name, build)
+    exported = plistlib.loads((app / 'Info.plist').read_bytes())
+    release.check_exported_info(exported, name, build)
+    check_exported_version(exported)
     privacy = plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes())
     signing.require(privacy.get('NSPrivacyTracking') is False, 'Unexpected privacy tracking')
     release.check_production_assets(app / 'public', email_only, key_sha)
@@ -188,6 +204,7 @@ def main(argv=None, env=None):
     public = mobile / 'ios/App/App/public'
     release.check_production_assets(public, request['email_only'], config['publishableKeySha256'])
     check_server_sync(public)
+    check_marketing_version((mobile / 'ios/App/App.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
     plist = mobile / 'ios/App/App/Info.plist'
     plist.write_text(release.patch_display_name(plist.read_text(encoding='utf-8'), request['display_name']), encoding='utf-8')
     # Secrets are read only now, after every check that does not need them.

@@ -33,6 +33,11 @@ on:
         required: true
         type: boolean
         default: false
+      distribution_reviewed:
+        description: 'TestFlight automatic distribution reviewed in App Store Connect (no automatic tester delivery)'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,7 +48,7 @@ concurrency:
 
 jobs:
   production-upload:
-    if: github.ref == 'refs/heads/claude/ios-production-release' && inputs.reviewed_sha == github.sha && inputs.approval == 'RELEASE_PRODUCTION_ONLY' && inputs.manual_release_confirmed
+    if: github.ref == 'refs/heads/claude/ios-production-release' && inputs.reviewed_sha == github.sha && inputs.approval == 'RELEASE_PRODUCTION_ONLY' && inputs.manual_release_confirmed && inputs.distribution_reviewed
     environment: ios-production
     runs-on: macos-26
     timeout-minutes: 50
@@ -103,6 +108,7 @@ jobs:
           YT_APPROVED_DISPLAY_NAME: ${{ inputs.approved_display_name }}
           YT_IOS_EMAIL_ONLY: ${{ inputs.ios_email_only }}
           YT_MANUAL_RELEASE_CONFIRMED: ${{ inputs.manual_release_confirmed }}
+          YT_DISTRIBUTION_REVIEWED: ${{ inputs.distribution_reviewed }}
           IOS_BUILD_NUMBER: ${{ inputs.build_number }}
         run: python3 scripts/ios_production_upload.py --upload
       # No upload-artifact: an IPA contains the embedded provisioning profile.
