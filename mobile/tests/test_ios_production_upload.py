@@ -120,9 +120,13 @@ class RequestTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     release.load_config(p)
 
-    def test_repository_config_still_refuses(self):
-        with self.assertRaises(ValueError):
-            release.load_config()
+    def test_repository_config_is_unapproved_or_fully_approved(self):
+        repo = json.loads(release.CONFIG.read_text(encoding='utf-8'))
+        if repo['displayName'] is None and repo['publishableKeySha256'] is None:
+            with self.assertRaises(ValueError):
+                release.load_config()
+        else:
+            self.assertEqual(release.load_config()['displayName'], repo['displayName'])
 
     def test_main_refuses_without_explicit_upload_and_before_reading_secrets(self):
         env = good_env(IOS_DISTRIBUTION_P12_BASE64='x', ASC_PRIVATE_KEY_P8='y')
@@ -131,8 +135,12 @@ class RequestTests(unittest.TestCase):
                 prod.main(argv=argv, env=env)
         self.assertIn('IOS_DISTRIBUTION_P12_BASE64', env)
         self.assertIn('ASC_PRIVATE_KEY_P8', env)
-        with patch.object(prod.sys, 'platform', 'darwin'), self.assertRaises(ValueError):
-            prod.main(argv=['--upload'], env=env)   # repository config is not approved
+        with tempfile.TemporaryDirectory() as d:
+            unapproved = Path(d) / 'c.json'
+            unapproved.write_text(json.dumps({**CONFIG, 'displayName': None, 'publishableKeySha256': None}), encoding='utf-8')
+            with patch.object(prod.sys, 'platform', 'darwin'), patch.object(release, 'CONFIG', unapproved), \
+                 self.assertRaises(ValueError):
+                prod.main(argv=['--upload'], env=env)   # an unapproved config refuses before any secret is read
         self.assertIn('IOS_DISTRIBUTION_P12_BASE64', env, 'secrets are not read when a check fails')
 
 

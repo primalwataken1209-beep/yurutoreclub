@@ -48,15 +48,30 @@ def write_assets(p, *, target='production', url=release.PRODUCTION, email_only=T
 
 class ReleaseConfigTests(unittest.TestCase):
     def test_repository_config_refuses_until_the_name_and_key_are_approved(self):
+        # The repository config is either unapproved (both null: every check refuses) or fully approved by the owner's
+        # approval commit (both valid: load_config accepts it). A half-filled config makes load_config raise, failing this test.
         repo = json.loads(release.CONFIG.read_text(encoding='utf-8'))
-        self.assertIsNone(repo['displayName'])
-        self.assertIsNone(repo['publishableKeySha256'])
         # The brand name is only a candidate: it would pass the name rules, but the guard stays closed while displayName is null.
         self.assertEqual(release.approved_display_name(repo['displayNameCandidate']), 'ゆるトレ倶楽部')
-        with self.assertRaises(ValueError):
-            release.load_config()
-        with mock.patch.dict(os.environ, env(), clear=True), self.assertRaises(ValueError):
-            release.main()
+        if repo['displayName'] is None and repo['publishableKeySha256'] is None:
+            with self.assertRaises(ValueError):
+                release.load_config()
+            with mock.patch.dict(os.environ, env(), clear=True), self.assertRaises(ValueError):
+                release.main()
+        else:
+            cfg = release.load_config()
+            self.assertEqual((cfg['displayName'], cfg['publishableKeySha256']), (repo['displayName'], repo['publishableKeySha256']))
+
+    def test_unapproved_config_fixture_refuses_everywhere(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'c.json'
+            f.write_text(json.dumps(dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=None,
+                                         displayNameCandidate='ゆるトレ倶楽部', publishableKeySha256=None)), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                release.load_config(f)
+            with mock.patch.object(release, 'CONFIG', f), mock.patch.dict(os.environ, env(), clear=True), \
+                 self.assertRaises(ValueError):
+                release.main()
 
     def test_display_name_rules(self):
         self.assertEqual(release.approved_display_name(NAME), NAME)
