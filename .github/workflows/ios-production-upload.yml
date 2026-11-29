@@ -1,0 +1,109 @@
+name: iOS production App Store upload (manual)
+
+# Inactive candidate. Runs only by hand, only on the release branch, only for the reviewed SHA, and only after the
+# ios-production environment's required reviewers approve the job. It signs, exports, verifies and uploads one build.
+# It never selects the build in App Store Connect, submits for review, releases, invites testers or uploads artifacts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Type RELEASE_PRODUCTION_ONLY after owner approval'
+        required: true
+        type: string
+      reviewed_sha:
+        description: 'Full reviewed commit SHA of claude/ios-production-release'
+        required: true
+        type: string
+      build_number:
+        description: 'Unused iOS build number (4 or more); check App Store Connect first'
+        required: true
+        type: string
+      approved_display_name:
+        description: 'Owner-approved App Store display name (must equal release/ios-production.json)'
+        required: true
+        type: string
+      ios_email_only:
+        description: 'Email sign-in only (no Google/Apple) for this iOS build'
+        required: true
+        type: boolean
+        default: true
+      manual_release_confirmed:
+        description: 'App Store Connect version release is set to manual'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-signing
+  cancel-in-progress: false
+
+jobs:
+  production-upload:
+    if: github.ref == 'refs/heads/claude/ios-production-release' && inputs.reviewed_sha == github.sha && inputs.approval == 'RELEASE_PRODUCTION_ONLY' && inputs.manual_release_confirmed
+    environment: ios-production
+    runs-on: macos-26
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile
+    steps:
+      - name: Validate manual inputs before repository code
+        working-directory: .
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          DISPLAY_NAME: ${{ inputs.approved_display_name }}
+        run: |
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]]
+          (( BUILD_NUMBER >= 4 ))
+          [[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$REVIEWED_SHA" == "$GITHUB_SHA" ]]
+          [[ -n "$DISPLAY_NAME" && "$DISPLAY_NAME" != *STG* ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: python3 -m unittest discover -s tests -p 'test_ios*.py'
+      - name: Build production assets (the publishable key is the one in the reviewed source; its SHA-256 is checked)
+        env:
+          YT_MOBILE_PRODUCTION_BUILD: I_HAVE_RELEASE_APPROVAL
+          YT_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          YT_IOS_EMAIL_ONLY: ${{ inputs.ios_email_only }}
+        run: |
+          if [[ "$YT_IOS_EMAIL_ONLY" == "true" ]]; then
+            node scripts/build-mobile.cjs --target=production --release-approval="$YT_REVIEWED_SHA" --ios-email-only
+          else
+            node scripts/build-mobile.cjs --target=production --release-approval="$YT_REVIEWED_SHA"
+          fi
+          npx --no-install cap sync ios
+      - name: Resolve Swift dependencies before loading credentials
+        run: |
+          xcodebuild -version
+          xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
+      - name: Verify production IPA, validate with Apple and upload
+        env:
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_APPSTORE_PROFILE_BASE64: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_P8: ${{ secrets.ASC_PRIVATE_KEY_P8 }}
+          YT_PRODUCTION_APPROVAL: ${{ inputs.approval }}
+          YT_REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          YT_APPROVED_DISPLAY_NAME: ${{ inputs.approved_display_name }}
+          YT_IOS_EMAIL_ONLY: ${{ inputs.ios_email_only }}
+          YT_MANUAL_RELEASE_CONFIRMED: ${{ inputs.manual_release_confirmed }}
+          IOS_BUILD_NUMBER: ${{ inputs.build_number }}
+        run: python3 scripts/ios_production_upload.py --upload
+      # No upload-artifact: an IPA contains the embedded provisioning profile.
+      # No build selection, review submission, release or tester invitation.
