@@ -126,6 +126,13 @@ function build({root,mobile,out,target,approval,apple=false,iosEmailOnly=false,e
   source=once(source,"    setSt(s=>({...s,reports:nrs,...(willPost?{posted:[...(s.posted||[]),nr.id]}:{})}));\n",
     "    setSt(s=>{const base=ytPending?s.reports.filter(x=>x.id!==ytPending.id):s.reports;\n"+
     "      return {...s,reports:[...base,nr],...(willPost?{posted:[...(s.posted||[]).filter(id=>!ytPending||id!==ytPending.id),nr.id]}:{})};});\n",'record append');
+  // Server copies (2026-11-29): the production project has no user_progress / app_events tables (Work: to_regclass null), so a
+  // production build sets serverSync:false in native-config.js and the app then sends neither the state copy nor the usage events.
+  // Staging keeps both (no serverSync key). Device storage, sign-in, SNS, reports and account deletion are unchanged.
+  source=once(source,"    if(!userId||userId==='guest')return; // 体験版（未ログイン）は同期しない\n",
+    "    if(!userId||userId==='guest')return; // 体験版（未ログイン）は同期しない\n    if(window.YT_NATIVE_CONFIG&&window.YT_NATIVE_CONFIG.serverSync===false)return;\n",'state copy');
+  source=once(source,"    if(!supabaseClient||TRACK_EVENTS.indexOf(ev)<0)return;\n",
+    "    if(!supabaseClient||TRACK_EVENTS.indexOf(ev)<0)return;\n    if(window.YT_NATIVE_CONFIG&&window.YT_NATIVE_CONFIG.serverSync===false)return;\n",'usage events');
   const bundle=compile(source);
 
   const csp=["default-src 'self'","script-src 'self'","style-src 'self' 'unsafe-inline'",
@@ -160,7 +167,7 @@ function build({root,mobile,out,target,approval,apple=false,iosEmailOnly=false,e
   for(const name of ['native-bridge.js','native-storage.js'])fs.copyFileSync(path.join(mobile,'src',name),path.join(out,name));
   const legal=fs.readFileSync(path.join(root,'legal','legal.js'),'utf8').match(/SUPPORT_EMAIL:\s*'([^']+)'/);
   const nativeConfig={target,supabaseUrl,redirectUrl:scheme+'://auth/callback',
-    oauthProviders:iosEmailOnly?[]:apple?['google','apple']:['google'],allowedMail:legal?[legal[1]]:[],allowedExternalOrigins:[],
+    oauthProviders:iosEmailOnly?[]:apple?['google','apple']:['google'],allowedMail:legal?[legal[1]]:[],allowedExternalOrigins:[],...(target==='production'?{serverSync:false}:{}),
     ...(iosEmailOnly?{iosEmailOnly:true}:{})};
   fs.writeFileSync(path.join(out,'native-config.js'),'window.YT_NATIVE_CONFIG=Object.freeze('+JSON.stringify(nativeConfig)+');\n');
   fs.writeFileSync(path.join(out,'app.bundle.js'),bundle);
@@ -174,7 +181,7 @@ function build({root,mobile,out,target,approval,apple=false,iosEmailOnly=false,e
     if(/\.html$/i.test(rel)&&/<script\b[^>]*\bsrc="(https?:)?\/\//i.test(text))throw Error('Remote script in '+rel);
     if(/\.html$/i.test(rel)&&/type="text\/babel"/.test(text))throw Error('Runtime JSX left in '+rel);
   }
-  fs.writeFileSync(path.join(out,'build-info.json'),JSON.stringify({target,supabaseUrl,appId:scheme,files:files.length+1,...(iosEmailOnly?{iosEmailOnly:true}:{})},null,2)+'\n');
+  fs.writeFileSync(path.join(out,'build-info.json'),JSON.stringify({target,supabaseUrl,appId:scheme,files:files.length+1,...(target==='production'?{serverSync:false}:{}),...(iosEmailOnly?{iosEmailOnly:true}:{})},null,2)+'\n');
   return {target,supabaseUrl,appId:scheme,files:files.length+1};
 }
 
