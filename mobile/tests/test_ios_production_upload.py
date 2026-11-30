@@ -49,9 +49,23 @@ class WorkflowStaticTests(unittest.TestCase):
                      "inputs.approval == 'RELEASE_PRODUCTION_ONLY'", 'inputs.manual_release_confirmed',
                      'inputs.distribution_reviewed'):
             self.assertIn(part, guard)
-        self.assertEqual(re.findall(r'\n    environment: (\S+)\n', text), ['ios-production'])
+        # Option B: the existing ios-signing environment (owner as required reviewer, existing signing assets) is reused.
+        self.assertEqual(re.findall(r'\n    environment: (\S+)\n', text), ['ios-signing'])
         self.assertIn('\npermissions:\n  contents: read\n', text)
         self.assertEqual(len(re.findall(r'(?m)^  [a-z-]+:\n    if:', text)), 1, 'exactly one guarded job')
+
+    def test_shared_environment_is_kept_apart_from_the_staging_route(self):
+        # Both routes use ios-signing, so each job must be locked to its own branch and approval word, and they must not
+        # run at the same time (same concurrency group). The staging route's guard is unchanged.
+        prod_text, staging = workflow_text(), STAGING_WORKFLOW.read_text(encoding='utf-8')
+        self.assertIn('environment: ios-signing', staging)
+        self.assertIn("github.ref == 'refs/heads/claude/store-release-prep'", staging)
+        self.assertIn("inputs.approval == 'UPLOAD_STAGING_ONLY'", staging)
+        self.assertNotIn('claude/store-release-prep', prod_text)
+        self.assertNotIn('UPLOAD_STAGING_ONLY', prod_text)
+        self.assertNotIn('claude/ios-production-release', staging)
+        for t in (prod_text, staging):
+            self.assertIn('\nconcurrency:\n  group: ios-signing\n  cancel-in-progress: false\n', t.replace('\r\n', '\n'))
 
     def test_release_branch_and_word_match_the_python_checks(self):
         text = workflow_text()

@@ -2,8 +2,8 @@
 """Manual production (App Store) signing, export and upload. Inactive until explicitly invoked.
 
 Runs only from .github/workflows/ios-production-upload.yml on refs/heads/claude/ios-production-release, for the reviewed SHA,
-with the owner's approval word, an approved display name, a confirmed manual App Store release and the ios-production
-environment's own approval. It reuses the staging route's helpers (ios_signing_check: profile check, project patch, quiet
+with the owner's approval word, an approved display name, a confirmed manual App Store release and the ios-signing
+environment's own approval (the existing signing assets are reused, not copied). It reuses the staging route's helpers (ios_signing_check: profile check, project patch, quiet
 runner) and the production checks (ios_release_check); the staging scripts and workflows are not changed.
 It never submits for review, never releases, never invites testers and never uploads artifacts.
 """

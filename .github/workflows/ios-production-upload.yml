@@ -1,7 +1,9 @@
 name: iOS production App Store upload (manual)
 
 # Inactive candidate. Runs only by hand, only on the release branch, only for the reviewed SHA, and only after the
-# ios-production environment's required reviewers approve the job. It signs, exports, verifies and uploads one build.
+# ios-signing environment's required reviewer approves the job. It reuses that environment's existing signing assets (no copy);
+# its deployment branch policy must list claude/ios-production-release, which is a separate, approved setting change.
+# It signs, exports, verifies and uploads one build.
 # It never selects the build in App Store Connect, submits for review, releases, invites testers or uploads artifacts.
 
 on:
@@ -49,7 +51,7 @@ concurrency:
 jobs:
   production-upload:
     if: github.ref == 'refs/heads/claude/ios-production-release' && inputs.reviewed_sha == github.sha && inputs.approval == 'RELEASE_PRODUCTION_ONLY' && inputs.manual_release_confirmed && inputs.distribution_reviewed
-    environment: ios-production
+    environment: ios-signing
     runs-on: macos-26
     timeout-minutes: 50
     defaults:
