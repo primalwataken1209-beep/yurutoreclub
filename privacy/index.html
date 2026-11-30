@@ -133,8 +133,8 @@
   </p>
   <p>
     正式版では、本サービスのデータベースに、これらの控えとアプリ利用イベントを保存する場所がありません。
-    Google Play で一般に配布する Android アプリのバージョン 1.0.9 以降は、これらをサーバーへ送信せず、端末内にだけ保存します。
-    Web 版（と、それより前のバージョンのアプリ）は、ログイン中にこれらの送信の要求を行います。データベースには保存されませんが、その要求の通信の記録（日時・経路・状態・IP アドレス・端末とブラウザの情報・おおよその地域・応答時間など）が、通信の基盤のログに最長 7 日間残ります。
+    本番の環境に接続する Android アプリについては、これらを送信しない版を、まだ配布していません。配布するときは、このページを改定してお知らせします。
+    Web 版と、ここで送信しないと書いていない版のアプリは、ログイン中にこれらの送信の要求を行います。データベースには保存されませんが、その要求の通信の記録（日時・経路・状態・IP アドレス・端末とブラウザの情報・おおよその地域・応答時間など）が、通信の基盤のログに最長 7 日間残ります。
   </p>
   <p data-platform="ios">
     本番の環境に接続する iOS アプリ（現在はバージョン 1.0 のビルド 4。App Store と TestFlight のどちらで配布する場合も同じです）は、これらをサーバーへ送信せず、端末内にだけ保存します。
@@ -413,8 +413,8 @@
   </p>
   <p>
     In the official version, our database has no place to store these copies or app usage events.
-    The Android app version 1.0.9 and later distributed to the public through Google Play does not send them to our servers and keeps them only on your device.
-    The web version (and earlier versions of the apps) makes requests to send them while you are signed in. They are not stored in our database, but records of those requests (date and time, path, status, IP address, device and browser information, approximate location, response time and similar) remain in our infrastructure logs for up to 7 days.
+    For the Android app that connects to our production environment, we have not yet distributed a version that does not send them. When we do, we will update this page to let you know.
+    The web version, and any app version not described here as not sending them, makes requests to send them while you are signed in. They are not stored in our database, but records of those requests (date and time, path, status, IP address, device and browser information, approximate location, response time and similar) remain in our infrastructure logs for up to 7 days.
   </p>
   <p data-platform="ios">
     The iOS app that connects to our production environment (currently version 1.0 build 4, whether distributed through the App Store or TestFlight) does not send them to our servers and keeps them only on your device.

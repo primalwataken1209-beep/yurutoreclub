@@ -54,8 +54,11 @@ test('environment-based wording: consistent on both pages and languages, matches
   assert.match(ij,/メールアドレスとパスワードによるログインだけ/);assert.match(ie,/email address and password only/);
   // Sync copies: test versions only; official apps do not send; the web version requests and only connection records remain (up to 7 days).
   assert.match(pj,/テスト版でログインしている場合は、運動記録・メモ・進捗/);assert.match(pe,/If you are signed in to a test version, a copy of your activity logs/);
-  assert.match(pj,/Google Play で一般に配布する Android アプリのバージョン 1\.0\.9 以降は、これらをサーバーへ送信せず、端末内にだけ保存します/);
-  assert.match(pe,/The Android app version 1\.0\.9 and later distributed to the public through Google Play does not send them to our servers/);
+  // No unreleased Android version is described as available: the no-send Android version is announced only when it is distributed.
+  assert.match(pj,/本番の環境に接続する Android アプリについては、これらを送信しない版を、まだ配布していません。配布するときは、このページを改定してお知らせします。/);
+  assert.match(pe,/For the Android app that connects to our production environment, we have not yet distributed a version that does not send them\. When we do, we will update this page to let you know\./);
+  assert.match(pj,/Web 版と、ここで送信しないと書いていない版のアプリは、ログイン中にこれらの送信の要求を行います/);assert.match(pe,/The web version, and any app version not described here as not sending them, makes requests to send them/);
+  assert.equal(/1\.0\.9/.test(privacy),false,'no Android 1.0.9 named before its release');
   assert.match(pj,/通信の基盤のログに最長 7 日間残ります/);assert.match(pe,/remain in our infrastructure logs for up to 7 days/);
   assert.equal(/内容は保存されません|contents are not stored/.test(privacy),false,'no claim that request contents are never kept');
   // Screens: the quoted texts are the app's own; a failure screen is described as an uncertain result, not as "nothing deleted".
