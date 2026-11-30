@@ -219,6 +219,8 @@ ja:{
     delFail:'アカウントを削除できませんでした。通信環境を確認して、もう一度お試しください。',
     delFailContact:'解決しない場合はお問い合わせください',
     delNeedLogin:'アカウントの削除にはログインが必要だよ🐼',
+    delPending:'退会の手続きを受け付けました。削除の確認には少し時間がかかります。',
+    delDone:'アカウントを削除しました。',
     menuAria:'この投稿のメニュー',
     report:'この投稿を通報', reportComment:'このコメントを通報',
     reportTitle:'通報する', reportSub:'どんな内容か教えてね。運営だけが確認します。',
@@ -504,6 +506,8 @@ en:{
     delFail:"We couldn't delete your account. Please check your connection and try again.",
     delFailContact:'If this keeps happening, please contact us',
     delNeedLogin:'You need to be signed in to delete an account 🐼',
+    delPending:'We have received your deletion request. Confirming the deletion takes a little time.',
+    delDone:'Your account has been deleted.',
     menuAria:'Post menu',
     report:'Report post', reportComment:'Report comment',
     reportTitle:'Report', reportSub:'Tell us what the problem is. Only we can see this.',
@@ -3129,7 +3133,7 @@ async function snsFetchUserPosts(uid,targetId){
   }catch(e){return snsNg(e,'投稿を読めなかったみたい🐼');}
 }
 
-/* ── 投稿 ───────────────────────────────────────────────────────────────
+/* ── 投稿 ───
    user_id はクライアントから渡すが、RLSの with check (user_id = auth.uid())
    により、他人になりすました投稿はサーバー側で必ず弾かれる。 */
 async function snsCreatePost(uid,{body,activityType,imageBlob},user){
@@ -3180,7 +3184,7 @@ async function snsSoftDeletePost(uid,postId,imagePath){
   }catch(e){return snsNg(e,'削除できなかったみたい🐼');}
 }
 
-/* ── ゆるリアクション ────────────────────────────────────────────────────
+/* ── ゆるリアクション ───
    付ける/外すのトグル。同じ種類の連打はDBの主キー(post_id,user_id,reaction_type)
    で弾かれるので、二重に増えることはない。種類が違えば複数つけられる。 */
 async function snsToggleReaction(uid,postId,type,turnOn,user){
@@ -3201,7 +3205,7 @@ async function snsToggleReaction(uid,postId,type,turnOn,user){
   }catch(e){return snsNg(e,'リアクションを送れなかったみたい🐼');}
 }
 
-/* ── コメント ───────────────────────────────────────────────────────────
+/* ── コメント ───
    v43では返信ツリーなし（フラットな一覧）。 */
 async function snsFetchComments(uid,postId){
   const g=snsGuard(uid); if(g)return {data:null,error:g};
@@ -3248,7 +3252,7 @@ async function snsSoftDeleteComment(uid,commentId){
   }catch(e){return snsNg(e,'削除できなかったみたい🐼');}
 }
 
-/* ── フォロー ───────────────────────────────────────────────────────────
+/* ── フォロー ───
    重複フォローは主キー、自分自身のフォローはCHECK制約とRLSで禁止済み。
    画面側でもボタンを出さないが、二重に防いでいる。 */
 async function snsIsFollowing(uid,targetId){
@@ -3381,7 +3385,7 @@ async function snsCreateReport(uid,{targetType,targetId,reason,note}){
 
 
 
-/* ── ① 連投防止 ─────────────────────────────────────────────────
+/* ── ① 連投防止 ───
    保存はメモリ上だけ。localStorage には新しいキーを増やさない。
    そのためページを再読み込みすれば必ず投稿できる状態に戻り、
    「異常な投稿不能状態」に陥ることがない。 */
@@ -3448,14 +3452,39 @@ function snsAutoPostBody(act){
 }
 
 
-async function ytDeleteAccount(uid){
+/* U1 の受付の応答（完了ではない。ok:true との組み合わせは拒否） */
+function ytDelAccepted(d){return !!d&&d.ok===false&&d.accepted===true&&d.contract==='yt-deletion-v1'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(d.job))&&['in_progress','awaiting_assurance','needs_retry','needs_operator'].includes(d.status);}
+/* 旧い本番の完了の応答: 既知の手順が各1回（実行かスキップ）・決まった順・最後が auth.users(hard delete)・ほかの項目なし */
+const YT_DEL_LEGACY_STEPS=[['storage:avatars',/^storage:avatars\(\d{1,6}\)$/],['storage:post-images',/^storage:post-images\(\d{1,6}\)$/],
+  ['user_progress',/^user_progress$/],['app_events',/^app_events$/],['blocks',/^blocks:blocker$/],['reports',/^reports$/],
+  ['profiles',/^profiles\(\+posts\/comments\/reactions\/follows cascade\)$/]];
+function ytDelLegacyDone(d){
+  if(!d||typeof d!=='object'||Array.isArray(d)||d.ok!==true)return false;
+  if(Object.keys(d).some(k=>!['ok','deleted','skipped'].includes(k)))return false;
+  const done=d.deleted,skip=d.skipped;
+  if(!Array.isArray(done)||!Array.isArray(skip)||!done.every(x=>typeof x==='string')||!skip.every(x=>typeof x==='string'))return false;
+  if(new Set(done).size!==done.length||new Set(skip).size!==skip.length)return false;
+  if(done[done.length-1]!=='auth.users(hard delete)')return false;
+  const rest=done.slice(0,-1),order=[];
+  for(const [name,re] of YT_DEL_LEGACY_STEPS){
+    const i=rest.findIndex(x=>re.test(x)),s=skip.includes(name);
+    if((i>=0)===s)return false; // 実行とスキップの両方か、どちらもない
+    if(i>=0)order.push(i);
+    if(name==='blocks'){const j=rest.indexOf('blocks:blocked');if(j>=0){if(i<0||j!==i+1)return false;order.push(j);}}
+  }
+  if(order.length!==rest.length)return false; // 知らない手順
+  for(let k=1;k<order.length;k++)if(order[k]<=order[k-1])return false;
+  return skip.every(n=>YT_DEL_LEGACY_STEPS.some(([x])=>x===n));
+}async function ytDeleteAccount(uid){
   if(!supabaseClient)return {data:null,error:t('legal.delFail')};
   if(!uid||uid==='guest')return {data:null,error:t('legal.delNeedLogin')};
   try{
-    const {data,error}=await supabaseClient.functions.invoke('delete-account',{body:{}});
+    /* accepts: 理解できる応答の形（ない要求は処理の前に拒否される） */
+    const {data,error}=await supabaseClient.functions.invoke('delete-account',{body:{accepts:['yt-deletion-v1','legacy-hard-delete']}});
     if(error)throw error;
-    if(!data||data.ok!==true)throw new Error((data&&data.error)||'delete failed');
-    return snsOk(data);
+    if(ytDelAccepted(data))return {data,pending:true}; // U1 の受付
+    if(ytDelLegacyDone(data))return {data,done:true}; // 旧い本番の完了
+    throw new Error((data&&data.error)||'delete not accepted');
   }catch(e){
     try{ console.error('[delete-account]',e); }catch(_){}
     return {data:null,error:t('legal.delFail')};
@@ -4026,6 +4055,8 @@ function AppLogic({devId}){
     setSt({...DEF,auth:'guest'});
     setForceAuthScreen(true);
     setShowWelcomeGate(true);
+    if(r.pending)setAuthNotice(t('legal.delPending'));
+    else if(r.done)setAuthNotice(t('legal.delDone'));
     return {ok:true};
   };
 
@@ -4068,7 +4099,7 @@ function AppLogic({devId}){
        isSignedIn    : Supabaseのセッションがあるか（唯一の「ログイン済み」の定義）
        isGuestTrial  : ログインしていないが、体験版として設定を終えている人
        showAuthFlow  : true ならウェルカム／認証画面を出す
-     ─────────────────────────────────────────────────────────
+     ───
      ※ ウェルカム画面は削除していません。未ログインの人には必ず最初に出ます。
         ?welcome=1 / #welcome を付ければ、ログイン済みでもいつでも見られます。 */
   const isSignedIn=!!(session&&session.user);
@@ -4353,6 +4384,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
           {/* 【v46】キャッチコピーはメインビジュアル内に含まれるため、画面上は非表示にして見出しの意味だけ残す */}
           <h1 className="yg8-sr-only">{t('welcome.srTitle')}</h1>
           <p>{t('welcome.lead')}</p>
+          {authNotice&&<div className="auth-entry-msg">{authNotice}</div>}
           <button className="yg8-primary" onClick={()=>setStep(1)}>{t('welcome.ctaStart')}</button>
           <button className="yg8-secondary" onClick={onContinue}>{t('welcome.ctaTrial')}</button>
           <button className="yg8-linkbtn" onClick={()=>setStep(4)}>{t('welcome.ctaLogin')}</button>
@@ -4880,12 +4912,12 @@ function HomeScreen({state,setState,streak,pct,aiLoad,onOpenReport,openRoomSigna
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════
+      {/* ═══
           【v26でホームから非表示にしたカード】
           機能・関数・保存データは一切削除していません。
           下の HOME_SHOW の各フラグを true に戻すだけで再表示できます。
           将来、別画面やメニューへ移設する際もこのブロックを移動するだけです。
-         ═══════════════════════════════════════════════════════ */}
+         ═══ */}
       {HOME_SHOW.guideSteps&&(
       <div className="card" style={{marginTop:10,background:'linear-gradient(135deg,#fff7df,#eafff7)',border:'1.5px solid rgba(77,184,158,0.18)',boxShadow:'0 8px 22px rgba(77,184,158,0.12)'}}>
         <div style={{display:'flex',gap:12,alignItems:'flex-start',marginBottom:12}}>
@@ -6338,12 +6370,12 @@ const ROOM_TALKLOG_KEY='yurutore_room_talklog_v1';
 const ROOM_SETTINGS_KEY='yurutore_room_settings_v1';
 const ROOM_SETTINGS_DEFAULT={motion:true,sound:true,night:'auto'};
 
-/* ───────────────────────────────────────────────
+/* ───
    「今日はパンジロー何してる？」= 毎日少しだけ変化する世界。
    すべて通日シード(today)から決定的に選ぶので、保存もstateも増やしません。
    会話ではなく“独り言・行動描写”。ユーザーに行動を促す表現や圧は入れません。
    素材追加なし・localStorage不変・CSSと既存ロジックのみ。
-   ─────────────────────────────────────────────── */
+   ─── */
 /* 通日シード。端末のローカル日付が変わる深夜0時に切り替わるようにする。
    UTC基準(Date.now()/86400000)だと日本では朝9時に日替わりしてしまうため、
    既存の日付キー生成(dk = ローカルの年-月-日)を流用して数値シードを作る。
@@ -8630,7 +8662,7 @@ function PraiseScreen({praise,state,onHome,onTL,onRoom}){
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
+/* ═══
    【v43】タイムライン — 実ユーザーの実投稿を表示する
 
    ・Supabaseの posts から新着順に取得（ダミー投稿は混ぜない）
@@ -8638,7 +8670,7 @@ function PraiseScreen({praise,state,onHome,onTL,onRoom}){
      将来「おすすめ」「地域」を足すときも、snsFetchTimeline に mode を増やして
      ここのタブに1つ足すだけで済む構造にしてある(§10)
    ・投稿ゼロ・未ログイン・通信失敗のどれでも真っ白にしない(§16 §17)
-   ═══════════════════════════════════════════════════════════════════════════ */
+   ═══ */
 const SNS_FEEDS=[
   {id:'all',      label:'みんな', label_en:'All'},
   {id:'following',label:'フォロー中', label_en:'Following'}

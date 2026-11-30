@@ -26,7 +26,7 @@
 <!-- ═══════════════════ 日本語 ═══════════════════ -->
 <section data-lang-block="ja">
   <h1>アカウント削除について</h1>
-  <div class="lg-date">2026年9月8日 制定／2026年11月28日 改定</div>
+  <div class="lg-date">2026年9月8日 制定／2026年11月30日 改定</div>
 
   <div class="lg-lead">
     ゆるトレ倶楽部（提供者：<span data-legal="OPERATOR_NAME">ゆるトレ倶楽部運営事務局</span>）のアカウントと、それに関連するデータの削除方法をご案内します。
@@ -45,6 +45,14 @@
   <div class="lg-note">
     誤操作を防ぐため、確認は2段階になっています。1回タップしただけでは削除されません。
   </div>
+  <p>
+    削除が終わると、アプリはログアウトし、その端末に保存しているそのアカウントのデータを消去して、「アカウントを削除しました」と表示します。
+    テスト版（検証用の環境に接続するアプリ）では、サーバーでの削除の処理が受付の後に進むため、「退会の手続きを受け付けました」と表示されます。
+  </p>
+  <p>
+    「アカウントを削除できませんでした」と表示された場合、通信が途中で切れたときなどは、サーバーで削除がどこまで進んだかが確定していないことがあります。
+    時間をおいてもう一度ログインし、ログインできる場合は、もう一度削除をお試しください。ログインできない場合や、解決しない場合は、次の「2.」の方法でご依頼ください。
+  </p>
 
   <h2>2. Webから削除を依頼する</h2>
   <p>
@@ -96,7 +104,8 @@
 
   <h2>4-2. Android アプリのテスト版で削除の後も保持する記録</h2>
   <p data-platform="ios">
-    この節の内容は、iOS アプリのテスト版（TestFlight で配布するバージョン 1.0 のビルド 2 以降）にも同じように当てはまります。
+    この節の内容は、検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1.0 のビルド 2 と 3）にも同じように当てはまります。
+    本番の環境に接続する iOS アプリ（現在はバージョン 1.0 のビルド 4）は、この節の対象ではありません。
   </p>
   <p>
     Android アプリのテスト版では、アカウントの削除を受け付けた後も、不正なデータの再保存を防ぎ、削除の処理を確かめるため、次の記録を保持します。
@@ -136,7 +145,7 @@
 <!-- ═══════════════════ English ═══════════════════ -->
 <section data-lang-block="en">
   <h1>Account Deletion</h1>
-  <div class="lg-date">Effective: September 8, 2026 · Updated: November 28, 2026</div>
+  <div class="lg-date">Effective: September 8, 2026 · Updated: November 30, 2026</div>
 
   <div class="lg-lead">
     This page explains how to delete your Yurutore Club account and the data that goes with it.
@@ -155,6 +164,14 @@
   <div class="lg-note">
     There are two confirmation steps so that nothing is deleted by an accidental tap.
   </div>
+  <p>
+    When the deletion is complete, the app signs you out, clears the data stored on that device for your account, and shows "Your account has been deleted".
+    In the test versions (apps that connect to our testing environment), the deletion on our servers continues after it is accepted, so the app shows "We have received your deletion request".
+  </p>
+  <p>
+    If the app shows "We couldn't delete your account", for example because the connection dropped partway, how far the deletion progressed on our servers may not be certain.
+    Please try signing in again after a while; if you can sign in, try deleting again. If you cannot sign in, or the problem continues, please request deletion as described in section 2.
+  </p>
 
   <h2>2. Request deletion from the web</h2>
   <p>
@@ -206,7 +223,8 @@
 
   <h2>4-2. Records kept after deletion in the Android test version</h2>
   <p data-platform="ios">
-    This section applies in the same way to the iOS test version (version 1.0 build 2 and later, distributed through TestFlight).
+    This section applies in the same way to the iOS test version that connects to our testing environment (version 1.0 builds 2 and 3, distributed through TestFlight).
+    The iOS app that connects to our production environment (currently version 1.0 build 4) is not covered by this section.
   </p>
   <p>
     In the Android test version, after we accept an account deletion we keep the following records to prevent further writes and to verify the deletion processing:
