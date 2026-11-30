@@ -1,8 +1,8 @@
 {
   "appId": "club.yurutore.app",
   "supabaseRef": "eszheiabjwehcbrteqza",
-  "displayName": null,
+  "displayName": "ゆるトレ倶楽部",
   "displayNameCandidate": "ゆるトレ倶楽部",
-  "publishableKeySha256": null,
+  "publishableKeySha256": "607e1009c1eb8d082167e393b0bc17132a71c3f508907123c341d1f95eeb389d",
   "note": "displayName and publishableKeySha256 stay null until the owner approves the App Store display name and the production publishable key (stored as its SHA-256 only). Every production check refuses while either is null. displayNameCandidate is a proposal, not an approval."
 }
