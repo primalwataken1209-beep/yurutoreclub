@@ -22,6 +22,23 @@ STAGING_DISPLAY_NAME = 'ゆるトレ倶楽部 STG'
 APPROVAL = 'RELEASE_PRODUCTION_ONLY'
 RELEASE_BRANCH = 'refs/heads/claude/ios-production-release'
 CONFIG = Path(__file__).resolve().parents[1] / 'release' / 'ios-production.json'
+PRODUCTION_PRIVACY = Path(__file__).resolve().parents[1] / 'release' / 'PrivacyInfo.production.xcprivacy'
+PRIVACY_IN_PROJECT = 'ios/App/App/PrivacyInfo.xcprivacy'
+_P = 'NSPrivacyCollectedDataType'
+_AF = 'NSPrivacyCollectedDataTypePurposeAppFunctionality'
+# Production build (no state copy, no usage events): 9 types, all App Functionality (production-release-package 11-9).
+PRODUCTION_PRIVACY_TYPES = {_P + t: [_AF] for t in (
+    'Name', 'EmailAddress', 'UserID', 'PhotosorVideos', 'OtherUserContent', 'Fitness', 'Contacts', 'CoarseLocation',
+    'ProductInteraction')}
+# Staging build (sends the state copy and usage events): the reviewed 12-type manifest kept in the project.
+STAGING_PRIVACY_TYPES = {
+    _P + 'Name': [_AF], _P + 'EmailAddress': [_AF], _P + 'UserID': [_AF, 'NSPrivacyCollectedDataTypePurposeAnalytics'],
+    _P + 'PhotosorVideos': [_AF], _P + 'OtherUserContent': [_AF],
+    _P + 'Fitness': [_AF, 'NSPrivacyCollectedDataTypePurposeProductPersonalization'],
+    _P + 'Health': [_AF, 'NSPrivacyCollectedDataTypePurposeProductPersonalization'],
+    _P + 'EmailsOrTextMessages': [_AF], _P + 'GameplayContent': [_AF],
+    _P + 'ProductInteraction': ['NSPrivacyCollectedDataTypePurposeAnalytics'], _P + 'Contacts': [_AF], _P + 'CoarseLocation': [_AF]}
+ACCESSED_APIS = [{'NSPrivacyAccessedAPIType': 'NSPrivacyAccessedAPICategoryFileTimestamp', 'NSPrivacyAccessedAPITypeReasons': ['C617.1']}]
 
 
 def require(condition, message):
@@ -119,6 +136,34 @@ def patch_display_name(info_plist_text, name):
     require(len(found) == 1, 'CFBundleDisplayName must appear exactly once')
     require(found[0][1].strip() == STAGING_DISPLAY_NAME, 'Unexpected current display name; review required')
     return re.sub(pattern, lambda m: m.group(1) + name + m.group(3), info_plist_text)
+
+
+def check_privacy_manifest(manifest, expected):
+    """A parsed PrivacyInfo: no tracking, the reviewed required-reason APIs, and exactly the expected types, each once,
+    linked, not used for tracking, with exactly the expected purposes."""
+    require(isinstance(manifest, dict), 'Privacy manifest is not a dictionary')
+    require(manifest.get('NSPrivacyTracking') is False and manifest.get('NSPrivacyTrackingDomains') == [], 'Privacy manifest declares tracking')
+    require(manifest.get('NSPrivacyAccessedAPITypes') == ACCESSED_APIS, 'Privacy manifest required-reason APIs changed')
+    entries = manifest.get('NSPrivacyCollectedDataTypes')
+    require(isinstance(entries, list) and all(isinstance(e, dict) for e in entries), 'Privacy manifest has no collected data types')
+    types = [e.get('NSPrivacyCollectedDataType') for e in entries]
+    require(sorted(map(str, types)) == sorted(expected) and len(set(types)) == len(types),
+            'Privacy manifest data types differ from the reviewed list')
+    for e in entries:
+        require(e.get('NSPrivacyCollectedDataTypeLinked') is True and e.get('NSPrivacyCollectedDataTypeTracking') is False,
+                'Privacy manifest linkage/tracking differs: ' + e['NSPrivacyCollectedDataType'])
+        require(e.get('NSPrivacyCollectedDataTypePurposes') == expected[e['NSPrivacyCollectedDataType']],
+                'Privacy manifest purposes differ: ' + e['NSPrivacyCollectedDataType'])
+
+
+def select_production_privacy(mobile):
+    """For a disposable checkout only: replace the reviewed staging manifest with the reviewed production manifest."""
+    target = Path(mobile) / PRIVACY_IN_PROJECT
+    check_privacy_manifest(plistlib.loads(target.read_bytes()), STAGING_PRIVACY_TYPES)   # the file being replaced is the reviewed one
+    data = PRODUCTION_PRIVACY.read_bytes()
+    check_privacy_manifest(plistlib.loads(data), PRODUCTION_PRIVACY_TYPES)
+    target.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
 
 
 def check_exported_info(info, name, build):

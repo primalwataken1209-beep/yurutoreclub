@@ -117,6 +117,34 @@ test('native projects use the approved id and callback scheme, with no signing s
   for(const f of ['android/app/src/main/assets/public','ios/App/App/public'])
     assert.match(read(f.startsWith('android')?'android/.gitignore':'ios/.gitignore'),new RegExp('^'+f.replace(/^(android|ios)\//,'').replace(/\//g,'\\/')+'$','m'),f+' must stay untracked');
 });
+// The collected data types of a PrivacyInfo plist (comments removed first): type, linked, tracking and purposes per entry.
+function manifestEntries(privacy){
+  const section=/<key>NSPrivacyCollectedDataTypes<\/key>\s*<array>([\s\S]*?)<\/array>\s*<\/dict>\s*<\/plist>/.exec(privacy);
+  assert.ok(section,'collected data types section');
+  return [...section[1].matchAll(/<dict>([\s\S]*?)<\/dict>/g)].map(m=>m[1]).map(d=>({
+    type:(/<key>NSPrivacyCollectedDataType<\/key>\s*<string>([A-Za-z]+)<\/string>/.exec(d)||[])[1],
+    linked:(/<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<(true|false)\/>/.exec(d)||[])[1],
+    tracking:(/<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<(true|false)\/>/.exec(d)||[])[1],
+    purposes:[...((/<key>NSPrivacyCollectedDataTypePurposes<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(d)||[])[1]||'').matchAll(/<string>([A-Za-z]+)<\/string>/g)].map(m=>m[1])}));
+}
+test('iOS production manifest (release/PrivacyInfo.production.xcprivacy): 9 types, all App Functionality, linked, no tracking; staging keeps 12',()=>{
+  const read=rel=>fs.readFileSync(path.join(mobile,rel),'utf8').replace(/<!--[\s\S]*?-->/g,'');
+  const prod=read('release/PrivacyInfo.production.xcprivacy'),staging=read('ios/App/App/PrivacyInfo.xcprivacy');
+  // The production build sends no state copy and no usage events (serverSync:false), so Health, Gameplay Content and
+  // Emails or Text Messages are not collected and nothing is used for analytics (production-release-package 11-9).
+  const expected=['Name','EmailAddress','UserID','PhotosorVideos','OtherUserContent','Fitness','Contacts','CoarseLocation','ProductInteraction'];
+  const entries=manifestEntries(prod);
+  assert.deepEqual(entries.map(e=>e.type).sort(),expected.map(k=>'NSPrivacyCollectedDataType'+k).sort(),'exactly the 9 reviewed types, once each');
+  for(const e of entries){
+    assert.equal(e.linked,'true',e.type+' linked');assert.equal(e.tracking,'false',e.type+' never used for tracking');
+    assert.deepEqual(e.purposes,['NSPrivacyCollectedDataTypePurposeAppFunctionality'],e.type+' App Functionality only');
+  }
+  const stagingTypes=manifestEntries(staging).map(e=>e.type);
+  assert.equal(stagingTypes.length,12,'staging keeps the 12-type manifest (it still sends the state copy and usage events)');
+  for(const e of entries)assert.ok(stagingTypes.includes(e.type),e.type+' is also declared for staging (production never declares more)');
+  const head=t=>t.slice(0,t.indexOf('<key>NSPrivacyCollectedDataTypes</key>')).replace(/\s+/g,'');
+  assert.equal(head(prod),head(staging),'same tracking flags and required-reason APIs as staging');
+});
 test('iOS: only exempt (OS-provided) encryption is declared, and the privacy manifest lists exactly the reviewed data types',()=>{
   const read=rel=>fs.readFileSync(path.join(mobile,rel),'utf8').replace(/<!--[\s\S]*?-->/g,'');
   // HTTPS through the OS, Keychain (secure storage) and WebCrypto hashing for sign-in only; no own encryption code.
@@ -124,14 +152,7 @@ test('iOS: only exempt (OS-provided) encryption is declared, and the privacy man
   assert.equal((info.match(/<key>ITSAppUsesNonExemptEncryption<\/key>/g)||[]).length,1);
   assert.match(info,/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
   assert.doesNotMatch(info,/ITSEncryptionExportComplianceCode/);
-  const privacy=read('ios/App/App/PrivacyInfo.xcprivacy');
-  const section=/<key>NSPrivacyCollectedDataTypes<\/key>\s*<array>([\s\S]*?)<\/array>\s*<\/dict>\s*<\/plist>/.exec(privacy);
-  assert.ok(section,'collected data types section');
-  const entries=[...section[1].matchAll(/<dict>([\s\S]*?)<\/dict>/g)].map(m=>m[1]).map(d=>({
-    type:(/<key>NSPrivacyCollectedDataType<\/key>\s*<string>([A-Za-z]+)<\/string>/.exec(d)||[])[1],
-    linked:(/<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<(true|false)\/>/.exec(d)||[])[1],
-    tracking:(/<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<(true|false)\/>/.exec(d)||[])[1],
-    purposes:[...((/<key>NSPrivacyCollectedDataTypePurposes<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(d)||[])[1]||'').matchAll(/<string>([A-Za-z]+)<\/string>/g)].map(m=>m[1])}));
+  const entries=manifestEntries(read('ios/App/App/PrivacyInfo.xcprivacy'));
   // Same classification as the saved Play declaration (data-declaration-decisions-20261116): nickname, account, photos,
   // posts/comments/notes/reports/chat text, activity (+suggestions), mood (+suggestions), usage events, follows, prefecture/IP region,
   // and the synced game-like progress (points, missions: Apple's guidance says game saves are Gameplay Content).

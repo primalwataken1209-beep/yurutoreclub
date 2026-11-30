@@ -171,8 +171,8 @@ def sign_export_verify(mobile, request, config, secret_values, child_env, root, 
     exported = plistlib.loads((app / 'Info.plist').read_bytes())
     release.check_exported_info(exported, name, build)
     check_exported_version(exported)
-    privacy = plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes())
-    signing.require(privacy.get('NSPrivacyTracking') is False, 'Unexpected privacy tracking')
+    # The exported app must carry the production manifest (9 types), never the staging one (12 types).
+    release.check_privacy_manifest(plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes()), release.PRODUCTION_PRIVACY_TYPES)
     release.check_production_assets(app / 'public', email_only, key_sha)
     check_server_sync(app / 'public')
     return ipas[0]
@@ -207,6 +207,7 @@ def main(argv=None, env=None):
     check_marketing_version((mobile / 'ios/App/App.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
     plist = mobile / 'ios/App/App/Info.plist'
     plist.write_text(release.patch_display_name(plist.read_text(encoding='utf-8'), request['display_name']), encoding='utf-8')
+    release.select_production_privacy(mobile)   # the production manifest replaces the staging one in this disposable checkout
     # Secrets are read only now, after every check that does not need them.
     upload_values = {name: env.pop(name, '') for name in UPLOAD_SECRETS}
     secret_values = {name: env.pop(name, '') for name in SIGNING_SECRETS}

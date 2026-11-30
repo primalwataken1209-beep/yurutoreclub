@@ -238,10 +238,96 @@ class AppleFailureTests(unittest.TestCase):
         self.assertFalse(summary)
 
 
+STAGING_MANIFEST = ROOT / 'mobile' / release.PRIVACY_IN_PROJECT
+PRODUCTION_MANIFEST = release.PRODUCTION_PRIVACY
+
+
+def load_plist(path):
+    import plistlib
+    return plistlib.loads(Path(path).read_bytes())
+
+
+class PrivacyManifestTests(unittest.TestCase):
+    def test_repository_manifests_match_their_reviewed_lists(self):
+        release.check_privacy_manifest(load_plist(STAGING_MANIFEST), release.STAGING_PRIVACY_TYPES)
+        release.check_privacy_manifest(load_plist(PRODUCTION_MANIFEST), release.PRODUCTION_PRIVACY_TYPES)
+        self.assertEqual(len(release.PRODUCTION_PRIVACY_TYPES), 9)
+        self.assertEqual(len(release.STAGING_PRIVACY_TYPES), 12)
+
+    def test_production_is_a_subset_of_staging_with_app_functionality_only(self):
+        self.assertTrue(set(release.PRODUCTION_PRIVACY_TYPES) <= set(release.STAGING_PRIVACY_TYPES))
+        removed = {t.replace('NSPrivacyCollectedDataType', '') for t in set(release.STAGING_PRIVACY_TYPES) - set(release.PRODUCTION_PRIVACY_TYPES)}
+        self.assertEqual(removed, {'Health', 'GameplayContent', 'EmailsOrTextMessages'})
+        for purposes in release.PRODUCTION_PRIVACY_TYPES.values():
+            self.assertEqual(purposes, ['NSPrivacyCollectedDataTypePurposeAppFunctionality'])
+        self.assertEqual(load_plist(PRODUCTION_MANIFEST)['NSPrivacyAccessedAPITypes'], load_plist(STAGING_MANIFEST)['NSPrivacyAccessedAPITypes'])
+
+    def test_staging_manifest_is_never_accepted_as_production_and_bad_variants_refuse(self):
+        with self.assertRaises(ValueError):
+            release.check_privacy_manifest(load_plist(STAGING_MANIFEST), release.PRODUCTION_PRIVACY_TYPES)
+        good = load_plist(PRODUCTION_MANIFEST)
+        def variant(change):
+            import copy
+            m = copy.deepcopy(good)
+            change(m)
+            return m
+        entry = lambda t, purposes=('NSPrivacyCollectedDataTypePurposeAppFunctionality',), linked=True, tracking=False: {
+            'NSPrivacyCollectedDataType': 'NSPrivacyCollectedDataType' + t, 'NSPrivacyCollectedDataTypeLinked': linked,
+            'NSPrivacyCollectedDataTypeTracking': tracking, 'NSPrivacyCollectedDataTypePurposes': list(purposes)}
+        bads = {
+            'tracking': lambda m: m.update(NSPrivacyTracking=True),
+            'tracking domain': lambda m: m.update(NSPrivacyTrackingDomains=['example.com']),
+            'api reason': lambda m: m.update(NSPrivacyAccessedAPITypes=[]),
+            'extra Health': lambda m: m['NSPrivacyCollectedDataTypes'].append(entry('Health')),
+            'missing Fitness': lambda m: m.update(NSPrivacyCollectedDataTypes=[e for e in m['NSPrivacyCollectedDataTypes'] if not e['NSPrivacyCollectedDataType'].endswith('Fitness')]),
+            'duplicate Name': lambda m: m['NSPrivacyCollectedDataTypes'].append(entry('Name')),
+            'analytics purpose': lambda m: m['NSPrivacyCollectedDataTypes'][0]['NSPrivacyCollectedDataTypePurposes'].append('NSPrivacyCollectedDataTypePurposeAnalytics'),
+            'not linked': lambda m: m['NSPrivacyCollectedDataTypes'][0].update(NSPrivacyCollectedDataTypeLinked=False),
+            'used for tracking': lambda m: m['NSPrivacyCollectedDataTypes'][0].update(NSPrivacyCollectedDataTypeTracking=True),
+        }
+        release.check_privacy_manifest(good, release.PRODUCTION_PRIVACY_TYPES)
+        for name, change in bads.items():
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                release.check_privacy_manifest(variant(change), release.PRODUCTION_PRIVACY_TYPES)
+
+    def test_exported_app_is_checked_against_the_production_list(self):
+        import inspect
+        src = inspect.getsource(prod.sign_export_verify)
+        self.assertIn("release.check_privacy_manifest(plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes()), release.PRODUCTION_PRIVACY_TYPES)", src)
+        self.assertNotIn('STAGING_PRIVACY_TYPES', src)
+        main_src = inspect.getsource(prod.main)
+        self.assertLess(main_src.index('release.select_production_privacy(mobile)'), main_src.index('env.pop('),
+                        'the manifest is selected before any secret is read')
+
+    def test_select_replaces_only_the_reviewed_staging_manifest(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / release.PRIVACY_IN_PROJECT
+            target.parent.mkdir(parents=True)
+            target.write_bytes(STAGING_MANIFEST.read_bytes())
+            digest = release.select_production_privacy(d)
+            self.assertEqual(target.read_bytes(), PRODUCTION_MANIFEST.read_bytes())
+            self.assertEqual(digest, hashlib.sha256(PRODUCTION_MANIFEST.read_bytes()).hexdigest())
+            with self.assertRaises(ValueError):   # already replaced / not the reviewed staging manifest
+                release.select_production_privacy(d)
+            self.assertEqual(target.read_bytes(), PRODUCTION_MANIFEST.read_bytes())
+
+    def test_select_refuses_a_changed_production_manifest_and_leaves_the_project_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / release.PRIVACY_IN_PROJECT
+            target.parent.mkdir(parents=True)
+            target.write_bytes(STAGING_MANIFEST.read_bytes())
+            bad = Path(d) / 'bad.xcprivacy'
+            bad.write_bytes(STAGING_MANIFEST.read_bytes())   # 12 types where the production list is expected
+            with patch.object(release, 'PRODUCTION_PRIVACY', bad), self.assertRaises(ValueError):
+                release.select_production_privacy(d)
+            self.assertEqual(target.read_bytes(), STAGING_MANIFEST.read_bytes())
+
+
 class CleanupTests(unittest.TestCase):
     def fixture(self, d):
         mobile = Path(d) / 'mobile'
         (mobile / 'ios/App/App').mkdir(parents=True)
+        (mobile / release.PRIVACY_IN_PROJECT).write_bytes(STAGING_MANIFEST.read_bytes())
         (mobile / 'ios/App/App.xcodeproj').mkdir(parents=True)
         (mobile / 'ios/App/App.xcodeproj/project.pbxproj').write_text('MARKETING_VERSION = 1.0;\n', encoding='utf-8')
         (mobile / 'ios/App/App/Info.plist').write_text('<key>CFBundleDisplayName</key>\n<string>ゆるトレ倶楽部 STG</string>\n', encoding='utf-8')
@@ -281,6 +367,8 @@ class CleanupTests(unittest.TestCase):
                 self.assertNotIn(name, seen['child_env'], name + ' passed to tools')
             self.assertIn('ゆるトレ倶楽部', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
             self.assertNotIn('STG', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
+            self.assertEqual((mobile / release.PRIVACY_IN_PROJECT).read_bytes(), PRODUCTION_MANIFEST.read_bytes(),
+                             'the production manifest is in place before signing')
 
     def test_cleanup_removes_installed_profile_and_restores_keychains(self):
         with tempfile.TemporaryDirectory() as d:
