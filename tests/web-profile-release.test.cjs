@@ -29,7 +29,7 @@ const RETAINED=RET_DEL.ja;
 const ENV_PRIV={ja:/どちらに当たるかは、配布の方法ではなく、接続する環境で決まります。/.test(block(privacy,'ja')),en:/depends on the environment it connects to, not on how it is distributed\./.test(block(privacy,'en'))};
 const PROD_DEL={ja:/<h2>4-2\. 削除の後も保持する記録<\/h2>/.test(block(deletion,'ja')),en:/<h2>4-2\. Records kept after deletion<\/h2>/.test(block(deletion,'en'))};
 const PROD=PROD_DEL.ja,ENV=ENV_PRIV.ja,CUR=ENV&&!PROD;
-const CUR_REVISED={ja:'2026年12月1日',en:'December 1, 2026'},PROD_REVISED={ja:'2026年12月15日',en:'December 15, 2026'};
+const CUR_REVISED={ja:'2026年11月30日',en:'November 30, 2026'},PROD_REVISED={ja:'2026年12月15日',en:'December 15, 2026'};
 // iOS test version text: only inside elements marked data-platform="ios", on both pages and in both languages, or nowhere.
 // Its revision date is set on the publish day (IOS_REVISED; change it together with the pages).
 const IOS_BLOCK=/<p data-platform="ios">[\s\S]*?<\/p>/g;
