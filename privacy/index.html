@@ -76,6 +76,7 @@
     <li>アプリ利用イベント（アプリの起動、パンダルームを開いた、パンジローをタップした、運動を記録した、ミッションを達成した の5種類）</li>
     <li>気分の選択、パンジローとの会話で入力した文、タイムカプセルのメッセージ</li>
   </ul>
+  <p>アプリ利用イベントと、運動記録などの控え（気分の選択、パンジローとの会話の文、タイムカプセルのメッセージを含みます）をサーバーに保存するのは、テスト版だけです（第6項）。</p>
 
   <h3>SNS機能に関する情報</h3>
   <ul>
@@ -125,7 +126,19 @@
     アプリ利用イベントは、どの機能が使われているかを把握し、本サービスを改善するために利用します。取得しているイベントは前記の5種類のみです。
   </p>
   <p>
-    ログインしている場合は、運動記録・メモ・進捗、気分の選択、パンジローとの会話の文、タイムカプセルのメッセージなどの控えを、端末内に加えて Supabase 上にも保存します（運動記録とタイムカプセルに添付した写真の中身は送信せず、写真があることと縦横のサイズだけを保存します）。パンジローの返事は端末内で作られ、返事を作るために会話の文を外部の AI サービスなどへ送ることはありません（ログイン中の保存先は、上記の Supabase です）。アプリ利用イベントも、ログインしている場合にのみ送信します。体験版（ログインしていない状態）では、これらの情報をサーバーへ送信しません。
+    この方針でいう「テスト版」は、検証用の環境に接続するアプリです（テストに参加した方に配布します）。「正式版」は、本番の環境に接続する Web 版とアプリです。どちらに当たるかは、配布の方法ではなく、接続する環境で決まります。
+  </p>
+  <p>
+    テスト版でログインしている場合は、運動記録・メモ・進捗、気分の選択、パンジローとの会話の文、タイムカプセルのメッセージなどの控えを、端末内に加えて Supabase 上にも保存します（運動記録とタイムカプセルに添付した写真の中身は送信せず、写真があることと縦横のサイズだけを保存します）。パンジローの返事は端末内で作られ、返事を作るために会話の文を外部の AI サービスなどへ送ることはありません（ログイン中の保存先は、上記の Supabase です）。アプリ利用イベントも、ログインしている場合にのみ送信します。体験版（ログインしていない状態）では、これらの情報をサーバーへ送信しません。
+  </p>
+  <p>
+    正式版では、本サービスのデータベースに、これらの控えとアプリ利用イベントを保存する場所がありません。
+    本番の環境に接続する Android アプリについては、これらを送信しない版を、まだ配布していません。配布するときは、このページを改定してお知らせします。
+    Web 版と、ここで送信しないと書いていない版のアプリは、ログイン中にこれらの送信の要求を行います。データベースには保存されませんが、その要求の通信の記録（日時・経路・状態・IP アドレス・端末とブラウザの情報・おおよその地域・応答時間など）が、通信の基盤のログに最長 7 日間残ります。
+  </p>
+  <p data-platform="ios">
+    本番の環境に接続する iOS アプリ（現在はバージョン 1.0 のビルド 4。App Store と TestFlight のどちらで配布する場合も同じです）は、これらをサーバーへ送信せず、端末内にだけ保存します。
+    検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1.0 のビルド 2 と 3）は、上のテスト版の扱いのとおりです。
   </p>
 
   <h2>7. SNS投稿等のユーザー生成コンテンツ</h2>
@@ -151,8 +164,8 @@
     <a href="../account-deletion/">アカウント削除について</a> の「4-2. Android アプリのテスト版で削除の後も保持する記録」をご確認ください。
   </p>
   <p data-platform="ios">
-    iOS アプリのテスト版（TestFlight で配布するバージョン 1.0 のビルド 2 以降）も、外部の URL の画像を読み込まず、既定のアイコンを表示します。
-    削除の時点で送信の途中だった写真の扱いも、Android アプリのテスト版と同じです（<a href="../account-deletion/">アカウント削除について</a> の 4-2）。
+    iOS アプリ（バージョン 1.0 のビルド 2 以降。接続する環境によらず）も、外部の URL の画像を読み込まず、既定のアイコンを表示します。
+    検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1.0 のビルド 2 と 3）で、削除の時点で送信の途中だった写真の扱いは、Android アプリのテスト版と同じです（<a href="../account-deletion/">アカウント削除について</a> の 4-2）。
   </p>
 
   <h2>9. 端末内に保存される情報</h2>
@@ -173,7 +186,7 @@
     アプリを削除すると端末内のアプリデータは消え、復元や引き継ぎは保証されません。アプリを削除しても、サーバー上のアカウントは削除されません（アカウントの削除は第16項の方法で行えます）。
   </p>
   <p data-platform="ios">
-    iOS アプリのテスト版（TestFlight で配布するバージョン 1.0 のビルド 2 以降）では、アプリデータを端末内のアプリ専用領域に保存し、ログイン情報は iOS のキーチェーンに、この端末だけで使う設定（iCloud で同期しない）で保存します。
+    iOS アプリ（バージョン 1.0 のビルド 2 以降。接続する環境によらず）では、アプリデータを端末内のアプリ専用領域に保存し、ログイン情報は iOS のキーチェーンに、この端末だけで使う設定（iCloud で同期しない）で保存します。
     ログイン情報はログアウトすると消去し、アプリを入れ直した後の最初の起動でも消去します。アプリを削除しても、サーバー上のアカウントは削除されません。
   </p>
 
@@ -192,6 +205,9 @@
     端末内にプロフィールがない場合、アプリはサーバー上のご自身のプロフィールを読み込み、読み込めるまでは個人情報を含まない既定の名前を表示します。メールアドレスや Google のプロフィール画像を、ニックネームやプロフィール画像の初期値に使うことはありません。
     本サービスが Google のパスワードを取得することはありません。
     Google における情報の取り扱いは、Google のプライバシーポリシーにも従います。
+  </p>
+  <p data-platform="ios">
+    本番の環境に接続する iOS アプリ（現在はバージョン 1.0 のビルド 4）では、メールアドレスとパスワードによるログインだけを利用できます（Google アカウントでのログインはありません）。
   </p>
 
   <h2>12. 情報の公開範囲</h2>
@@ -237,7 +253,10 @@
     <a href="../account-deletion/">アカウント削除について</a> の「4-2. Android アプリのテスト版で削除の後も保持する記録」をご確認ください。
   </p>
   <p data-platform="ios">
-    iOS アプリのテスト版（TestFlight で配布するバージョン 1.0 のビルド 2 以降）にも、同じ扱い（<a href="../account-deletion/">アカウント削除について</a> の 4-2）が当てはまります。
+    検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1.0 のビルド 2 と 3）にも、同じ扱い（<a href="../account-deletion/">アカウント削除について</a> の 4-2）が当てはまります。
+  </p>
+  <p>
+    正式版のアカウントの削除は、現在、4-2 の記録を作らない方式で行っています。方式を変えるときは、このページを改定してお知らせします。
   </p>
 
   <h2>16. アカウント削除・データ削除</h2>
@@ -254,7 +273,7 @@
     <a href="../account-deletion/">アカウント削除について</a> の「4-2. Android アプリのテスト版で削除の後も保持する記録」をご確認ください。
   </p>
   <p data-platform="ios">
-    iOS アプリのテスト版（TestFlight で配布するバージョン 1.0 のビルド 2 以降）でも、アプリ内の「プロフィール → アカウントを削除」から削除でき、扱いは同じ 4-2 のとおりです。
+    iOS アプリ（バージョン 1.0 のビルド 2 以降）でも、アプリ内の「プロフィール → アカウントを削除」から削除できます。検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1.0 のビルド 2 と 3）の扱いは、同じ 4-2 のとおりです。
   </p>
 
   <h2>17. 子どもの利用</h2>
@@ -282,7 +301,7 @@
 
   <h2>20. 制定日・改定日</h2>
   <p>制定日：2026年9月8日</p>
-  <p>最終改定日：2026年11月28日</p>
+  <p>最終改定日：2026年11月30日</p>
 </section>
 
 <!-- ═══════════════════ English ═══════════════════ -->
@@ -338,6 +357,7 @@
     <li>App usage events (five kinds only: opening the app, opening the Panda Room, tapping Panjiro, logging an activity, completing a mission)</li>
     <li>The moods you choose, the text you type when chatting with Panjiro, and your time capsule messages</li>
   </ul>
+  <p>App usage events and the copies of your activity logs and related data (including your moods, chat text with Panjiro and time capsule messages) are stored on our servers only in the test versions (section 6).</p>
 
   <h3>Community (social) information</h3>
   <ul>
@@ -386,7 +406,19 @@
     App usage events help us understand which features are used so we can improve the Service. Only the five event types listed above are collected.
   </p>
   <p>
-    If you are signed in, a copy of your activity logs, notes and progress, the moods you choose, your chat text with Panjiro and your time capsule messages is also stored on Supabase in addition to your device (the contents of photos attached to activity logs and time capsules are not sent; only the fact that a photo exists and its dimensions are stored). Panjiro's replies are generated on your device; your chat text is not sent to an outside AI or similar service to produce them (while you are signed in, it is stored in Supabase as described above). App usage events are also sent only while you are signed in. In trial mode (not signed in), none of this is sent to our servers.
+    In this policy, a "test version" is an app that connects to our testing environment (distributed to people taking part in testing). The "official version" means the web version and the apps that connect to our production environment. Which one an app is depends on the environment it connects to, not on how it is distributed.
+  </p>
+  <p>
+    If you are signed in to a test version, a copy of your activity logs, notes and progress, the moods you choose, your chat text with Panjiro and your time capsule messages is also stored on Supabase in addition to your device (the contents of photos attached to activity logs and time capsules are not sent; only the fact that a photo exists and its dimensions are stored). Panjiro's replies are generated on your device; your chat text is not sent to an outside AI or similar service to produce them (while you are signed in, it is stored in Supabase as described above). App usage events are also sent only while you are signed in. In trial mode (not signed in), none of this is sent to our servers.
+  </p>
+  <p>
+    In the official version, our database has no place to store these copies or app usage events.
+    For the Android app that connects to our production environment, we have not yet distributed a version that does not send them. When we do, we will update this page to let you know.
+    The web version, and any app version not described here as not sending them, makes requests to send them while you are signed in. They are not stored in our database, but records of those requests (date and time, path, status, IP address, device and browser information, approximate location, response time and similar) remain in our infrastructure logs for up to 7 days.
+  </p>
+  <p data-platform="ios">
+    The iOS app that connects to our production environment (currently version 1.0 build 4, whether distributed through the App Store or TestFlight) does not send them to our servers and keeps them only on your device.
+    The iOS test version that connects to our testing environment (version 1.0 builds 2 and 3, distributed through TestFlight) is handled as described above for test versions.
   </p>
 
   <h2>7. Posts and other user-generated content</h2>
@@ -412,8 +444,8 @@
     See section 4-2 of <a href="../account-deletion/">Account deletion</a> (the Android test version section) for how it is handled.
   </p>
   <p data-platform="ios">
-    The iOS test version (version 1.0 build 2 and later, distributed through TestFlight) also does not load images from outside URLs and shows the default icon instead.
-    A photo still being uploaded at the time of deletion is handled the same way as in the Android test version (section 4-2 of <a href="../account-deletion/">Account deletion</a>).
+    The iOS app (version 1.0 build 2 and later, whichever environment it connects to) also does not load images from outside URLs and shows the default icon instead.
+    In the iOS test version that connects to our testing environment (version 1.0 builds 2 and 3, distributed through TestFlight), a photo still being uploaded at the time of deletion is handled the same way as in the Android test version (section 4-2 of <a href="../account-deletion/">Account deletion</a>).
   </p>
 
   <h2>9. Information stored on your device</h2>
@@ -432,7 +464,7 @@
     Deleting the app removes its app data from your device, and restoring or transferring it is not guaranteed. Deleting the app does not delete your account on our servers (see section 16 to delete your account).
   </p>
   <p data-platform="ios">
-    In the iOS test version (version 1.0 build 2 and later, distributed through TestFlight), app data is kept in the app's private storage on your device, and your sign-in information is stored in the iOS Keychain for this device only (not synced through iCloud).
+    In the iOS app (version 1.0 build 2 and later, whichever environment it connects to), app data is kept in the app's private storage on your device, and your sign-in information is stored in the iOS Keychain for this device only (not synced through iCloud).
     Your sign-in information is cleared when you sign out, and also on the first start after the app is reinstalled. Deleting the app does not delete your account on our servers.
   </p>
 
@@ -449,6 +481,9 @@
     email address and display name. If you register with Google, your Google display name is saved as the initial nickname on our servers and is shown to other members. You can change it at any time on the Profile screen.
     If there is no profile on your device, the app loads your own profile from our servers and shows a default name that contains no personal information until it can. Your email address and Google profile picture are never used as your initial nickname or profile photo.
     We never receive your Google password. Google's own privacy policy also applies to its handling of your information.
+  </p>
+  <p data-platform="ios">
+    The iOS app that connects to our production environment (currently version 1.0 build 4) offers sign-in with an email address and password only (there is no sign-in with a Google account).
   </p>
 
   <h2>12. Who can see what</h2>
@@ -492,7 +527,10 @@
     See section 4-2 of <a href="../account-deletion/">Account deletion</a> (the Android test version section) for the records covered and how they are currently handled.
   </p>
   <p data-platform="ios">
-    The same applies to the iOS test version (version 1.0 build 2 and later, distributed through TestFlight; section 4-2 of <a href="../account-deletion/">Account deletion</a>).
+    The same applies to the iOS test version that connects to our testing environment (version 1.0 builds 2 and 3, distributed through TestFlight; section 4-2 of <a href="../account-deletion/">Account deletion</a>).
+  </p>
+  <p>
+    In the official version, account deletion currently works in a way that does not create the records described in section 4-2. If we change this, we will update this page to let you know.
   </p>
 
   <h2>16. Deleting your account and your data</h2>
@@ -509,7 +547,7 @@
     and how images that were still being uploaded at the time of deletion are handled.
   </p>
   <p data-platform="ios">
-    In the iOS test version (version 1.0 build 2 and later, distributed through TestFlight) you can also delete your account from <strong>Profile → Delete account</strong>, and section 4-2 applies in the same way.
+    In the iOS app (version 1.0 build 2 and later) you can also delete your account from <strong>Profile → Delete account</strong>. For the iOS test version that connects to our testing environment (version 1.0 builds 2 and 3, distributed through TestFlight), section 4-2 applies in the same way.
   </p>
 
   <h2>17. Children</h2>
@@ -535,7 +573,7 @@
 
   <h2>20. Dates</h2>
   <p>Effective date: September 8, 2026</p>
-  <p>Last updated: November 28, 2026</p>
+  <p>Last updated: November 30, 2026</p>
 </section>
 
 <footer class="lg-footer">
