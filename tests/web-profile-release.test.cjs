@@ -47,8 +47,16 @@ test('environment-based wording: consistent on both pages and languages, matches
   const ij=(pj.match(IOS_BLOCK)||[]).join(' '),ie=(pe.match(IOS_BLOCK)||[]).join(' '),idj=(dj.match(IOS_BLOCK)||[]).join(' '),ide=(de.match(IOS_BLOCK)||[]).join(' ');
   // Not classified by distribution: no "TestFlight build 2 and later = test version" left; build 4 (production) and builds 2-3 (staging) named apart.
   for(const t of [privacy,deletion])assert.equal(/TestFlight で配布するバージョン 1\.0 のビルド 2 以降|version 1\.0 build 2 and later, distributed through TestFlight/.test(t),false,'no TestFlight-wide test classification');
-  assert.match(ij,/本番の環境に接続する iOS アプリ（現在はバージョン 1\.0 のビルド 4。App Store と TestFlight のどちらで配布する場合も同じです）は、これらをサーバーへ送信せず/);
-  assert.match(ie,/The iOS app that connects to our production environment \(currently version 1\.0 build 4, whether distributed through the App Store or TestFlight\) does not send them/);
+  // Production iOS builds: the web page names "currently build 4"; the pages bundled into a later iOS build say "build 4 and later" (one form per page, same in ja/en).
+  const B4L={ja:/バージョン 1\.0 のビルド 4 以降）|バージョン 1\.0 のビルド 4 以降。/.test(pj),en:/version 1\.0 build 4 and later[,)]/.test(pe)};
+  assert.equal(B4L.en,B4L.ja,'build-4 wording ja/en');
+  for(const t of [privacy,deletion])assert.equal(B4L.ja?/現在はバージョン 1\.0 のビルド 4|currently version 1\.0 build 4/.test(t):/ビルド 4 以降|build 4 and later/.test(t),false,'one build-4 wording per state');
+  const B4J=B4L.ja?'バージョン 1\\.0 のビルド 4 以降':'現在はバージョン 1\\.0 のビルド 4',B4E=B4L.ja?'version 1\\.0 build 4 and later':'currently version 1\\.0 build 4';
+  assert.match(ij,new RegExp('本番の環境に接続する iOS アプリ（'+B4J+'。App Store と TestFlight のどちらで配布する場合も同じです）は、これらをサーバーへ送信せず'));
+  assert.match(ie,new RegExp('The iOS app that connects to our production environment \\('+B4E+', whether distributed through the App Store or TestFlight\\) does not send them'));
+  assert.match(ij,new RegExp('本番の環境に接続する iOS アプリ（'+B4J+'）では、メールアドレスとパスワードによるログインだけ'));
+  assert.match(ie,new RegExp('The iOS app that connects to our production environment \\('+B4E+'\\) offers sign-in with an email address and password only'));
+  assert.match(ide,new RegExp('The iOS app that connects to our production environment \\('+B4E+'\\) is not covered by this section'));
   for(const t of [ij,idj])assert.match(t,/検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1\.0 のビルド 2 と 3）/);
   for(const t of [ie,ide])assert.match(t,/iOS test version that connects to our testing environment \(version 1\.0 builds 2 and 3, distributed through TestFlight/);
   assert.match(ij,/メールアドレスとパスワードによるログインだけ/);assert.match(ie,/email address and password only/);
@@ -69,7 +77,7 @@ test('environment-based wording: consistent on both pages and languages, matches
   if(CUR){
     // Production is still the old hard delete: no U1 retention or accepted-later processing is described as running there.
     assert.match(pj,/正式版のアカウントの削除は、現在、4-2 の記録を作らない方式で行っています/);assert.match(pe,/In the official version, account deletion currently works in a way that does not create the records described in section 4-2/);
-    assert.match(idj,/本番の環境に接続する iOS アプリ（現在はバージョン 1\.0 のビルド 4）は、この節の対象ではありません/);assert.match(ide,/is not covered by this section/);
+    assert.match(idj,new RegExp('本番の環境に接続する iOS アプリ（'+B4J+'）は、この節の対象ではありません'));assert.match(ide,/is not covered by this section/);
     assert.match(dj,/テスト版（検証用の環境に接続するアプリ）では、サーバーでの削除の処理が受付の後に進む/);
     for(const t of [pj,pe,dj,de])assert.equal(/改定日以降|on or after the "(Last )?[Uu]pdated" date/.test(t),false,'no post-U1 scope yet');
     for(const t of [dj,de])assert.equal(/データは削除されていません|nothing has been deleted/.test(t),false,'no "nothing deleted" claim without the pre-processing refusal');

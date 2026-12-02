@@ -137,7 +137,7 @@
     Web 版と、ここで送信しないと書いていない版のアプリは、ログイン中にこれらの送信の要求を行います。データベースには保存されませんが、その要求の通信の記録（日時・経路・状態・IP アドレス・端末とブラウザの情報・おおよその地域・応答時間など）が、通信の基盤のログに最長 7 日間残ります。
   </p>
   <p data-platform="ios">
-    本番の環境に接続する iOS アプリ（現在はバージョン 1.0 のビルド 4。App Store と TestFlight のどちらで配布する場合も同じです）は、これらをサーバーへ送信せず、端末内にだけ保存します。
+    本番の環境に接続する iOS アプリ（バージョン 1.0 のビルド 4 以降。App Store と TestFlight のどちらで配布する場合も同じです）は、これらをサーバーへ送信せず、端末内にだけ保存します。
     検証用の環境に接続する iOS アプリのテスト版（TestFlight で配布したバージョン 1.0 のビルド 2 と 3）は、上のテスト版の扱いのとおりです。
   </p>
 
@@ -207,7 +207,7 @@
     Google における情報の取り扱いは、Google のプライバシーポリシーにも従います。
   </p>
   <p data-platform="ios">
-    本番の環境に接続する iOS アプリ（現在はバージョン 1.0 のビルド 4）では、メールアドレスとパスワードによるログインだけを利用できます（Google アカウントでのログインはありません）。
+    本番の環境に接続する iOS アプリ（バージョン 1.0 のビルド 4 以降）では、メールアドレスとパスワードによるログインだけを利用できます（Google アカウントでのログインはありません）。
   </p>
 
   <h2>12. 情報の公開範囲</h2>
@@ -417,7 +417,7 @@
     The web version, and any app version not described here as not sending them, makes requests to send them while you are signed in. They are not stored in our database, but records of those requests (date and time, path, status, IP address, device and browser information, approximate location, response time and similar) remain in our infrastructure logs for up to 7 days.
   </p>
   <p data-platform="ios">
-    The iOS app that connects to our production environment (currently version 1.0 build 4, whether distributed through the App Store or TestFlight) does not send them to our servers and keeps them only on your device.
+    The iOS app that connects to our production environment (version 1.0 build 4 and later, whether distributed through the App Store or TestFlight) does not send them to our servers and keeps them only on your device.
     The iOS test version that connects to our testing environment (version 1.0 builds 2 and 3, distributed through TestFlight) is handled as described above for test versions.
   </p>
 
@@ -483,7 +483,7 @@
     We never receive your Google password. Google's own privacy policy also applies to its handling of your information.
   </p>
   <p data-platform="ios">
-    The iOS app that connects to our production environment (currently version 1.0 build 4) offers sign-in with an email address and password only (there is no sign-in with a Google account).
+    The iOS app that connects to our production environment (version 1.0 build 4 and later) offers sign-in with an email address and password only (there is no sign-in with a Google account).
   </p>
 
   <h2>12. Who can see what</h2>
