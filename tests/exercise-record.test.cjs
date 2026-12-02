@@ -24,9 +24,7 @@ async function setup(t,stored={}){
   return{w,attempts,errors,settle,text,button,click,fill,saved,snapshot};
 }
 async function startTrial(s){
-  await s.click('まずは体験してみる');await s.click('まずは体験してみる');
-  await s.click('🚶 ウォーキング');await s.click('週1〜2回');await s.click('次へ進む');
-  s.fill('input[placeholder="例：ゆるパンダ"]','記録テスト');await s.click('はじめる');
+  await s.click('まずは体験してみる');   // one tap: setup is deferred to Profile
   assert.ok(s.button('お部屋に遊びに行く'),'trial home reached');
 }
 async function record(s,{act,note}){

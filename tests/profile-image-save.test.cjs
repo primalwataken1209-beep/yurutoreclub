@@ -158,8 +158,7 @@ test('a save finishing after an account switch does not change the other account
 });
 test('trial (guest): the photo and profile stay on the device; nothing is sent',async t=>{
   const s=await setup(t,{signedIn:false});
-  for(const l of ['まずは体験してみる','まずは体験してみる','🚶 ウォーキング','週1〜2回','次へ進む'])await s.click(l,150);
-  s.type(s.doc.querySelector('input[placeholder="例：ゆるパンダ"]'),'体験の人');await s.click('はじめる',300);
+  await s.click('まずは体験してみる',300);
   await s.openEditor();await s.pickPhoto();s.type(s.nameInput(),'体験の人2');await s.click('保存',400);
   assert.deepEqual(s.writes(),[]);assert.equal(s.user('guest').avatar,'data:image/jpeg;base64,/9j/AA==');assert.equal(s.user('guest').name,'体験の人2');
   assert.match(s.toast(),/プロフィールを保存しました/);

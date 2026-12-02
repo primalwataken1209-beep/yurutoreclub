@@ -32,13 +32,7 @@ test('real Chromium: offline guest flow, languages, room, mobile and privacy',{t
     await picture('welcome-ja.jpg');
   });
   await t.test('fresh trial reaches home and starts at room Lv.1 with 3/35',async()=>{
-    await page.getByRole('button',{name:'まずは体験してみる',exact:true}).click();
-    await page.getByRole('button',{name:'まずは体験してみる',exact:true}).click();
-    await page.getByRole('button',{name:'🚶 ウォーキング',exact:true}).click();
-    await page.getByRole('button',{name:'週1〜2回',exact:true}).click();
-    await page.getByRole('button',{name:'次へ進む',exact:true}).click();
-    await page.getByPlaceholder('例：ゆるパンダ',{exact:true}).fill('検証パンダ');
-    await page.getByRole('button',{name:'はじめる',exact:true}).click();
+    await page.getByRole('button',{name:'まずは体験してみる',exact:true}).click();   // one tap: setup is deferred to Profile
     await page.getByRole('button',{name:'🐼 お部屋に遊びに行く',exact:true}).waitFor();
     const level=await page.locator('.room-v3-level').first().innerText();
     assert.match(level,/Lv\.1/);assert.match(level,/3\/35/);

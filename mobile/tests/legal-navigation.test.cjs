@@ -79,15 +79,13 @@ for(const [name,titles] of Object.entries(PAGES))for(const [i,lang] of ['ja','en
     assert.ok(s.w.YT_NATIVE&&s.w.YT_NATIVE.target==='staging','the shell is running on the page');
   });
 test('the profile links in the running app go to the real pages, in Japanese and English',async t=>{
-  for(const [lang,labels] of [['ja',['まずは体験してみる','まずは体験してみる','🚶 ウォーキング','週1〜2回','次へ進む']],['en',null]]){
+  for(const [lang,labels] of [['ja',['まずは体験してみる']],['en',null]]){
     const s=await open(t,{lang});
     for(let i=0;i<60&&!s.w.document.querySelector('#root button');i++)await settle(100);
     const button=l=>[...s.w.document.querySelectorAll('button')].find(b=>b.textContent.replace(/\s+/g,'').includes(l.replace(/\s+/g,'')));
     if(labels){
       for(const l of labels){button(l).click();await settle(120);}
-      const el=s.w.document.querySelector('input[placeholder="例：ゆるパンダ"]');
-      Object.getOwnPropertyDescriptor(s.w.HTMLInputElement.prototype,'value').set.call(el,'リンク確認');el.dispatchEvent(new s.w.Event('input',{bubbles:true}));
-      button('はじめる').click();await settle(200);button('プロフ').click();await settle(200);
+      await settle(200);button('プロフ').click();await settle(200);
       const links=[...s.w.document.querySelectorAll('a[href]')].filter(a=>a.getAttribute('target')==='_blank');
       assert.deepEqual(links.map(a=>a.getAttribute('href')),['/terms/','/privacy/','/community-guidelines/','/contact/']);
       for(const a of links){
