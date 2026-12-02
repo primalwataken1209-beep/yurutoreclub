@@ -649,7 +649,7 @@ en:{
 
 
 
-/* ═══════════════ Supabase設定 ═══════════════ */
+/* ═══ Supabase設定 ═══ */
 // ここにはSupabaseの「Anon(Public) Key」だけを書いてください。
 // Service Role Key（秘密鍵）は絶対にフロントエンドのコードに書かないでください。
 const SUPABASE_URL='https://eszheiabjwehcbrteqza.supabase.co';
@@ -706,7 +706,7 @@ function cleanAuthUrl(){
   }catch(e){}
 }
 
-/* ═══════════════ 認証: 入力チェック（新規追加） ═══════════════ */
+/* ═══ 認証: 入力チェック（新規追加） ═══ */
 // 【修正内容】メールアドレス・パスワードのチェックをこの2つの関数に集約しました。
 // 登録画面・ログイン画面のどちらからも、この関数を呼ぶだけでチェックできます。
 
@@ -729,7 +729,7 @@ function validateAuthInput(email,pass,mode){
 }
 
 
-/* ═══════════════ 定数 ═══════════════ */
+/* ═══ 定数 ═══ */
 /* 【v48】label_en を足しただけ。id・icon・並び順・既存ロジックは一切変更していない。
    表示側は tl(a) を通すと、いまの言語のラベルが返る。 */
 /* 【v50.2】post_en … 「記録して投稿」の英語本文に差し込む名前だけを追加。
@@ -2415,7 +2415,7 @@ const DEV_SAMPLE_POSTS=[
   {id:'p3',uid:'u3',aid:'gym',  note:'寝る前10分だけ。これぐらいがちょうどいい',mago:142,likes:7,comments:[]},
 ];
 
-/* ═══════════════ ストレージ ═══════════════ */
+/* ═══ ストレージ ═══ */
 const DEF={auth:null,user:null,reports:[],likes:{},reactions:{},myComments:{},onboard:false,posted:[],lastOpen:null,visits:0,mood:null,pandaChats:[],completedMissions:{},missionHistory:[],pandaPoints:0,timeCapsules:[]};
 function storageKey(devId,userId){
   return 'yurutore-v6-'+devId+'-'+(userId||'guest');
@@ -2479,7 +2479,7 @@ async function syncStateToSupabase(userId,s){
   }
 }
 
-/* ═══════════════ 【v25新規追加】プロフィール ═══════════════ */
+/* ═══ 【v25新規追加】プロフィール ═══ */
 // 好きな運動の選択肢（複数選択可）
 const FAV_ACT_OPTIONS=[
   {id:'walk',label:'🚶 ウォーキング',label_en:'🚶 Walking'},
@@ -3119,7 +3119,7 @@ async function snsFetchUserPosts(uid,targetId){
   }catch(e){return snsNg(e,'投稿を読めなかったみたい🐼');}
 }
 
-/* ── 投稿 ───────────────────────────────────────────────────────────────
+/* ── 投稿 ───
    user_id はクライアントから渡すが、RLSの with check (user_id = auth.uid())
    により、他人になりすました投稿はサーバー側で必ず弾かれる。 */
 async function snsCreatePost(uid,{body,activityType,imageBlob},user){
@@ -3171,7 +3171,7 @@ async function snsSoftDeletePost(uid,postId,imagePath){
   }catch(e){return snsNg(e,'削除できなかったみたい🐼');}
 }
 
-/* ── ゆるリアクション ────────────────────────────────────────────────────
+/* ── ゆるリアクション ───
    付ける/外すのトグル。同じ種類の連打はDBの主キー(post_id,user_id,reaction_type)
    で弾かれるので、二重に増えることはない。種類が違えば複数つけられる。 */
 async function snsToggleReaction(uid,postId,type,turnOn,user){
@@ -3192,7 +3192,7 @@ async function snsToggleReaction(uid,postId,type,turnOn,user){
   }catch(e){return snsNg(e,'リアクションを送れなかったみたい🐼');}
 }
 
-/* ── コメント ───────────────────────────────────────────────────────────
+/* ── コメント ───
    v43では返信ツリーなし（フラットな一覧）。 */
 async function snsFetchComments(uid,postId){
   const g=snsGuard(uid); if(g)return {data:null,error:g};
@@ -3239,7 +3239,7 @@ async function snsSoftDeleteComment(uid,commentId){
   }catch(e){return snsNg(e,'削除できなかったみたい🐼');}
 }
 
-/* ── フォロー ───────────────────────────────────────────────────────────
+/* ── フォロー ───
    重複フォローは主キー、自分自身のフォローはCHECK制約とRLSで禁止済み。
    画面側でもボタンを出さないが、二重に防いでいる。 */
 async function snsIsFollowing(uid,targetId){
@@ -3373,7 +3373,7 @@ async function snsCreateReport(uid,{targetType,targetId,reason,note}){
 
 
 
-/* ── ① 連投防止 ─────────────────────────────────────────────────
+/* ── ① 連投防止 ───
    保存はメモリ上だけ。localStorage には新しいキーを増やさない。
    そのためページを再読み込みすれば必ず投稿できる状態に戻り、
    「異常な投稿不能状態」に陥ることがない。 */
@@ -3440,10 +3440,9 @@ function snsAutoPostBody(act){
 }
 
 
-/* delete-account の受付済みの応答（契約 yt-deletion-v1、U1）。受付であって削除の完了ではない。ok:true との組み合わせは矛盾として受け付けない */
+/* U1 の受付の応答（完了ではない。ok:true との組み合わせは拒否） */
 function ytDelAccepted(d){return !!d&&d.ok===false&&d.accepted===true&&d.contract==='yt-deletion-v1'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(d.job))&&['in_progress','awaiting_assurance','needs_retry','needs_operator'].includes(d.status);}
-/* 本番の旧い delete-account（U1 の前）の完了の応答。ok:true だけでは成功にしない。手順の名前がすべて既知で、各手順が「実行」か「スキップ」の
-   どちらか1回だけ、決まった順で、最後が auth.users(hard delete) のときだけ完了とみなす。ほかの項目（error・step・accepted・job など）があれば矛盾として拒否 */
+/* 旧い本番の完了の応答: 既知の手順が各1回（実行かスキップ）・決まった順・最後が auth.users(hard delete)・ほかの項目なし */
 const YT_DEL_LEGACY_STEPS=[['storage:avatars',/^storage:avatars\(\d{1,6}\)$/],['storage:post-images',/^storage:post-images\(\d{1,6}\)$/],
   ['user_progress',/^user_progress$/],['app_events',/^app_events$/],['blocks',/^blocks:blocker$/],['reports',/^reports$/],
   ['profiles',/^profiles\(\+posts\/comments\/reactions\/follows cascade\)$/]];
@@ -3457,22 +3456,22 @@ function ytDelLegacyDone(d){
   const rest=done.slice(0,-1),order=[];
   for(const [name,re] of YT_DEL_LEGACY_STEPS){
     const i=rest.findIndex(x=>re.test(x)),s=skip.includes(name);
-    if((i>=0)===s)return false;                       // 実行とスキップの両方、またはどちらもない
+    if((i>=0)===s)return false; // 実行とスキップの両方か、どちらもない
     if(i>=0)order.push(i);
     if(name==='blocks'){const j=rest.indexOf('blocks:blocked');if(j>=0){if(i<0||j!==i+1)return false;order.push(j);}}
   }
-  if(order.length!==rest.length)return false;         // 知らない手順がある
+  if(order.length!==rest.length)return false; // 知らない手順
   for(let k=1;k<order.length;k++)if(order[k]<=order[k-1])return false;
   return skip.every(n=>YT_DEL_LEGACY_STEPS.some(([x])=>x===n));
 }async function ytDeleteAccount(uid){
   if(!supabaseClient)return {data:null,error:t('legal.delFail')};
   if(!uid||uid==='guest')return {data:null,error:t('legal.delNeedLogin')};
   try{
-    /* accepts: このクライアントが理解する応答の形。新しい本番の関数は、これがない旧いクライアントの要求を、ジョブの作成・削除の前に拒否できる */
+    /* accepts: 理解できる応答の形（ない要求は処理の前に拒否される） */
     const {data,error}=await supabaseClient.functions.invoke('delete-account',{body:{accepts:['yt-deletion-v1','legacy-hard-delete']}});
     if(error)throw error;
-    if(ytDelAccepted(data))return {data,pending:true};      // U1: 受付（完了ではない）
-    if(ytDelLegacyDone(data))return {data,done:true};       // 旧い本番: サーバーの削除の完了
+    if(ytDelAccepted(data))return {data,pending:true}; // U1 の受付
+    if(ytDelLegacyDone(data))return {data,done:true}; // 旧い本番の完了
     throw new Error((data&&data.error)||'delete not accepted');
   }catch(e){
     try{ console.error('[delete-account]',e); }catch(_){}
@@ -3541,7 +3540,7 @@ function snsDebugOn(){
   try{return new URLSearchParams(window.location.search).get('debug')==='sns';}catch(e){return false;}
 }
 
-/* ═══════════════ AI ═══════════════ */
+/* ═══ AI ═══ */
 const FB={
   back:['戻ってきてくれてうれしい。やめなかった、それが一番だよ。','おかえり。また動けたのがえらい。'],
   streak:['続いてるね、その調子でゆるくいこう。','コツコツ動ける人、それで十分だよ。'],
@@ -3551,7 +3550,7 @@ async function genPraise({aid,streak,ds,note}){
   return pickPraiseMessage(aid);
 }
 
-/* ═══════════════ ユーティリティ ═══════════════ */
+/* ═══ ユーティリティ ═══ */
 const dk=ts=>{const d=new Date(ts);return`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`};
 const tk=()=>dk(Date.now());
 function calcStreak(rs){
@@ -3652,7 +3651,7 @@ function unlockedRewards(state,streak){
 }
 
 
-/* ═══════════════ 進捗リング ═══════════════ */
+/* ═══ 進捗リング ═══ */
 function Ring({pct=75}){
   return(
     <div className="ring-wrap" style={{gap:3}}>
@@ -3664,7 +3663,7 @@ function Ring({pct=75}){
   );
 }
 
-/* ═══════════════ パンダヘッダー ═══════════════ */
+/* ═══ パンダヘッダー ═══ */
 function PH({msg,sub,pct}){
   return(
     <div className="panda-header">
@@ -3679,13 +3678,13 @@ function PH({msg,sub,pct}){
   );
 }
 
-/* ═══════════════ デバイスコンテキスト ═══════════════ */
+/* ═══ デバイスコンテキスト ═══ */
 const DevCtx=createContext('ios');
 
 
 
 
-/* ═══════════════ アプリロジック ═══════════════ */
+/* ═══ アプリロジック ═══ */
 function AppLogic({devId}){
   /* 【v48】言語が変わったらアプリ全体を再描画する。ここ1箇所で全画面に効く。 */
   useLang();
@@ -4028,7 +4027,7 @@ function AppLogic({devId}){
     />;
   }
 
-  /* ═══════════════ 【v43.1】画面の入口はここ1か所で決める ═══════════════
+  /* ═══ 【v43.1】画面の入口はここ1か所で決める ═══
        ログイン済み（Supabaseのセッションあり） → ホーム
        未ログイン                               → ウェルカム／認証画面
        体験版（ログインせずに始めた人）だけは、これまでどおりホームを見られる
@@ -4037,7 +4036,7 @@ function AppLogic({devId}){
        isSignedIn    : Supabaseのセッションがあるか（唯一の「ログイン済み」の定義）
        isGuestTrial  : ログインしていないが、体験版として設定を終えている人
        showAuthFlow  : true ならウェルカム／認証画面を出す
-     ─────────────────────────────────────────────────────────
+     ───
      ※ ウェルカム画面は削除していません。未ログインの人には必ず最初に出ます。
         ?welcome=1 / #welcome を付ければ、ログイン済みでもいつでも見られます。 */
   const isSignedIn=!!(session&&session.user);
@@ -4176,12 +4175,12 @@ function AppLogic({devId}){
 
 /* 【削除】未使用だった古いLoginScreenコンポーネントを削除しました（どこからも呼ばれていない死にコードでした） */
 
-/* ═══════════════ 新規登録 ═══════════════ */
+/* ═══ 新規登録 ═══ */
 
 
 
 
-/* ═══════════════ 確認メール送信画面（新規追加） ═══════════════ */
+/* ═══ 確認メール送信画面（新規追加） ═══ */
 // 新規登録直後、または「メール未確認のセッションがある」場合に必ず表示する画面。
 // この画面が出ている間は、プロフィール設定やホーム画面には進めない。
 function ConfirmEmailScreen({email,loading,error,notice,onResend,onBackToLogin}){
@@ -4207,10 +4206,10 @@ function ConfirmEmailScreen({email,loading,error,notice,onResend,onBackToLogin})
   );
 }
 
-/* ═══════════════ 【v48新規追加】言語切替 ═══════════════
+/* ═══ 【v48新規追加】言語切替 ═══
    ウェルカム画面と、パンダルームの設定から呼ぶ小さな切替。
    押した瞬間に ytSetLang() が全画面へ通知するので、リロードは不要。 */
-/* ═══════════════ 【v50新規追加】登録時の必要最低限の同意表示 ═══════════════
+/* ═══ 【v50新規追加】登録時の必要最低限の同意表示 ═══
    ・「私は13歳以上です」のチェック（新規登録と、ログイン側のGoogleボタンの上に表示）
    ・「登録することで、利用規約およびプライバシーポリシーに同意します。」
    生年月日・年齢の数値は取得も保存もしない。プロフィール項目も増やしていない。
@@ -4614,7 +4613,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
   );
 }
 
-/* ═══════════════ ホーム ═══════════════ */
+/* ═══ ホーム ═══ */
 
 function levelInfo(state,streak){
   const total=state.reports.length;
@@ -4660,7 +4659,7 @@ function scrollToGuideTarget(id){
   if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-/* ═══════════════ 【v26新規追加】ホーム画面 表示設定 ═══════════════
+/* ═══ 【v26新規追加】ホーム画面 表示設定 ═══
    v26「余白のある、毎日開きたくなるホーム画面」のための表示スイッチです。
    ここを true に戻すだけで、各カードがホーム画面に再表示されます。
    ※コンポーネント・関数・保存データ（localStorage/Supabase）は一切削除していません。 */
@@ -4847,12 +4846,12 @@ function HomeScreen({state,setState,streak,pct,aiLoad,onOpenReport,openRoomSigna
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════
+      {/* ═══
           【v26でホームから非表示にしたカード】
           機能・関数・保存データは一切削除していません。
           下の HOME_SHOW の各フラグを true に戻すだけで再表示できます。
           将来、別画面やメニューへ移設する際もこのブロックを移動するだけです。
-         ═══════════════════════════════════════════════════════ */}
+         ═══ */}
       {HOME_SHOW.guideSteps&&(
       <div className="card" style={{marginTop:10,background:'linear-gradient(135deg,#fff7df,#eafff7)',border:'1.5px solid rgba(77,184,158,0.18)',boxShadow:'0 8px 22px rgba(77,184,158,0.12)'}}>
         <div style={{display:'flex',gap:12,alignItems:'flex-start',marginBottom:12}}>
@@ -5496,19 +5495,19 @@ function roomPandaMood(){
 
 /* 【v26変更】hero=true のとき、ホーム画面用に周囲の説明文を最小化して部屋を主役に表示します。
    hero を渡さなければ従来どおりの表示です（既存の使い方を壊しません）。 */
-/* ═══════════════ 【v27新規追加】パンダルーム インタラクション ═══════════════
+/* ═══ 【v27新規追加】パンダルーム インタラクション ═══
    ・画像内に描かれたメニュー(会話ログ/プレゼント/思い出アルバム/設定/ショップ/
      ミッション/ホームへ)の上に透明ボタンを重ね、実際にタップできるようにした
    ・パンダタップ演出 / 会話ログ保存 / ルーム設定 / 入室時の自動リアクションを追加
    ・既存の保存データは変更せず、新しい専用キーのみ追加：
        yurutore_room_talklog_v1  … パンダの会話ログ(最大30件)
        yurutore_room_settings_v1 … ルーム設定(動き/効果音/夜間モード)
-   ═══════════════════════════════════════════════════════════ */
-/* ═══════════════ 【v28新規追加】パンダ生活システム ═══════════════
+   ═══ */
+/* ═══ 【v28新規追加】パンダ生活システム ═══
    パンダがユーザーの行動(今日の記録・来店の空き・時間帯・日替わりテーマ)を
    覚えて反応する。圧ゼロ・ペナルティゼロ。
    追加保存キーは yurutore_daily_visit_v1_{userId|guest} の1つだけ。
-   ═══════════════════════════════════════════════════════════ */
+   ═══ */
 
 /* ---- セリフデータベース ----
    1配列ベタ書きにせず、あいさつ/時間帯/状態/曜日/テーマ/木の実/なでなで/汎用 に分割。
@@ -5804,13 +5803,13 @@ function trackEvent(ev){
   }catch(e){}
 }
 
-/* ═══════════════ 【v29新規追加】部屋の実データ連動 ═══════════════
+/* ═══ 【v29新規追加】部屋の実データ連動 ═══
    「行動すると、本当に部屋が変わる」。
    ・(v30で置換)背景と家具の描画は room30_* レイヤー方式へ移行
    ・(v30で廃止)未解放家具の「おとどけ包み」表示
    ・レベル/時刻/季節/ライティングを実データ・実時刻に連動
    追加保存キー: yurutore_room_seen_unlocks_v1_{userId|guest}
-   ═══════════════════════════════════════════════════════════ */
+   ═══ */
 /* 【v30で非参照化】v29の加工背景。描画では使用していません(ファイルも残しています)。
    万一v29表示へ戻したい場合のロールバック用に定数だけ残置。 */
 const ROOM_BG_SRC='room_bg_v29_base.png';
@@ -5931,13 +5930,13 @@ function saveRoomUnlockMemo(uid,m){
   try{localStorage.setItem(roomUnlockKey(uid),JSON.stringify(m));return true;}catch(e){return false;}
 }
 
-/* ═══════════════ 【v30新規追加】はじまりの部屋 ═══════════════
+/* ═══ 【v30新規追加】はじまりの部屋 ═══
    デザイン＆実装バイブルv1.0準拠。
    ・家具なし背景 + 解放済み透過レイヤー(未解放はimgを生成しない)
    ・パンダを別レイヤー化(normal/happy/sleepy/ramen、優先順位つき)
    ・会話はステージ外の会話ボックス(発言時のみ)/ミッションカード常時
    ・新規キー: yurutore_panda_stats_v1_{userId|guest}
-   ═══════════════════════════════════════════════════════════ */
+   ═══ */
 const ROOM30_DIR='assets/panda-room/v30/';
 const ROOM30_BASE='room30_base.webp';
 /* 【重要】いま assets/panda-room/v30/ に入っている家具レイヤー素材のid一覧。
@@ -5948,7 +5947,7 @@ const ROOM30_BASE='room30_base.webp';
 const ROOM30_ASSETS_READY=['rug','table','zabuton'];
 function room30HasAsset(id){return ROOM30_ASSETS_READY.indexOf(id)>=0;}
 
-/* ═══════════════ 【v41】部屋の"定位置"に家具を入れる方式 ═══════════════
+/* ═══ 【v41】部屋の"定位置"に家具を入れる方式 ═══
    v40は「解放した家具＝1つのオブジェクトを床か壁に置く」構造で、増えるほど散らかっていた。
    v41では部屋に定位置(スロット)を先に決め、解放済みの家具はそこへ入る。
    ・同じ役割の家具は交換（同時に並べない）
@@ -6323,12 +6322,12 @@ const ROOM_TALKLOG_KEY='yurutore_room_talklog_v1';
 const ROOM_SETTINGS_KEY='yurutore_room_settings_v1';
 const ROOM_SETTINGS_DEFAULT={motion:true,sound:true,night:'auto'};
 
-/* ───────────────────────────────────────────────
+/* ───
    「今日はパンジロー何してる？」= 毎日少しだけ変化する世界。
    すべて通日シード(today)から決定的に選ぶので、保存もstateも増やしません。
    会話ではなく“独り言・行動描写”。ユーザーに行動を促す表現や圧は入れません。
    素材追加なし・localStorage不変・CSSと既存ロジックのみ。
-   ─────────────────────────────────────────────── */
+   ─── */
 /* 通日シード。端末のローカル日付が変わる深夜0時に切り替わるようにする。
    UTC基準(Date.now()/86400000)だと日本では朝9時に日替わりしてしまうため、
    既存の日付キー生成(dk = ローカルの年-月-日)を流用して数値シードを作る。
@@ -6440,7 +6439,7 @@ function roomTodayMonologue(bandId){
   return pool[(roomTodaySeed()+off*3)%pool.length];
 }
 
-/* ═══════════════ 【v42新規追加】パンジロー生活システム ═══════════════
+/* ═══ 【v42新規追加】パンジロー生活システム ═══
    v41までの「常時ゆらす待機アニメーション」(pose-lean-l / pose-lean-r / pose-sway /
    pose-tilt / ROOM_TODAY_POSE / roomTodayPose)は廃止した。
    パンジローは"常に動いているキャラクター"ではなく、
@@ -6452,7 +6451,7 @@ function roomTodayMonologue(bandId){
    ・家具が未解放なら、その家具を使う行動は選ばない(安全な行動へ振り替える)
    ・素材(assets/panda-room/v42/)が未配置なら既存のv30立ち絵へフォールバックする
      ※CSSで回転させて「寝ている風」にはしない。404も出さない。
-   ═══════════════════════════════════════════════════════════════════ */
+   ═══ */
 const PANDA42_DIR='assets/panda-room/v42/';
 const PANDA42_STATES=['normal','window','eat','relax_floor','workout','sofa'];
 
@@ -6633,7 +6632,7 @@ function panda42PickAction({bandId,okSet,userId,now,exercisedToday,ramenOk}){
   return keys[keys.length-1];
 }
 
-/* ═══════════════ 【v42.1新規追加】食事バリエーションと夜限定レア ═══════════════
+/* ═══ 【v42.1新規追加】食事バリエーションと夜限定レア ═══
    生活状態(6つ)の決定ロジックは v42 のまま一切作り直していない。
    ここは「選ばれた生活状態を、どの絵で見せるか」だけを決める後段の処理。
 
@@ -6642,7 +6641,7 @@ function panda42PickAction({bandId,okSet,userId,now,exercisedToday,ramenOk}){
             朝・昼・夕方・深夜は0%。毎晩は出さない。ユーザーが選ぶUIは作らない。
    どちらも v42 と同じ「日付＋時間帯＋時間ブロック」のシードから決定的に選ぶので、
    同じ時間帯に閉じて開き直しても変わらない。localStorageは増やさない。
-   ═══════════════════════════════════════════════════════════════════ */
+   ═══ */
 const PANDA42_EAT_PIZZA_PCT=25;   // eat のうちピザになる割合(%)
 const PANDA42_BEER_PCT=12;        // 夜に sofa / eat がビールへ置き換わる割合(%)
 const PANDA42_BEER_BANDS=['night'];       // 既存の band.id をそのまま使う。night=19〜23時
@@ -6692,7 +6691,7 @@ function roomMiniFast(){
   try{return new URLSearchParams(window.location.search).get('mini')==='1';}catch(e){return false;}
 }
 
-/* ═══════════════ 【v42.2新規追加】ミニアクション ═══════════════
+/* ═══ 【v42.2新規追加】ミニアクション ═══
    考え方: パンジローは「常に動いているキャラクター」ではない。
    基本は完全に静止していて、ときどき短い仕草をして、また静止へ戻る。
    → v42/v42.1 にあった常時ループのCSSアニメーション
@@ -6712,7 +6711,7 @@ function roomMiniFast(){
               fxDur   … 文字が消えるまでのms
               fxAt    … 立ち絵のボックスに対する表示位置(%)
    ※ここの数値を変えるだけで頻度・強さを調整できる。JSXにはベタ書きしない。
-   ═══════════════════════════════════════════════════════════════ */
+   ═══ */
 const PANDA42_MINI={
   /* 通常立ち。基本は静止。まばたき/小さく首を傾ける/片手を小さく上げる */
   normal:{
@@ -7079,7 +7078,7 @@ const PANDA42_TALK={
 };
 
 
-/* ═══════════════ 【v47新規追加】パンジロー 生活エンジン ═══════════════
+/* ═══ 【v47新規追加】パンジロー 生活エンジン ═══
    目的: 「ゲームのキャラが置いてある」ではなく「パンジローがこの部屋で暮らしている」。
 
    考え方(v42の設計思想はそのまま引き継ぐ):
@@ -7097,7 +7096,7 @@ const PANDA42_TALK={
      全ポーズとも「絵の下端＝床(ステージの84.5%)」に来るよう top/height を算出済み。
      画像ごとに縦横比が違っても、箱の縦横比を画像と同じにしてあるので
      object-fit:contain で歪まず、ポーズが変わっても足元が上下に跳ねない。
-   ═══════════════════════════════════════════════════════════════════ */
+   ═══ */
 const PJ47_ENABLED=true;                      // false にすると v42 の挙動へ戻る
 const PJ47_DIR='assets/panda-room/v47/';
 
@@ -8616,7 +8615,7 @@ function PraiseScreen({praise,state,onHome,onTL,onRoom}){
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
+/* ═══
    【v43】タイムライン — 実ユーザーの実投稿を表示する
 
    ・Supabaseの posts から新着順に取得（ダミー投稿は混ぜない）
@@ -8624,14 +8623,14 @@ function PraiseScreen({praise,state,onHome,onTL,onRoom}){
      将来「おすすめ」「地域」を足すときも、snsFetchTimeline に mode を増やして
      ここのタブに1つ足すだけで済む構造にしてある(§10)
    ・投稿ゼロ・未ログイン・通信失敗のどれでも真っ白にしない(§16 §17)
-   ═══════════════════════════════════════════════════════════════════════════ */
+   ═══ */
 const SNS_FEEDS=[
   {id:'all',      label:'みんな', label_en:'All'},
   {id:'following',label:'フォロー中', label_en:'Following'}
 ];
 
 /* 通信中・空・エラーの共通表示。パンジローが一言そえる。 */
-/* ═══════════════ 【v50新規追加】リーガルリンク ═══════════════
+/* ═══ 【v50新規追加】リーガルリンク ═══
    プロフィール画面の下部に置く、小さなリンク群。
    公開ページは静的HTMLなので、新しいタブで開く。既存デザインは変えない。 */
 function LegalLinks(){
@@ -8654,7 +8653,7 @@ function LegalLinks(){
   );
 }
 
-/* ═══════════════ 【v50新規追加】確認シート（共通） ═══════════════
+/* ═══ 【v50新規追加】確認シート（共通） ═══
    ブロック確認・アカウント削除確認で使い回す。
    ワンタップで実行される導線は作らない（必ずこのシートを挟む）。 */
 function ConfirmSheetV50({title,body,confirmLabel,busyLabel,danger,busy,error,note,onConfirm,onClose}){
@@ -8679,7 +8678,7 @@ function ConfirmSheetV50({title,body,confirmLabel,busyLabel,danger,busy,error,no
   );
 }
 
-/* ═══════════════ 【v50新規追加】通報シート ═══════════════
+/* ═══ 【v50新規追加】通報シート ═══
    投稿・コメントの両方から開く。理由は必須、補足は任意。
    通報の内容は運営だけが確認する（reportsはクライアントからSELECTできない）。 */
 function ReportSheetV50({targetType,targetId,me,onClose,showToast}){
@@ -8729,7 +8728,7 @@ function ReportSheetV50({targetType,targetId,me,onClose,showToast}){
   );
 }
 
-/* ═══════════════ 【v50新規追加】投稿のメニュー（「…」） ═══════════════
+/* ═══ 【v50新規追加】投稿のメニュー（「…」） ═══
    既存の投稿カードの見た目を大きく変えないよう、ドロップダウンではなく
    下からのシートで開く。中身は「通報」と「ブロック」だけ。 */
 function PostMenuSheetV50({onReport,onBlock,onClose,canBlock}){
@@ -8747,7 +8746,7 @@ function PostMenuSheetV50({onReport,onBlock,onClose,canBlock}){
   );
 }
 
-/* ═══════════════ 【v50新規追加】ブロックしたユーザーの解除画面 ═══════════════
+/* ═══ 【v50新規追加】ブロックしたユーザーの解除画面 ═══
    プロフィール画面の下部から開く、必要最低限のUI。SNS全体の再設計はしない。 */
 function BlockedUsersPanelV50({state,showToast}){
   const me=state&&state.auth;
@@ -9043,7 +9042,7 @@ function TimelineScreen({state,setState,showToast,onOpenReport,onOpenUser,refres
   );
 }
 
-/* ═══════════════ 【v51.2新規追加】投稿の写真 ═══════════════
+/* ═══ 【v51.2新規追加】投稿の写真 ═══
    署名URLはメモリのキャッシュを使い、無ければ1件だけ発行する。
    期限切れなどで読めなかったら1回だけURLを取り直し、それでもだめなら非表示にする。 */
 function SnsPostImage({path}){
@@ -9077,7 +9076,7 @@ function SnsPostImage({path}){
   );
 }
 
-/* ═══════════════ 【v43】投稿カード（実データ版） ═══════════════ */
+/* ═══ 【v43】投稿カード（実データ版） ═══ */
 function SnsPostCard({post,me,state,author,initialReactions,initialCommentCount,onOpenUser,showToast,onDeleted}){
   const act=ACTS.find(x=>x.id===post.activity_type);
   const isMine=post.user_id===me;
@@ -9264,7 +9263,7 @@ function SnsPostCard({post,me,state,author,initialReactions,initialCommentCount,
   );
 }
 
-/* ═══════════════ 【v43】ほかの人のプロフィール ═══════════════
+/* ═══ 【v43】ほかの人のプロフィール ═══
    タイムラインでアイコン／名前をタップすると開く。
    フォロワー数を大きく見せたり、ランキングを出したりはしない(§15)。 */
 function SnsUserScreen({userId,state,onClose,onOpenUser,showToast}){
@@ -9444,7 +9443,7 @@ function SnsUserScreen({userId,state,onClose,onOpenUser,showToast}){
   );
 }
 
-/* ═══════════════ 【開発用】?debug=sns ═══════════════
+/* ═══ 【開発用】?debug=sns ═══
    本番UIには一切表示しない。URLに ?debug=sns を付けたときだけ出る。
    v42までのダミー投稿も、ここでだけ見られるようにしてある。 */
 function DevSnsDebug({state,feed,status,err,feedData}){
@@ -9894,7 +9893,7 @@ function ProfileScreen({state,setState,showToast,onLogout,onDeleteAccount}){
   );
 }
 
-/* ═══════════════ デバイスフレーム ═══════════════ */
+/* ═══ デバイスフレーム ═══ */
 function IOSDevice(){
   return(
     <div className="frame-ios">
@@ -9919,7 +9918,7 @@ function AndroidDevice(){
   );
 }
 
-/* ═══════════════ OS判定（新規追加） ═══════════════ */
+/* ═══ OS判定（新規追加） ═══ */
 // 【修正内容】アクセスしている端末のOSを判定し、該当する画面だけを表示します。
 // ・画面幅では判定しません（OS判定とレスポンシブ対応は別物のため）
 // ・iPadOSはMacのようなuserAgentを名乗ることがあるため、
@@ -9945,7 +9944,7 @@ const getDeviceOS=()=>{
   return 'desktop';
 };
 
-/* ═══════════════ 【v44】ビルド番号（どの版が公開されているかの確認用） ═══════════════
+/* ═══ 【v44】ビルド番号（どの版が公開されているかの確認用） ═══
    「直したはずなのに直っていない」の多くは、古いビルドが公開されたままか、
    ブラウザに古いページが残っているのが原因。すぐ確認できるように番号を持たせる。
    ・ブラウザのコンソールに 1行出る
@@ -9961,7 +9960,7 @@ function buildStampOn(){
   try{return new URLSearchParams(window.location.search).get('build')==='1';}catch(e){return false;}
 }
 
-/* ═══════════════ 【v44】いま開発環境かどうか ═══════════════
+/* ═══ 【v44】いま開発環境かどうか ═══
    localhost / 127.0.0.1 / ::1 / *.local / file:// を開発環境とみなす。
    Netlify などの本番ホストは、ここで必ず false になる。 */
 function isLocalDevHost(){
@@ -9971,7 +9970,7 @@ function isLocalDevHost(){
   }catch(e){return false;}
 }
 
-/* ═══════════════ 【v44】デバイスプレビュー（iPhone/Androidを左右に並べる確認用画面） ═══════════════
+/* ═══ 【v44】デバイスプレビュー（iPhone/Androidを左右に並べる確認用画面） ═══
    v43.1 で「?preview=1 を付けたときだけ」に絞ったが、それでも
    ・URLに ?preview=1 が残ったまま共有／ブックマークされた
    ・古いビルドがキャッシュされている
@@ -10002,7 +10001,7 @@ function Root(){
     }
   },[deviceOS,preview]);
 
-  /* ═══════════════ 【v43.1】本番はアプリ1画面だけ ═══════════════
+  /* ═══ 【v43.1】本番はアプリ1画面だけ ═══
      v43までは、PCからのアクセスだけ「ゆるトレ倶楽部 — デバイスプレビュー」という
      iPhone/Androidを2つ並べた確認用ページを表示していた。
      これは開発時の確認用で、本番ユーザー向けの画面ではない。
@@ -10023,7 +10022,7 @@ function Root(){
     );
   }
 
-  /* ═══════════════ 【v44】ここから下は「必ず1台だけ」 ═══════════════
+  /* ═══ 【v44】ここから下は「必ず1台だけ」 ═══
      端末判定(getDeviceOS)は 'android' / 'ios' / 'desktop' の3つしか返さない。
      判定できなかった場合も 'desktop' に落ちるだけで、
      「判定不能なら両方表示する」というフォールバックは存在しない。
