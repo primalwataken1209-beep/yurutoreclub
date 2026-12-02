@@ -251,6 +251,7 @@ ja:{
     lead:'ピザもラーメンも楽しみながら、褒められてゆるく続ける運動アプリ。',
     srTitle:'今日もちょっと動いた。それで十分。パンジローと、ゆるトレ倶楽部。',
     ctaStart:'無料ではじめる', ctaTrial:'まずは体験してみる', ctaLogin:'ログイン・新規登録はこちら',
+    trialLater:'ニックネームや好きな運動は、あとでプロフィールから決められるよ🐼',
     toRegister:'登録へ進む', imgAlt:'ゆるトレパンダ',
     s1tag:'STEP 1', s1title:'今日の気分を選ぶ', s1text:'元気でも、疲れててもOK。まずは気分をポチッ。パンダが今日のペースを一緒に考えるよ。',
     s2tag:'STEP 2', s2title:'ゆるミッションに挑戦', s2text:'1日3分からで大丈夫。できたらパンダポイントとごほうびが育つよ。',
@@ -541,6 +542,7 @@ en:{
     lead:'Pizza, ramen and all. A gentle fitness app that cheers you on instead of pushing you.',
     srTitle:"You moved today. That's enough. Panjiro and the Yurutore Club.",
     ctaStart:'Start for free', ctaTrial:'Just look around first', ctaLogin:'Log in or sign up',
+    trialLater:'You can set a nickname and favorite activities later in Profile 🐼',
     toRegister:'Continue to sign up', imgAlt:'Panjiro the panda',
     s1tag:'STEP 1', s1title:'Pick how you feel', s1text:"Great day or rough day, both are fine. Just tap a mood and Panjiro will find today's pace with you.",
     s2tag:'STEP 2', s2title:'Try a tiny mission', s2text:'Three minutes is plenty. Finish one and your panda points and rewards grow.',
@@ -4008,6 +4010,17 @@ function AppLogic({devId}){
   };
 
   const closeWelcomeGate=()=>{try{sessionStorage.setItem('yurutore_welcome_seen_v13','1');}catch(e){};setShowWelcomeGate(false);};
+  /* 初回の体験版: 「まずは体験してみる」を1回押すとホームへ。種類・頻度・ニックネームの設定は後回し（プロフィールの編集でいつでも決められる）。
+     使うのはこの端末の guest の領域だけ。ログイン中のアカウントの状態には書かず、サーバーへも送らない。ログイン中なら閉じるだけ */
+  const startGuestTrial=()=>{
+    if(session&&session.user){closeWelcomeGate();return;}
+    try{sessionStorage.setItem('yurutore_welcome_seen_v13','1');}catch(e){}
+    if(st&&st.auth==='guest')ytResetGuestRoomIfFresh(st);
+    setForceAuthScreen(false);setShowWelcomeGate(false);
+    setSt(s=>{const g=(s&&s.auth==='guest')?s:{...DEF,auth:'guest'};
+      return {...g,user:(g.user&&g.onboard)?g.user:{name:t('sns.friend').slice(0,20),bio:'',email:''},onboard:true};});
+    showToast(t('welcome.trialLater'));
+  };
 
   const isEmailProviderUser=session?.user?.app_metadata?.provider==='email'||(session?.user?.app_metadata?.providers||[]).includes('email');
   const needsEmailVerification=!!session&&isEmailProviderUser&&!session.user.email_confirmed_at;
@@ -4050,9 +4063,9 @@ function AppLogic({devId}){
 
   if(showAuthFlow||welcomeForced){
     // ① ウェルカム画面（世界観の紹介 ＋「ログイン・新規登録はこちら」）
-    if(showWelcomeGate)return<WelcomeGate onContinue={closeWelcomeGate} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice}/>;
+    if(showWelcomeGate)return<WelcomeGate onContinue={closeWelcomeGate} onTrial={startGuestTrial} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice}/>;
     // ② 登録／ログイン／初期設定
-    if(showAuthFlow)return<RegisterScreen onDone={u=>{if(!isSignedIn)ytResetGuestRoomIfFresh(st);setForceAuthScreen(false);setSt(s=>({...s,user:u,onboard:true}));}} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice} hasSession={!!session}/>;
+    if(showAuthFlow)return<RegisterScreen onTrial={startGuestTrial} onDone={u=>{if(!isSignedIn)ytResetGuestRoomIfFresh(st);setForceAuthScreen(false);setSt(s=>({...s,user:u,onboard:true}));}} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice} hasSession={!!session}/>;
   }
 
   if(isSignedIn&&!hasProfile)return<div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',color:'#4DB89E',fontSize:13}}>{t('msg.loading')}</div>;
@@ -4284,7 +4297,7 @@ function PasswordRecoveryScreen({session,onDone}){
   </div>;
 }
 
-function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice}){
+function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice}){
   const [step,setStep]=useState(0);
   const [mode,setMode]=useState('register');
   const [email,setEmail]=useState('');
@@ -4319,7 +4332,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
           <p>{t('welcome.lead')}</p>
           {authNotice&&<div className="auth-entry-msg">{authNotice}</div>}
           <button className="yg8-primary" onClick={()=>setStep(1)}>{t('welcome.ctaStart')}</button>
-          <button className="yg8-secondary" onClick={onContinue}>{t('welcome.ctaTrial')}</button>
+          <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('welcome.ctaTrial')}</button>
           <button className="yg8-linkbtn" onClick={()=>setStep(4)}>{t('welcome.ctaLogin')}</button>
           {/* 【v48】言語切替。既存デザインを崩さないよう、パネル下部に小さく置く */}
           <LangSwitch/>
@@ -4342,7 +4355,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
           <p>{c.text}</p>
           <div className="yg8-dots">{tutorial.map((_,i)=><span key={i} className={i===step-1?'active':''}/>)}</div>
           <button className="yg8-primary" onClick={()=>step<3?setStep(step+1):setStep(4)}>{step<3?t('common.next'):t('welcome.toRegister')}</button>
-          <button className="yg8-secondary" onClick={onContinue}>{t('welcome.ctaTrial')}</button>
+          <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('welcome.ctaTrial')}</button>
           <button className="yg8-linkbtn" onClick={()=>setStep(step-1)}>{t('common.back')}</button>
         </div>
       </div>
@@ -4431,7 +4444,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
             onGoogleLogin();
           }}>{t('auth.google')}</button>
         </>}
-        <button className="yg8-secondary" onClick={onContinue}>{t('auth.trial')}</button>
+        <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('auth.trial')}</button>
         <button className="yg8-linkbtn" onClick={()=>setStep(3)}>{t('common.back')}</button>
       </div>
     </div>
@@ -4440,7 +4453,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
 
 
 
-function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice,hasSession}){
+function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice,hasSession}){
   // 【修正】すでにSupabaseのログイン済み(hasSession)なら、マーケティング画面や認証フォームは
   // 不要なので、最初からプロフィール設定(step4)を表示する。
   const [step,setStep]=useState(()=>hasSession?4:0);
@@ -4460,6 +4473,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
   const [age13,setAge13]=useState(false);
   const toggle=id=>setSelActs(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);
   const goOnboard=()=>setStep(4);
+  const startTrial=()=>(!hasSession&&onTrial)?onTrial():goOnboard();
   const cards=[
     {emoji:'🐼',img:'./assets/onboarding/panjiro_onboarding_welcome.webp',imgFallback:'./assets/onboarding/panjiro_onboarding_welcome.png',imgAlt:t('alt.obWelcome'),kicker:'WELCOME',title:t('onboard.c1title'),text:t('onboard.c1text'),btn:t('onboard.c1btn')},
     {emoji:'🐼💬',img:'./assets/onboarding/panjiro_onboarding_talk.webp',imgFallback:'./assets/onboarding/panjiro_onboarding_talk.png',imgAlt:t('alt.obTalk'),kicker:'PANDA TALK',title:t('onboard.c2title'),text:t('onboard.c2text'),btn:t('onboard.c2btn')},
@@ -4484,7 +4498,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
           </div>
           <div className="welcome-dots">{cards.map((_,i)=><span key={i} className={i===step?'active':''}/>)}</div>
           <button className="welcome-main-btn" onClick={()=>setStep(step+1)}>{c.btn}</button>
-          {step===0&&<button className="welcome-sub-btn" onClick={goOnboard}>{t('welcome.ctaTrial')}</button>}
+          {step===0&&<button className="welcome-sub-btn" onClick={startTrial}>{t('welcome.ctaTrial')}</button>}
           {step>0&&<button className="welcome-sub-btn" onClick={()=>setStep(step-1)}>{t('common.back')}</button>}
           {step===0&&<button className="welcome-sub-btn" onClick={()=>setStep(3)}>{t('auth.toRegisterScreen')}</button>}
           {step===0&&<LangSwitch/>}
@@ -4567,7 +4581,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
             onGoogleLogin();
           }}>{t('auth.google')}</button>
         </>}
-        <button className="welcome-sub-btn" onClick={goOnboard}>{t('auth.trial')}</button>
+        <button className="welcome-sub-btn" onClick={startTrial}>{t('auth.trial')}</button>
         <button className="welcome-sub-btn" onClick={()=>setStep(2)}>{t('common.back')}</button>
       </div>
     </div>

@@ -7,10 +7,11 @@ const {launch,staging,settle}=require('./app-harness.cjs');
 // The whole built app on a simulated Android shell, started as a trial user.
 async function app(t,fsys,config){
   const s=await launch(t,{fsys,config});
-  await s.click('まずは体験してみる');await s.click('まずは体験してみる');
-  await s.click('🚶 ウォーキング');await s.click('週1〜2回');await s.click('次へ進む');
-  s.fill('input[placeholder="例：ゆるパンダ"]','保存テスト');await s.click('はじめる');
+  await s.click('まずは体験してみる');
   assert.ok(s.button('お部屋に遊びに行く'),'trial home reached');
+  // One tap now reaches home at once: wait until the trial profile is committed to the device file before a test makes writes fail.
+  for(let i=0;i<30&&!(saved(fsys)&&saved(fsys).onboard);i++)await settle(100);
+  assert.ok(saved(fsys)&&saved(fsys).onboard,'trial profile committed to the device');
   const record=async()=>{s.w.document.querySelector('.fab').click();await settle();await s.click('ランニング');await s.click('報告する ✓');};
   return {...s,record};
 }

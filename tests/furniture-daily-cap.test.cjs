@@ -214,9 +214,7 @@ test('closing the unlock modal in the room, then the next day\'s piece: only the
     const text=b.closest('[role=dialog]').textContent;for(const [id,n] of Object.entries(names))if(text.includes(n))seen.add(id);
     assert.doesNotMatch(text,/まるいラグ|ローテーブル|まるい座布団/,'pieces present from the start are not announced');b.click();await settle();}
     return [...seen].sort();};
-  await click('まずは体験してみる');await click('まずは体験してみる');
-  await click('🚶 ウォーキング');await click('週1〜2回');await click('次へ進む');
-  fill('input[placeholder="例：ゆるパンダ"]','演出テスト');await click('はじめる');
+  await click('まずは体験してみる');
   for(let i=0;i<3;i++)await record();                                   // day 1: three records, one piece
   const day1=await closeAll();await click('お部屋に遊びに行く');day1.push(...await closeAll());
   assert.deepEqual([...new Set(day1)],['plant_large'],'day 1 announces only the first piece');
@@ -257,9 +255,7 @@ test('the praise screen announces new furniture only once on a day with several 
   const button=label=>[...w.document.querySelectorAll('button')].find(b=>b.textContent.replace(/\s+/g,'').includes(label.replace(/\s+/g,'')));
   const click=async label=>{const b=button(label);assert.ok(b,'button '+label);b.click();await settle();};
   const fill=(sel,v)=>{const el=w.document.querySelector(sel);Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,'value').set.call(el,v);el.dispatchEvent(new w.Event('input',{bubbles:true}));};
-  await click('まずは体験してみる');await click('まずは体験してみる');
-  await click('🚶 ウォーキング');await click('週1〜2回');await click('次へ進む');
-  fill('input[placeholder="例：ゆるパンダ"]','家具テスト');await click('はじめる');
+  await click('まずは体験してみる');
   const announced=[];
   for(let i=0;i<4;i++){
     s.clock.now+=60000;
