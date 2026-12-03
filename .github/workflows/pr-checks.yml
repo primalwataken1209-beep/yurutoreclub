@@ -12,7 +12,7 @@ on:
         type: string
   # Bootstrap verification without changing main or deploying production.
   push:
-    branches: [ci/offline-pr-checks, ci/offline-browser-checks, fix/v51-4-5-integration, release/v51-4-7-preflight]
+    branches: [ci/offline-pr-checks, ci/offline-browser-checks, fix/v51-4-5-integration, release/v51-4-7-preflight, claude/pr-checks-dispatch]
 
 permissions:
   contents: read
