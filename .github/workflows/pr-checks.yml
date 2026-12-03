@@ -1,18 +1,18 @@
 name: PR offline checks
 
 on:
-  # The launcher comes from the trusted base/default revision, not the PR.
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # Bootstrap verification without changing main or deploying production.
+  # One-off check of PR #31 only; this branch is never merged. pull_request_target is blocked on
+  # public repositories by GitHub's default policy, so a push of this branch starts the run.
+  # Launcher and tests: this branch (main e6ee4f4 + the reviewed web-profile-release test).
+  # Candidate: the fixed PR #31 head below, never a moving ref.
   push:
-    branches: [ci/offline-pr-checks, ci/offline-browser-checks, fix/v51-4-5-integration, release/v51-4-7-preflight]
+    branches: [claude/pr31-fixed-check]
 
 permissions:
   contents: read
 
 concurrency:
-  group: offline-${{ github.event.pull_request.number || github.ref }}
+  group: offline-pr31-fixed
   cancel-in-progress: true
 
 jobs:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      TEST_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      TEST_SHA: 15f34f7a39ac7299baa4ed45814a9a6a8ff3fd3b
       # Official Node 22 image, pinned to the digest verified during bootstrap.
       TEST_IMAGE: node@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
       BROWSER_IMAGE: mcr.microsoft.com/playwright@sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f
@@ -37,12 +37,14 @@ jobs:
           lfs: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.repository }}
+          ref: ${{ env.TEST_SHA }}
           path: pr-source
           persist-credentials: false
           submodules: false
           lfs: false
+      - name: Confirm the fixed candidate commit
+        run: test "$(git -C "$GITHUB_WORKSPACE/pr-source" rev-parse HEAD)" = "$TEST_SHA"
       - name: Prepare isolated inputs and fresh reports
         run: |
           work_dir="$(mktemp -d "$RUNNER_TEMP/yurutore-ci.XXXXXX")"
