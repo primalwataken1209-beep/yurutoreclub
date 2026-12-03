@@ -62,6 +62,80 @@ test('Work 0e4d5f8 scenario: submitting the same record again after a failed sav
   s.w.document.querySelector('.pj-stage').click();await settle();await s.click('ホームへ戻る');await settle(800);
   assert.equal(!!s.w.document.querySelector('.pj-stage'),false,'praise shown once, not queued twice');
 });
+// Deterministic race: storage recovers and an unrelated app write (Panjiro's talk log) is committed while the user
+// has the record sheet open again for the failed record. That commit saves the pending record and shows "saved",
+// but the entry was started as its retry, so it must still replace it: one record, praised once.
+const commitUnrelated=async(s,fsys)=>{
+  const gen=s.w.YT_NATIVE_STORAGE.status().gen;
+  s.w.localStorage.setItem('yurutore_room_talklog_v1_guest',JSON.stringify([{text:'race',ts:Date.now()}]));
+  for(let i=0;i<30&&s.w.YT_NATIVE_STORAGE.status().gen===gen;i++)await settle(50);
+  assert.ok(s.w.YT_NATIVE_STORAGE.status().gen>gen,'the unrelated write was committed');
+  assert.equal(saved(fsys).reports.length,1,'that commit saved the pending record');
+  assert.ok(s.w.document.getElementById('yt-native-save-ok'),'the user is told it was saved');
+};
+test('a save committed by an unrelated write while the retry sheet is open still counts the entry as the retry',async t=>{
+  const fsys=fakeFilesystem();const s=await app(t,fsys);
+  fsys.fail.write=true;await s.record();await settle(1500);
+  assert.equal(!!s.w.document.querySelector('.pj-stage'),false);assert.ok(s.w.document.getElementById('yt-native-save-error'));
+  fsys.fail.write=false;
+  s.w.document.querySelector('.fab').click();await settle();          // the user starts entering it again while it is pending
+  await commitUnrelated(s,fsys);                                        // ... and another save commits it meanwhile
+  await s.click('ランニング');await s.click('報告する ✓');
+  assert.ok(await praised(s),'praised once the retry is committed');
+  assert.equal(appState(s).reports.length,1,'no second record in the app');
+  for(let i=0;i<30&&saved(fsys).reports[0].id!==appState(s).reports[0].id;i++)await settle(50);
+  assert.equal(saved(fsys).reports.length,1,'exactly one record committed');assert.equal(saved(fsys).reports[0].id,appState(s).reports[0].id);
+});
+test('once an unrelated write has committed the pending record, a sheet opened afterwards records the same activity as a new record',async t=>{
+  const fsys=fakeFilesystem();const s=await app(t,fsys);
+  fsys.fail.write=true;await s.record();await settle(1500);
+  fsys.fail.write=false;await commitUnrelated(s,fsys);                 // saved and told so before the sheet is opened again
+  await s.record();
+  assert.ok(await praised(s));
+  assert.deepEqual(appState(s).reports.map(r=>r.aid),['run','run']);
+  for(let i=0;i<30&&saved(fsys).reports.length<2;i++)await settle(50);
+  assert.equal(saved(fsys).reports.length,2);
+});
+// What the sheet holds must not outlive that sheet: no stale record id after a cancel, for another activity, or from another account.
+const ids=s=>appState(s).reports.map(r=>r.id);
+test('a retry sheet that was cancelled does not hold the record later: reopened after the commit, the same activity is a new record',async t=>{
+  const fsys=fakeFilesystem();const s=await app(t,fsys);
+  fsys.fail.write=true;await s.record();await settle(1500);
+  const first=ids(s)[0];
+  fsys.fail.write=false;
+  s.w.document.querySelector('.fab').click();await settle();await s.click('やめる');   // opened while pending, then cancelled
+  assert.equal(s.w.document.querySelector('.sheet'),null);
+  await commitUnrelated(s,fsys);
+  await s.record();assert.ok(await praised(s));
+  assert.equal(ids(s).length,2);assert.equal(ids(s)[0],first,'the saved record is kept');assert.notEqual(ids(s)[1],first);
+  for(let i=0;i<30&&saved(fsys).reports.length<2;i++)await settle(50);
+  assert.deepEqual(saved(fsys).reports.map(r=>r.id),ids(s));
+});
+test('another activity entered in a sheet that holds the pending record is a new record and keeps the held one',async t=>{
+  const fsys=fakeFilesystem();const s=await app(t,fsys);
+  fsys.fail.write=true;await s.record();await settle(1500);
+  const first=ids(s)[0];
+  fsys.fail.write=false;
+  s.w.document.querySelector('.fab').click();await settle();
+  await commitUnrelated(s,fsys);
+  await s.click('ストレッチ');await s.click('報告する ✓');assert.ok(await praised(s));
+  assert.deepEqual(appState(s).reports.map(r=>r.aid),['run','stretch']);assert.equal(ids(s)[0],first);
+  for(let i=0;i<30&&saved(fsys).reports.length<2;i++)await settle(50);
+  assert.deepEqual(saved(fsys).reports.map(r=>r.id),ids(s));
+});
+test('a pending mark left by another account (its record id is not in this state) never removes or reuses a record here',async t=>{
+  const fsys=fakeFilesystem();const s=await app(t,fsys);
+  await s.record();assert.ok(await praised(s));
+  s.w.document.querySelector('.pj-stage').click();await settle();await s.click('ホームへ戻る');await settle(300);
+  const mine=ids(s);assert.equal(mine.length,1);
+  s.w.YT_NATIVE_STORAGE.markPending({id:'r-other-account',aid:'run',note:'',photo:null});   // as if left over after an account switch
+  await s.record();assert.ok(await praised(s));
+  const now=ids(s);
+  assert.equal(now.length,2);assert.equal(now[0],mine[0],'this account\'s record is kept');
+  assert.ok(!now.includes('r-other-account'),'the other account\'s id is not used');
+  for(let i=0;i<30&&saved(fsys).reports.length<2;i++)await settle(50);
+  assert.deepEqual(saved(fsys).reports.map(r=>r.id),now);
+});
 test('resubmitting while the device is still failing does not add records either',async t=>{
   const fsys=fakeFilesystem();const s=await app(t,fsys,{saveRetryMs:500,saveWaitMs:1200});
   fsys.fail.write=true;await s.record();await settle(1500);await s.record();await settle(1500);

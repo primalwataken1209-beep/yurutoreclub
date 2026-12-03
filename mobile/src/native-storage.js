@@ -116,12 +116,17 @@
     });
   }
   /* A record whose device save failed. Submitting the same record again (same activity, note and photo
-     presence) retries that record instead of adding a second one; any committed save clears it. */
-  var pending=null;
+     presence) retries that record instead of adding a second one; any committed save clears it.
+     The record sheet takes its snapshot when it opens (holdPending): an entry the user started while the
+     record was pending stays its retry even if another save (e.g. Panjiro's talk) commits it meanwhile.
+     A sheet opened after the commit holds nothing, so the same activity is then a new record. */
+  var pending=null,held=null;
   function markPending(r){pending=r?{id:r.id,aid:r.aid,note:r.note||'',photo:!!r.photo}:null;}
+  function holdPending(){held=pending;}
   function pendingRecord(a){
-    if(!pending||!a)return null;
-    return pending.aid===a.aid&&pending.note===String(a.note||'')&&pending.photo===!!a.photo?pending:null;
+    var p=pending||held;
+    if(!p||!a)return null;
+    return p.aid===a.aid&&p.note===String(a.note||'')&&p.photo===!!a.photo?p:null;
   }
   function changed(key,removed){
     state.changes++;
@@ -257,7 +262,7 @@
     ready:ready,
     status:function(){return {status:state.status,gen:state.gen,blocked:state.blocked};},
     flush:flush,
-    whenSaved:whenSaved,markPending:markPending,pendingRecord:pendingRecord,
+    whenSaved:whenSaved,markPending:markPending,holdPending:holdPending,pendingRecord:pendingRecord,
     sessionStorage:isNative&&SS&&FS?sessionStorageAdapter:null,
     clearSession:isNative&&SS&&FS?clearSession:function(){return Promise.resolve();},
     platform:platform

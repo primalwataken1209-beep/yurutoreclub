@@ -123,6 +123,10 @@ function build({root,mobile,out,target,approval,apple=false,iosEmailOnly=false,e
     '    return ytSubmitRep(ytArgs,ytPending?{...st,reports:st.reports.filter(x=>x.id!==ytPending.id)}:st,ytPending);\n'+
     '  };\n'+
     '  const ytSubmitRep=async({aid,note,photo},st,ytPending)=>{\n','record retry');
+  // The record sheet decides "retry or new record" when it opens, not when it is submitted (see holdPending).
+  source=once(source,'  const [showRep,setShowRep]=useState(false);\n',
+    '  const [showRep,setShowRep]=useState(false);\n'+
+    '  useEffect(()=>{if(showRep)window.YT_NATIVE_STORAGE.holdPending();},[showRep]);\n','record sheet hold');
   source=once(source,"    setSt(s=>({...s,reports:nrs,...(willPost?{posted:[...(s.posted||[]),nr.id]}:{})}));\n",
     "    setSt(s=>{const base=ytPending?s.reports.filter(x=>x.id!==ytPending.id):s.reports;\n"+
     "      return {...s,reports:[...base,nr],...(willPost?{posted:[...(s.posted||[]).filter(id=>!ytPending||id!==ytPending.id),nr.id]}:{})};});\n",'record append');
