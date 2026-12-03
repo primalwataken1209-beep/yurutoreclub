@@ -43,9 +43,17 @@ test('real Chromium: offline guest flow, languages, room, mobile and privacy',{t
     const level=await page.locator('.room-v3-level').first().innerText();
     assert.match(level,/Lv\.1/);assert.match(level,/3\/35/);
     await picture('guest-home.jpg');
+    // The room may show its existing "room grew" furniture notice (once per item, depends on date/time).
+    // When it covers the room, close it the way a user does, with its own button; nothing else is dismissed.
+    const notices=[];
+    const grewButton=page.locator('.room-modal-btn',{hasText:'部屋を見てみる！'});
+    await page.addLocatorHandler(grewButton,async b=>{notices.push(await page.locator('.room-modal-backdrop').innerText());await b.click();});
     await page.getByRole('button',{name:'🐼 お部屋に遊びに行く',exact:true}).click();
     await page.locator('.room-full-view').waitFor();await picture('guest-room.jpg');
     await page.locator('.room-full-back').click();
+    await page.removeLocatorHandler(grewButton);
+    t.diagnostic('ROOM_NOTICES '+JSON.stringify(notices.map(s=>s.replace(/\s+/g,' ').slice(0,80))));
+    for(const n of notices)assert.match(n,/部屋がちょっと育ったよ/);
     await page.reload({waitUntil:'networkidle'});
     await page.getByRole('button',{name:'🐼 お部屋に遊びに行く',exact:true}).waitFor();
   });
