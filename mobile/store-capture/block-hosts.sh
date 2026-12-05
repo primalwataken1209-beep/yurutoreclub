@@ -86,11 +86,22 @@ attempt() { # attempt <-4|-6> <target to connect> <address the drop must be logg
   (( after > before )) || bad "no pf drop logged for $3: $4"
   echo "ok $4 -> dropped and logged at $3" >> "$report"
 }
-# IPv6 must be checked like IPv4. Without an IPv6 default route the IPv6 block cannot be shown (a missing default route does not
-# prove that no route exists to each destination), so the check fails and the capture does not start.
-if route -n get -inet6 default >/dev/null 2>&1; then ipv6=yes; else ipv6=no; fi
-echo "ipv6_default_route=$ipv6" >> "$report"
-[[ $ipv6 == yes ]] || bad "IPv6 block cannot be checked on this runner (no IPv6 default route); capture not started"
+# IPv6. Run 47537104622 showed why the IPv6 check could not pass: the runner has only link-local IPv6 addresses and its IPv6
+# default routes are scoped to utun interfaces, so the kernel refuses a packet to 100::1 ("No route to host") before pf sees it.
+# (The old gate "route -n get -inet6 default" exits 0 even when it prints "not in table", so it decided nothing; removed.)
+# Instead of an outbound route, every blocked IPv6 address is put on lo0 for the whole job. The kernel then sends packets for
+# these addresses out on lo0, where the pf rule (it names no interface) must drop and log them, and the check below still needs
+# a failed connect AND a logged drop for each address. Even if pf failed, such a packet stays on the runner (local address).
+# Each address must route to lo0 before the checks; the same holds during the capture (the aliases are not removed).
+for ip in "${v6[@]}"; do
+  ifconfig lo0 inet6 "$ip" prefixlen 128 alias || bad "cannot add $ip to lo0"
+done
+for ip in "${v6[@]}"; do
+  r=$(route -n get -inet6 "$ip" 2>&1 || true)
+  echo "$ip: $(tr '\n' ' ' <<< "$r")" >> "$out/route-ipv6-sinks.txt"
+  grep -Eq '^ *interface: lo0$' <<< "$r" || bad "IPv6 address $ip is not routed to lo0"
+done
+echo "ipv6_blocked_addresses_on_lo0=$(tr '\n' ' ' <<< "$(printf '%s\n' "${v6[@]}")")" >> "$report"
 
 for h in "${names[@]}"; do
   # Every address the name resolves to must be one of the two sinks; anything else (a real address) fails.
@@ -107,7 +118,7 @@ for ip in "${v4[@]}"; do
 done
 for ip in "${v6[@]}"; do
   [[ "$ip" == "$SINK6" ]] && continue
-  attempt -6 "$ip" "$ip" "address $ip"
+  attempt -6 "$ip" "$ip" "address $ip"   # real IPv6 addresses of the names (none in runs so far), tested on lo0 as above
 done
 echo "result=passed" >> "$report"
 cat "$report"
