@@ -90,7 +90,8 @@ attempt() { # attempt <-4|-6> <target to connect> <address the drop must be logg
   local before after code err
   n=$((n+1)); err="$out/nc-$n.err"
   before=$(drops_to "$3")
-  set +e; nc "$1" -z -G 5 "$2" 443 2> "$err"; code=$?; set -e
+  # -v: without it macOS nc prints nothing for a failed connect (run 47535374094 had no nc error text).
+  set +e; nc "$1" -v -z -G 5 "$2" 443 2> "$err"; code=$?; set -e
   after=$(drops_to "$3")
   echo "check $n: $4 nc_exit=$code nc_stderr=$(tr '\n' ' ' < "$err") pf_drops_for_$3=$before->$after" >> "$report"
   (( code != 0 )) || bad "connected: $4"

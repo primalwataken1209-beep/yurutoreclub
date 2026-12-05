@@ -92,13 +92,30 @@ jobs:
           app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
           xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')
           test -d "$app" && test "$(printf '%s\n' "$xctestrun" | wc -l)" -eq 1
+          date -u +%FT%TZ > "$RUNNER_TEMP/capture-started"
           bash tools/mobile/store-capture/capture.sh "$app" "$xctestrun" "$RUNNER_TEMP/report/simulators.json" "$RUNNER_TEMP/capture"
           if grep -qx 'ipv6_mode=no-ipv6-source' "$RUNNER_TEMP/net/block-check.txt"; then
             after=$(v6state); echo "IPv6 source addresses after the capture: ${after:-none}"; test -z "$after"
           fi
+          date -u +%FT%TZ > "$RUNNER_TEMP/capture-finished"
       - name: Network record
         if: always()
-        run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net"
+        run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net" "$RUNNER_TEMP"
+      # Only when something failed: the block and network records, no images (none are collected on failure). Public repository:
+      # these hold runner addresses, routes, pf counters and nc errors, no credentials.
+      - name: Upload the diagnostics (failure only, kept 3 days)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-store-capture-diagnostics
+          path: |
+            ${{ runner.temp }}/net/*.txt
+            ${{ runner.temp }}/net/*.err
+            ${{ runner.temp }}/net/pf.conf.capture
+            ${{ runner.temp }}/report/hosts.txt
+            ${{ runner.temp }}/report/simulators.json
+          if-no-files-found: warn
+          retention-days: 3
       - name: Collect and check the images
         run: |
           node tools/mobile/store-capture/collect-images.cjs "$RUNNER_TEMP/capture" "$RUNNER_TEMP/report/simulators.json" "$CAPTURE_SHA" "$RUNNER_TEMP/store-capture"
