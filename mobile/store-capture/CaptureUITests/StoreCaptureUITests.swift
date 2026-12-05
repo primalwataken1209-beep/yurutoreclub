@@ -9,23 +9,43 @@ final class StoreCaptureUITests: XCTestCase {
     private let wait: TimeInterval = 30
 
     private struct Labels {
-        let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, goHome, peek, roomBack: String
+        let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack: String
         init(_ lang: String) {
             // Copied from the strings table of app.js at 68c197c (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
             if lang == "ja" {
                 language = "日本語"; trial = "まずは体験してみる"; walking = "ウォーキング"; weekly = "週1〜2回"; next = "次へ進む"
                 start = "はじめる"; roomVisit = "お部屋に遊びに行く"; record = "＋"; running = "ランニング"; submit = "報告する ✓"
-                goHome = "ホームへ戻る"; peek = "部屋を見てみる！"; roomBack = "← ホームへ戻る"
+                peek = "部屋を見てみる！"; roomBack = "← ホームへ戻る"
             } else {
                 language = "English"; trial = "Just look around first"; walking = "Walking"; weekly = "Once or twice a week"; next = "Continue"
                 start = "Start"; roomVisit = "Visit Panjiro's room"; record = "＋"; running = "Running"; submit = "Log it ✓"
-                goHome = "Back to home"; peek = "Take a look inside"; roomBack = "← Back to home"
+                peek = "Take a look inside"; roomBack = "← Back to home"
             }
         }
     }
 
+    private var app: XCUIApplication?
+    private var dumped = false
+
     override func setUpWithError() throws {
         continueAfterFailure = false
+    }
+
+    // At the first failure, keep what the app showed: a screenshot and the accessibility tree the test searched
+    // (run 47540330822 failed with neither). Both are attachments of the result bundle; trial screens with fictional data only.
+    override func record(_ issue: XCTIssue) {
+        if !dumped, let app = app {
+            dumped = true
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "failure-screen"
+            shot.lifetime = .keepAlways
+            add(shot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "failure-accessibility-tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
+        super.record(issue)
     }
 
     func testCaptureTrialScreens() throws {
@@ -35,6 +55,7 @@ final class StoreCaptureUITests: XCTestCase {
         XCTAssertTrue(lang == "ja" || lang == "en", "CAPTURE_LANG must be ja or en")
         let l = Labels(lang)
         let app = XCUIApplication(bundleIdentifier: appBundleID)
+        self.app = app
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: wait), "the app did not start")
 
@@ -53,16 +74,10 @@ final class StoreCaptureUITests: XCTestCase {
         tap(app, l.start, exact: true)
         XCTAssertTrue(find(app, l.roomVisit, exact: false).waitForExistence(timeout: wait), "trial home")
 
-        // Screen 1: the activity record sheet with an activity chosen (no note, no photo).
-        tap(app, l.record, exact: true)
-        tap(app, l.running, exact: false)
-        XCTAssertTrue(find(app, l.submit, exact: true).waitForExistence(timeout: wait), "record sheet")
-        settle()
-        shoot("\(device)-\(lang)-1-record")
-
-        // Save, leave the praise screen by its own button, open the room. Furniture notices are closed with their own button.
-        tap(app, l.submit, exact: true)
-        tap(app, l.goHome, exact: true)
+        // Screen 2: the panda room, opened from the trial home. Furniture notices are closed with their own button.
+        // The record is not saved: after saving, the app shows the praise screen, whose whole area is one element with
+        // role="button" (app.js 8551, "tap to continue"), and its own "back to home" button was not found by run 47540330822
+        // (most likely hidden inside that element). The test does not force its way out of it, so it no longer saves.
         tap(app, l.roomVisit, exact: false)
         var notices = 0
         while find(app, l.peek, exact: true).waitForExistence(timeout: 5) {
@@ -74,6 +89,15 @@ final class StoreCaptureUITests: XCTestCase {
         settle()
         shoot("\(device)-\(lang)-2-room")
         add(XCTAttachment(string: "furniture notices closed: \(notices)"))
+        tap(app, l.roomBack, exact: true)
+        XCTAssertTrue(find(app, l.roomVisit, exact: false).waitForExistence(timeout: wait), "back on the trial home")
+
+        // Screen 1 (taken last, so nothing has to be closed): the record sheet with an activity chosen (no note, no photo).
+        tap(app, l.record, exact: true)
+        tap(app, l.running, exact: false)
+        XCTAssertTrue(find(app, l.submit, exact: true).waitForExistence(timeout: wait), "record sheet")
+        settle()
+        shoot("\(device)-\(lang)-1-record")
     }
 
     // One hittable element with this label; zero or several is a failure, not a guess.

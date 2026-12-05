@@ -93,8 +93,9 @@ jobs:
       - name: Network record
         if: always()
         run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net" "$RUNNER_TEMP"
-      # Only when something failed: the block and network records, no images (none are collected on failure). Public repository:
-      # these hold runner addresses, routes, pf counters and nc errors, no credentials.
+      # Only when something failed: the block and network records and, if a capture test failed, its summary and attachments
+      # (the screen and accessibility tree at the failure, and any screenshot taken before it; trial screens with fictional data).
+      # Not checked images, not for the store. Public repository: runner addresses, routes, pf counters, nc errors, no credentials.
       - name: Upload the diagnostics (failure only, kept 3 days)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -106,6 +107,8 @@ jobs:
             ${{ runner.temp }}/net/pf.conf.capture
             ${{ runner.temp }}/report/hosts.txt
             ${{ runner.temp }}/report/simulators.json
+            ${{ runner.temp }}/capture/simulators-used.txt
+            ${{ runner.temp }}/capture/failure
           if-no-files-found: warn
           retention-days: 3
       - name: Collect and check the images

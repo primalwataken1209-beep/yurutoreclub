@@ -18,9 +18,18 @@ for dev in iphone ipad; do
     xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
       --batteryState charged --batteryLevel 100
     xcrun simctl install "$udid" "$app"
+    code=0
     TEST_RUNNER_CAPTURE_LANG=$lang TEST_RUNNER_CAPTURE_DEVICE=$dev \
       xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
-      -resultBundlePath "$out/$dev-$lang.xcresult"
+      -resultBundlePath "$out/$dev-$lang.xcresult" || code=$?
+    if (( code != 0 )); then
+      # Keep the failure evidence (the test attaches a screenshot and the accessibility tree), then stop as before.
+      mkdir -p "$out/failure"
+      xcrun xcresulttool get test-results summary --path "$out/$dev-$lang.xcresult" > "$out/failure/$dev-$lang-summary.json" || true
+      xcrun xcresulttool export attachments --path "$out/$dev-$lang.xcresult" --output-path "$out/failure/attachments-$dev-$lang" || true
+      echo "test failed: $dev $lang (xcodebuild exit $code)" >&2
+      exit "$code"
+    fi
     xcrun xcresulttool export attachments --path "$out/$dev-$lang.xcresult" --output-path "$out/attachments-$dev-$lang"
     xcrun simctl shutdown "$udid"
   done
