@@ -3,7 +3,7 @@
 # Usage: sudo bash block-hosts.sh <hosts.txt> <report dir>
 # Two layers: /etc/hosts sends the names to non-routed sink addresses, and pf drops and logs packets to the sinks and to the
 # addresses the names had when this ran. Neither layer is proof of a complete block (addresses can change, other names can
-# exist); the report records exactly what was blocked and every logged attempt.
+# exist); the report records exactly what was blocked and, per check, the attempt and the drop logged for its destination.
 set -euo pipefail
 hosts_file=$1
 out=$2
@@ -43,23 +43,44 @@ pfctl -f "$out/pf.conf.capture"
 pfctl -E 2>&1 | tee "$out/pfctl-enable.txt"
 pfctl -sr > "$out/pf-rules-loaded.txt"
 grep -q 'block drop out log quick inet ' "$out/pf-rules-loaded.txt"
+grep -q 'block drop out log quick inet6 ' "$out/pf-rules-loaded.txt"
 
-# Checks: by name (must resolve to the sink) and by the real addresses (must be dropped). TCP connect only, no request is sent.
-checks=0
+# Checks. TCP connect only (no request is sent). Each attempt must fail AND add a pf drop logged for that exact destination;
+# a total count is not used as proof. Results go to block-check.txt, one line per check; the capture step requires result=passed.
+report="$out/block-check.txt"
+: > "$report"
+bad() { echo "FAIL $*" | tee -a "$report" >&2; echo "result=failed" >> "$report"; exit 1; }
+drops_to() { sleep 2; tcpdump -n -r "$out/pflog.pcap" "dst host $1" 2>/dev/null | wc -l | tr -d ' '; }
+attempt() { # attempt <nc family flag> <target to connect> <address the drop must be logged for> <label>
+  local before after
+  before=$(drops_to "$3")
+  if nc "$1" -z -G 5 "$2" 443; then bad "connected: $4"; fi
+  after=$(drops_to "$3")
+  (( after > before )) || bad "no pf drop logged for $3: $4"
+  echo "ok $4 -> dropped at $3 (logged $before -> $after)" >> "$report"
+}
+# IPv6 is checked when the runner has an IPv6 default route; without one, IPv6 packets cannot leave the runner at all, which is recorded.
+if route -n get -inet6 default >/dev/null 2>&1; then ipv6=yes; else ipv6=no; fi
+echo "ipv6_default_route=$ipv6" >> "$report"
+
 for h in "${names[@]}"; do
-  resolved=$(dscacheutil -q host -a name "$h" | awk '/^ip_address:/{print $2}' | sort -u | tr '\n' ' ')
-  echo "$h -> $resolved" >> "$out/resolve-after-block.txt"
-  [[ "$resolved" == "$SINK4 " ]] || { echo "name not sent to the sink: $h ($resolved)" >&2; exit 1; }
-  if nc -z -G 5 "$h" 443; then echo "connected to $h" >&2; exit 1; fi
-  checks=$((checks+1))
+  # Every address the name resolves to must be one of the two sinks; anything else (a real address) fails.
+  resolved=$(dscacheutil -q host -a name "$h" | awk '/^ip(v6)?_address:/{print $2}' | sort -u)
+  echo "$h -> $(echo "$resolved" | tr '\n' ' ')" >> "$out/resolve-after-block.txt"
+  [[ -n "$resolved" ]] || bad "name does not resolve to the sinks: $h"
+  while IFS= read -r a; do [[ "$a" == "$SINK4" || "$a" == "$SINK6" ]] || bad "name resolves to $a: $h"; done <<< "$resolved"
+  attempt -4 "$h" "$SINK4" "name $h over IPv4"
+  if [[ $ipv6 == yes ]]; then attempt -6 "$h" "$SINK6" "name $h over IPv6"; fi
 done
 for ip in "${v4[@]}"; do
   [[ "$ip" == "$SINK4" ]] && continue
-  if nc -z -G 5 "$ip" 443; then echo "connected to $ip" >&2; exit 1; fi
-  checks=$((checks+1))
+  attempt -4 "$ip" "$ip" "address $ip"
 done
-sleep 2
-logged=$(tcpdump -n -r "$out/pflog.pcap" 2>/dev/null | wc -l | tr -d ' ')
-echo "checks=$checks logged_after_checks=$logged" | tee "$out/block-check.txt"
-(( logged >= checks )) || { echo "pf did not log the checks" >&2; exit 1; }
-echo "$logged" > "$out/logged-before-capture.txt"
+for ip in "${v6[@]}"; do
+  [[ "$ip" == "$SINK6" ]] && continue
+  if [[ $ipv6 == yes ]]; then attempt -6 "$ip" "$ip" "address $ip"
+  else echo "not reachable $ip (no IPv6 default route on the runner)" >> "$report"; fi
+done
+echo "result=passed" >> "$report"
+cat "$report"
+tcpdump -n -r "$out/pflog.pcap" 2>/dev/null | wc -l | tr -d ' ' > "$out/logged-before-capture.txt"

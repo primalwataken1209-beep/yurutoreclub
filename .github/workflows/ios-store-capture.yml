@@ -80,8 +80,10 @@ jobs:
           cat "$RUNNER_TEMP/report/simulators.json"
       - name: Block the app's hosts on this runner and check the block
         run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
+      # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
       - name: Capture (iPhone and iPad, Japanese and English)
         run: |
+          grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
           app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
           xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')
           test -d "$app" && test "$(printf '%s\n' "$xctestrun" | wc -l)" -eq 1

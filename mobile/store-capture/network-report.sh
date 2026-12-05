@@ -14,6 +14,10 @@ before=$(cat "$out/logged-before-capture.txt" 2>/dev/null || echo 0)
   echo "blocked names: $(tr '\n' ' ' < "$out/blocked-names.txt")"
   echo "blocked addresses: $(tr '\n' ' ' < "$out/blocked-addresses.txt")"
   echo "dropped packets logged during the block checks: $before"
+  echo "block check: $(grep '^result=' "$out/block-check.txt" 2>/dev/null || echo 'result=missing')"
   echo "dropped packets logged during the capture: $((total-before))"
+  echo "by destination during the capture:"
+  # pflog lines read "... > <dst>.<port>: ..."; strip the port to group by address.
+  tail -n +"$((before+1))" "$out/pflog.txt" | sed -nE 's/.* > ([0-9a-f.:]+)\.[0-9]+: .*/\1/p' | sort | uniq -c | sed 's/^/  /'
 } | tee "$out/network-report.txt"
 rm -f "$out/pflog.pcap"
