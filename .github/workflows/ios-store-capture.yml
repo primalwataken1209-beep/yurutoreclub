@@ -79,15 +79,23 @@ jobs:
           node tools/mobile/store-capture/pick-simulators.cjs "$RUNNER_TEMP/report/simctl-list.json" > "$RUNNER_TEMP/report/simulators.json"
           cat "$RUNNER_TEMP/report/simulators.json"
       - name: Block the app's hosts on this runner and check the block
-        run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
+        run: |
+          sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net" \
+            "$(command -v node)" "$GITHUB_WORKSPACE/tools/mobile/store-capture/check-ipv6.cjs"
       # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
       - name: Capture (iPhone and iPad, Japanese and English)
         run: |
           grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
+          # When the IPv6 checks relied on "no IPv6 source address", that state must hold before and after the capture.
+          v6state() { ifconfig -a | node tools/mobile/store-capture/check-ipv6.cjs addresses; }
+          if grep -qx 'ipv6_mode=no-ipv6-source' "$RUNNER_TEMP/net/block-check.txt"; then test -z "$(v6state)"; fi
           app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
           xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')
           test -d "$app" && test "$(printf '%s\n' "$xctestrun" | wc -l)" -eq 1
           bash tools/mobile/store-capture/capture.sh "$app" "$xctestrun" "$RUNNER_TEMP/report/simulators.json" "$RUNNER_TEMP/capture"
+          if grep -qx 'ipv6_mode=no-ipv6-source' "$RUNNER_TEMP/net/block-check.txt"; then
+            after=$(v6state); echo "IPv6 source addresses after the capture: ${after:-none}"; test -z "$after"
+          fi
       - name: Network record
         if: always()
         run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net"
