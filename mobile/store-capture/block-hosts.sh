@@ -59,9 +59,11 @@ attempt() { # attempt <nc family flag> <target to connect> <address the drop mus
   (( after > before )) || bad "no pf drop logged for $3: $4"
   echo "ok $4 -> dropped at $3 (logged $before -> $after)" >> "$report"
 }
-# IPv6 is checked when the runner has an IPv6 default route; without one, IPv6 packets cannot leave the runner at all, which is recorded.
+# IPv6 must be checked like IPv4. Without an IPv6 default route the IPv6 block cannot be shown (a missing default route does not
+# prove that no route exists to each destination), so the check fails and the capture does not start.
 if route -n get -inet6 default >/dev/null 2>&1; then ipv6=yes; else ipv6=no; fi
 echo "ipv6_default_route=$ipv6" >> "$report"
+[[ $ipv6 == yes ]] || bad "IPv6 block cannot be checked on this runner (no IPv6 default route); capture not started"
 
 for h in "${names[@]}"; do
   # Every address the name resolves to must be one of the two sinks; anything else (a real address) fails.
@@ -70,7 +72,7 @@ for h in "${names[@]}"; do
   [[ -n "$resolved" ]] || bad "name does not resolve to the sinks: $h"
   while IFS= read -r a; do [[ "$a" == "$SINK4" || "$a" == "$SINK6" ]] || bad "name resolves to $a: $h"; done <<< "$resolved"
   attempt -4 "$h" "$SINK4" "name $h over IPv4"
-  if [[ $ipv6 == yes ]]; then attempt -6 "$h" "$SINK6" "name $h over IPv6"; fi
+  attempt -6 "$h" "$SINK6" "name $h over IPv6"
 done
 for ip in "${v4[@]}"; do
   [[ "$ip" == "$SINK4" ]] && continue
@@ -78,8 +80,7 @@ for ip in "${v4[@]}"; do
 done
 for ip in "${v6[@]}"; do
   [[ "$ip" == "$SINK6" ]] && continue
-  if [[ $ipv6 == yes ]]; then attempt -6 "$ip" "$ip" "address $ip"
-  else echo "not reachable $ip (no IPv6 default route on the runner)" >> "$report"; fi
+  attempt -6 "$ip" "$ip" "address $ip"
 done
 echo "result=passed" >> "$report"
 cat "$report"
