@@ -1,0 +1,27 @@
+#!/bin/bash
+# Runs the capture UI test on a fresh simulator for each device and language (iPhone/iPad x ja/en).
+# Usage: bash capture.sh <App.app> <capture .xctestrun> <simulators.json from pick-simulators.cjs> <out dir>
+# Stops at the first failure; no step is retried and no image is produced outside the test.
+set -euo pipefail
+app=$1; xctestrun=$2; picks=$3; out=$4
+mkdir -p "$out"
+field() { node -e 'const j=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o[k],j);process.stdout.write(String(v))' "$picks" "$1"; }
+runtime=$(field runtime.id)
+for dev in iphone ipad; do
+  type=$(field "$dev.id")
+  for lang in ja en; do
+    name="capture-$dev-$lang"
+    udid=$(xcrun simctl create "$name" "$type" "$runtime")
+    echo "$dev $lang $udid" >> "$out/simulators-used.txt"
+    xcrun simctl boot "$udid"
+    xcrun simctl bootstatus "$udid" -b
+    xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+      --batteryState charged --batteryLevel 100
+    xcrun simctl install "$udid" "$app"
+    TEST_RUNNER_CAPTURE_LANG=$lang TEST_RUNNER_CAPTURE_DEVICE=$dev \
+      xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
+      -resultBundlePath "$out/$dev-$lang.xcresult"
+    xcrun xcresulttool export attachments --path "$out/$dev-$lang.xcresult" --output-path "$out/attachments-$dev-$lang"
+    xcrun simctl shutdown "$udid"
+  done
+done

@@ -1,0 +1,265 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CA0000000000000000000101 /* CaptureHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0000000000000000000201 /* CaptureHostApp.swift */; };
+		CA0000000000000000000102 /* StoreCaptureUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0000000000000000000202 /* StoreCaptureUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CA0000000000000000000301 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CA0000000000000000000901 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA0000000000000000000601;
+			remoteInfo = CaptureHost;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		CA0000000000000000000201 /* CaptureHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureHostApp.swift; sourceTree = "<group>"; };
+		CA0000000000000000000202 /* StoreCaptureUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreCaptureUITests.swift; sourceTree = "<group>"; };
+		CA0000000000000000000203 /* CaptureHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CaptureHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA0000000000000000000204 /* CaptureUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CaptureUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CA0000000000000000000401 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA0000000000000000000402 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CA0000000000000000000501 = {
+			isa = PBXGroup;
+			children = (
+				CA0000000000000000000502 /* CaptureHost */,
+				CA0000000000000000000503 /* CaptureUITests */,
+				CA0000000000000000000504 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CA0000000000000000000502 /* CaptureHost */ = {
+			isa = PBXGroup;
+			children = (
+				CA0000000000000000000201 /* CaptureHostApp.swift */,
+			);
+			path = CaptureHost;
+			sourceTree = "<group>";
+		};
+		CA0000000000000000000503 /* CaptureUITests */ = {
+			isa = PBXGroup;
+			children = (
+				CA0000000000000000000202 /* StoreCaptureUITests.swift */,
+			);
+			path = CaptureUITests;
+			sourceTree = "<group>";
+		};
+		CA0000000000000000000504 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CA0000000000000000000203 /* CaptureHost.app */,
+				CA0000000000000000000204 /* CaptureUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CA0000000000000000000601 /* CaptureHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA0000000000000000000802 /* Build configuration list for PBXNativeTarget "CaptureHost" */;
+			buildPhases = (
+				CA0000000000000000000701 /* Sources */,
+				CA0000000000000000000401 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CaptureHost;
+			productName = CaptureHost;
+			productReference = CA0000000000000000000203 /* CaptureHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CA0000000000000000000602 /* CaptureUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA0000000000000000000803 /* Build configuration list for PBXNativeTarget "CaptureUITests" */;
+			buildPhases = (
+				CA0000000000000000000702 /* Sources */,
+				CA0000000000000000000402 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CA0000000000000000001001 /* PBXTargetDependency */,
+			);
+			name = CaptureUITests;
+			productName = CaptureUITests;
+			productReference = CA0000000000000000000204 /* CaptureUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CA0000000000000000000901 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					CA0000000000000000000601 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					CA0000000000000000000602 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = CA0000000000000000000601;
+					};
+				};
+			};
+			buildConfigurationList = CA0000000000000000000801 /* Build configuration list for PBXProject "StoreCapture" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = CA0000000000000000000501;
+			productRefGroup = CA0000000000000000000504 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CA0000000000000000000601 /* CaptureHost */,
+				CA0000000000000000000602 /* CaptureUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CA0000000000000000000701 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA0000000000000000000101 /* CaptureHostApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA0000000000000000000702 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA0000000000000000000102 /* StoreCaptureUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CA0000000000000000001001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA0000000000000000000601 /* CaptureHost */;
+			targetProxy = CA0000000000000000000301 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		CA0000000000000000001101 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CA0000000000000000001102 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = club.yurutore.storecapture.host;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CA0000000000000000001103 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = club.yurutore.storecapture.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = CaptureHost;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CA0000000000000000000801 /* Build configuration list for PBXProject "StoreCapture" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA0000000000000000001101 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CA0000000000000000000802 /* Build configuration list for PBXNativeTarget "CaptureHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA0000000000000000001102 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CA0000000000000000000803 /* Build configuration list for PBXNativeTarget "CaptureUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA0000000000000000001103 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = CA0000000000000000000901 /* Project object */;
+}

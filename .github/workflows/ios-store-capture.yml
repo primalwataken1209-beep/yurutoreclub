@@ -1,0 +1,104 @@
+# App Store screenshots of the iOS 1.0(6) candidate on the iOS Simulator. Capture only, one job, 60 minutes at most.
+# No secrets, no environment, no signing, no Apple upload, no sign-in, no SNS: the trial with fictional local data.
+# The candidate is a fixed commit checked out on its own; this branch only adds the capture tools, not app changes.
+# Runs on a push to this branch only (workflow_dispatch needs the file on the default branch).
+name: iOS store capture (simulator, unsigned, trial only)
+
+on:
+  push:
+    branches: [claude/ios-capture-68c197c]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-store-capture
+  cancel-in-progress: false
+
+env:
+  CAPTURE_SHA: 68c197c94d959828d0e417a2fc83e0fca9d240da
+  PRODUCTION_HOST: eszheiabjwehcbrteqza.supabase.co
+  STAGING_REF: knftduojdalnawvkbelt
+
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the fixed candidate id
+        run: '[[ "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - name: Capture tools (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+      - name: Candidate source (fixed commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.CAPTURE_SHA }}
+          path: app
+          persist-credentials: false
+      - name: Confirm the candidate commit
+        run: test "$(git -C app rev-parse HEAD)" = "$CAPTURE_SHA"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Production assets as the release workflow builds them (email-only, no server copies)
+        working-directory: app/mobile
+        env:
+          YT_MOBILE_PRODUCTION_BUILD: I_HAVE_RELEASE_APPROVAL
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/build-mobile.cjs --target=production --release-approval="capture-$CAPTURE_SHA" --ios-email-only
+          npx --no-install cap sync ios
+      - name: Check the bundle and list the hosts it may contact
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          node tools/mobile/store-capture/check-bundle.cjs app/mobile/ios/App/App/public "$PRODUCTION_HOST" "$STAGING_REF" "$RUNNER_TEMP/report" \
+            > "$RUNNER_TEMP/report/hosts.txt"
+          cat "$RUNNER_TEMP/report/hosts.txt"
+      - name: Build the candidate for the simulator (Release, unsigned)
+        working-directory: app/mobile/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/app-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Build the capture UI test (separate project, unsigned)
+        working-directory: tools/mobile/store-capture
+        run: |
+          xcodebuild -project StoreCapture.xcodeproj -scheme StoreCapture -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/cap-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build-for-testing
+      - name: Pick the simulators (newest iOS, iPhone Pro Max, 13-inch iPad Pro)
+        run: |
+          xcrun simctl list -j devicetypes runtimes > "$RUNNER_TEMP/report/simctl-list.json"
+          node tools/mobile/store-capture/pick-simulators.cjs "$RUNNER_TEMP/report/simctl-list.json" > "$RUNNER_TEMP/report/simulators.json"
+          cat "$RUNNER_TEMP/report/simulators.json"
+      - name: Block the app's hosts on this runner and check the block
+        run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
+      - name: Capture (iPhone and iPad, Japanese and English)
+        run: |
+          app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
+          xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')
+          test -d "$app" && test "$(printf '%s\n' "$xctestrun" | wc -l)" -eq 1
+          bash tools/mobile/store-capture/capture.sh "$app" "$xctestrun" "$RUNNER_TEMP/report/simulators.json" "$RUNNER_TEMP/capture"
+      - name: Network record
+        if: always()
+        run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net"
+      - name: Collect and check the images
+        run: |
+          node tools/mobile/store-capture/collect-images.cjs "$RUNNER_TEMP/capture" "$RUNNER_TEMP/report/simulators.json" "$CAPTURE_SHA" "$RUNNER_TEMP/store-capture"
+          cp -R "$RUNNER_TEMP/report" "$RUNNER_TEMP/store-capture/report"
+          mkdir -p "$RUNNER_TEMP/store-capture/network"
+          cp "$RUNNER_TEMP/net"/*.txt "$RUNNER_TEMP/store-capture/network/"
+      - name: Upload the images and records (kept 3 days)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-store-capture-68c197c
+          path: ${{ runner.temp }}/store-capture
+          if-no-files-found: error
+          retention-days: 3
