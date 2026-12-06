@@ -11,7 +11,7 @@ final class StoreCaptureUITests: XCTestCase {
     private struct Labels {
         let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack: String
         init(_ lang: String) {
-            // Copied from the strings table of app.js at 68c197c (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
+            // Copied from the strings table of app.js at 68c197c, unchanged in 73dfaaf (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
             if lang == "ja" {
                 language = "日本語"; trial = "まずは体験してみる"; walking = "ウォーキング"; weekly = "週1〜2回"; next = "次へ進む"
                 start = "はじめる"; roomVisit = "お部屋に遊びに行く"; record = "＋"; running = "ランニング"; submit = "報告する ✓"
@@ -142,9 +142,10 @@ final class StoreCaptureUITests: XCTestCase {
         tap(app, label, exact: exact)
     }
 
-    // 68c197c: the nickname field has font-size 14px (index.html 147), so iOS zooms the page by 16/14 when it gets focus,
-    // and Capacitor 8.5.3 turns pinch zoom off, so the zoom stays (run 47542549931: page 503 pt wide in a 440 pt window,
-    // cut off at the right). Such images would not show the app as laid out; stop instead of taking them.
+    // 68c197c: the nickname field had font-size 14px (index.html 147), so iOS zoomed the page by 16/14 when it got focus,
+    // and Capacitor 8.5.3 turns pinch zoom off, so the zoom stayed (run 47542549931: page 503 pt wide in a 440 pt window,
+    // cut off at the right). The candidate 73dfaaf sets those fields to 16px; this check stays and is how the simulator run
+    // confirms it. Images of a zoomed page would not show the app as laid out; stop instead of taking them.
     private func assertNotZoomed(_ app: XCUIApplication, _ name: String) {
         let window = app.windows.firstMatch.frame.width
         let page = app.webViews.firstMatch.otherElements.firstMatch.frame.width
