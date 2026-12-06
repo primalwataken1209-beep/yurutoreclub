@@ -12,7 +12,7 @@ final class StoreCaptureUITests: XCTestCase {
     private struct Labels {
         let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack, page, panda, picture: String
         init(_ lang: String) {
-            // Copied from the strings table of app.js at 68c197c, unchanged in 73dfaaf and 52d60cf (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
+            // Copied from the strings table of app.js at 68c197c, unchanged in 73dfaaf, 52d60cf and fe48cef (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
             if lang == "ja" {
                 language = "日本語"; trial = "まずは体験してみる"; walking = "ウォーキング"; weekly = "週1〜2回"; next = "次へ進む"
                 start = "はじめる"; roomVisit = "お部屋に遊びに行く"; record = "＋"; running = "ランニング"; submit = "報告する ✓"
