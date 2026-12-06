@@ -78,7 +78,7 @@ final class StoreCaptureUITests: XCTestCase {
         // The record is not saved: after saving, the app shows the praise screen, whose whole area is one element with
         // role="button" (app.js 8551, "tap to continue"), and its own "back to home" button was not found by run 47540330822
         // (most likely hidden inside that element). The test does not force its way out of it, so it no longer saves.
-        tap(app, l.roomVisit, exact: false)
+        tapAfterScrolling(app, l.roomVisit, exact: false)
         var notices = 0
         while find(app, l.peek, exact: true).waitForExistence(timeout: 5) {
             notices += 1
@@ -115,12 +115,50 @@ final class StoreCaptureUITests: XCTestCase {
         hittable[0].tap()
     }
 
+    // The trial home scrolls inside the app's own element .screen (overflow-y:auto; index.html 80), which is not exposed as
+    // a scroll view; the web view's own scroll bars (run 47542549931: vertical 100%) belong to the zoomed page, not to it.
+    // A slow upward swipe on the web view scrolls .screen (the room picture in it only scrolls sideways and lets vertical
+    // pans through: touch-action pan-x pan-y, index.html 1295-1301). Exactly one button must match; each swipe must move it
+    // up; at most 4 swipes. No change, ambiguity or the limit fail. Then the usual one-visible-button tap.
+    private func tapAfterScrolling(_ app: XCUIApplication, _ label: String, exact: Bool) {
+        let maxSwipes = 4
+        let predicate = exact ? NSPredicate(format: "label == %@", label) : NSPredicate(format: "label CONTAINS %@", label)
+        let all = app.buttons.matching(predicate)
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: wait), "button not found: \(label)")
+        XCTAssertEqual(all.count, 1, "expected one button: \(label)")
+        let target = all.element(boundBy: 0)
+        let surface = app.webViews.firstMatch
+        var swipes = 0
+        while !target.isHittable {
+            XCTAssertLessThan(swipes, maxSwipes, "not visible after \(maxSwipes) swipes: \(label)")
+            let before = target.frame.minY
+            surface.swipeUp(velocity: .slow)
+            swipes += 1
+            settle()
+            let after = target.frame.minY
+            XCTAssertLessThan(after, before - 1, "swipe \(swipes) did not move \(label) (y \(before) -> \(after))")
+        }
+        add(XCTAttachment(string: "swipes before \(label): \(swipes)"))
+        tap(app, label, exact: exact)
+    }
+
+    // 68c197c: the nickname field has font-size 14px (index.html 147), so iOS zooms the page by 16/14 when it gets focus,
+    // and Capacitor 8.5.3 turns pinch zoom off, so the zoom stays (run 47542549931: page 503 pt wide in a 440 pt window,
+    // cut off at the right). Such images would not show the app as laid out; stop instead of taking them.
+    private func assertNotZoomed(_ app: XCUIApplication, _ name: String) {
+        let window = app.windows.firstMatch.frame.width
+        let page = app.webViews.firstMatch.otherElements.firstMatch.frame.width
+        XCTAssertEqual(page, window, accuracy: 1, "page zoomed before \(name): \(page) pt wide in a \(window) pt window")
+    }
+
     // Lets the last animation finish before a screenshot; it does not replace any check above.
     private func settle() {
         _ = XCTWaiter.wait(for: [expectation(description: "settle")], timeout: 2)
     }
 
     private func shoot(_ name: String) {
+        guard let app = app else { XCTFail("no app before \(name)"); return }
+        assertNotZoomed(app, name)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
