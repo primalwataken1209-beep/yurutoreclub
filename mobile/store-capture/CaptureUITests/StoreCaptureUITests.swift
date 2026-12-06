@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 // Store screenshots of the installed Yurutore Club build (club.yurutore.app), driven the way a person uses it:
@@ -9,7 +10,7 @@ final class StoreCaptureUITests: XCTestCase {
     private let wait: TimeInterval = 30
 
     private struct Labels {
-        let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack, page: String
+        let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack, page, panda: String
         init(_ lang: String) {
             // Copied from the strings table of app.js at 68c197c, unchanged in 73dfaaf and 52d60cf (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
             if lang == "ja" {
@@ -17,17 +18,20 @@ final class StoreCaptureUITests: XCTestCase {
                 start = "はじめる"; roomVisit = "お部屋に遊びに行く"; record = "＋"; running = "ランニング"; submit = "報告する ✓"
                 peek = "部屋を見てみる！"; roomBack = "← ホームへ戻る"
                 page = "ゆるトレ倶楽部"   // brand.name, line 249: the page title, which WebKit gives the page root as its label
+                panda = "パンジローに声をかける"   // room.tapAria, line 322: Panjiro's own tap target
             } else {
                 language = "English"; trial = "Just look around first"; walking = "Walking"; weekly = "Once or twice a week"; next = "Continue"
                 start = "Start"; roomVisit = "Visit Panjiro's room"; record = "＋"; running = "Running"; submit = "Log it ✓"
                 peek = "Take a look inside"; roomBack = "← Back to home"
                 page = "Yurutore Club"    // brand.name, line 539
+                panda = "Say hello to Panjiro"   // room.tapAria, line 612
             }
         }
     }
 
     private var app: XCUIApplication?
     private var pageLabel: String?
+    private var pandaLabel: String?
     private var dumped = false
 
     override func setUpWithError() throws {
@@ -60,6 +64,7 @@ final class StoreCaptureUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: appBundleID)
         self.app = app
         pageLabel = l.page
+        pandaLabel = l.panda
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: wait), "the app did not start")
 
@@ -91,7 +96,7 @@ final class StoreCaptureUITests: XCTestCase {
         }
         XCTAssertTrue(find(app, l.roomBack, exact: true).waitForExistence(timeout: wait), "panda room")
         settle()
-        shoot("\(device)-\(lang)-2-room")
+        shoot("\(device)-\(lang)-2-room", panjiro: true)
         add(XCTAttachment(string: "furniture notices closed: \(notices)"))
         tap(app, l.roomBack, exact: true)
         XCTAssertTrue(find(app, l.roomVisit, exact: false).waitForExistence(timeout: wait), "back on the trial home")
@@ -101,7 +106,7 @@ final class StoreCaptureUITests: XCTestCase {
         tap(app, l.running, exact: false)
         XCTAssertTrue(find(app, l.submit, exact: true).waitForExistence(timeout: wait), "record sheet")
         settle()
-        shoot("\(device)-\(lang)-1-record")
+        shoot("\(device)-\(lang)-1-record", panjiro: false)
     }
 
     // One hittable element with this label; zero or several is a failure, not a guess.
@@ -176,10 +181,57 @@ final class StoreCaptureUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [expectation(description: "settle")], timeout: 2)
     }
 
-    private func shoot(_ name: String) {
+    // Run 47628095609 passed, yet Panjiro was missing from ipad-ja-2-room: nothing checked that he was drawn. He is
+    // aria-hidden with an empty alt, so the tree cannot tell; his tap target (room.tapAria) is placed from the same pose
+    // entry as his picture (app.js 8093-8096 and 8030). The check reads the very screenshot that is kept: inside the one
+    // hittable tap target (the home card's copy lies under the full-screen room), at least 1% of the pixels must be near
+    // black (R, G and B at most 40), which in the room only his ears, eyes and arms are. All 15 pose pictures of 52d60cf
+    // drawn in their boxes give 2.6% (sleep) to 9.7%; the same at opacity 0.5 (mid fade-in) or not loaded give 0%;
+    // run 47628095609 gives about 8% where he is drawn and 0% on ipad-ja. It does not check what lies in front of him
+    // (the rug in that run): that is left to looking at the images. The record screen is not checked (dimmed, covered).
+    private func assertPanjiroDrawn(_ app: XCUIApplication, _ shot: XCUIScreenshot, _ name: String) {
+        guard let label = pandaLabel else { XCTFail("no Panjiro label before \(name)"); return }
+        let targets = app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertEqual(targets.count, 1, "expected one visible Panjiro tap target before \(name)")
+        let windows = app.windows.containing(.webView, identifier: nil)
+        XCTAssertEqual(windows.count, 1, "expected one window with the web view before \(name)")
+        guard targets.count == 1, windows.count == 1 else { return }
+        let window = windows.element(boundBy: 0).frame
+        let box = targets[0].frame
+        XCTAssertTrue(box.width.isFinite && box.height.isFinite && !box.isEmpty && window.contains(box),
+                      "Panjiro's box \(box) is not inside the window \(window) before \(name)")
+        guard let image = shot.image.cgImage else { XCTFail("screenshot has no bitmap before \(name)"); return }
+        let scale = CGFloat(image.width) / window.width
+        XCTAssertEqual(CGFloat(image.height) / window.height, scale, accuracy: 0.01, "screenshot is not the window before \(name)")
+        let pixels = CGRect(x: box.minX * scale, y: box.minY * scale, width: box.width * scale, height: box.height * scale).integral
+        guard let crop = image.cropping(to: pixels), crop.width > 0, crop.height > 0 else {
+            XCTFail("cannot cut Panjiro's box \(pixels) from the screenshot before \(name)"); return
+        }
+        let w = crop.width, h = crop.height
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        XCTAssertTrue(drawn, "cannot read Panjiro's box before \(name)")
+        var dark = 0
+        for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i] <= 40 && rgba[i + 1] <= 40 && rgba[i + 2] <= 40 && rgba[i + 3] == 255 {
+            dark += 1
+        }
+        let share = Double(dark) / Double(w * h)
+        add(XCTAttachment(string: "Panjiro \(name): \(dark) of \(w * h) pixels near black (\(share)) in \(box)"))
+        XCTAssertGreaterThanOrEqual(share, 0.01, "Panjiro is not drawn in his box before \(name): \(share) near black")
+    }
+
+    private func shoot(_ name: String, panjiro: Bool) {
         guard let app = app else { XCTFail("no app before \(name)"); return }
         assertNotZoomed(app, name)
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screen = XCUIScreen.main.screenshot()
+        if panjiro { assertPanjiroDrawn(app, screen, name) }
+        let shot = XCTAttachment(screenshot: screen)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
