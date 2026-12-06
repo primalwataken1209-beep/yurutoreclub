@@ -54,7 +54,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI"
   height:240px;
   overflow:hidden;
   flex-shrink:0;
-  background-image:url("images/panda_header.jpg");
+  /* 文字を描き込んでいない版(2026-12-06)。元の panda_header.jpg は日本語のUIが描かれていて、上の本物のカードの周りにはみ出していた。
+     ログイン画面(.login-hero)は元の画像のまま */
+  background-image:url("images/panda_header_textfree.jpg");
   background-size:cover;
   background-position:center top;
   background-repeat:no-repeat;

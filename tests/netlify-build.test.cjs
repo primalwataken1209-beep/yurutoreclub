@@ -8,13 +8,13 @@ function tmp(t,prefix){const dir=fs.mkdtempSync(path.join(os.tmpdir(),prefix));t
 function fixture(t){const root=tmp(t,'yurutore-netlify-');for(const p of [...tops,...dirs,'scripts/build-public.cjs','scripts/netlify-build.cjs'])fs.cpSync(path.resolve(p),path.join(root,p),{recursive:true});return root;}
 function run(root,env={NETLIFY:'true'}){const clean={...process.env};delete clean.NETLIFY;return spawnSync(process.execPath,['scripts/netlify-build.cjs'],{cwd:root,encoding:'utf8',env:{...clean,...env}});}
 function list(root,rel=''){return fs.readdirSync(path.join(root,rel)).flatMap(n=>{const p=path.join(rel,n);return fs.lstatSync(path.join(root,p)).isDirectory()?list(root,p):[p];}).sort();}
-function assertExport(root){const out=path.join(root,'dist'),files=list(out);assert.equal(files.length,106);for(const f of files)assert.deepEqual(fs.readFileSync(path.join(out,f)),fs.readFileSync(path.join(root,f)),f);return files;}
+function assertExport(root){const out=path.join(root,'dist'),files=list(out);assert.equal(files.length,107);for(const f of files)assert.deepEqual(fs.readFileSync(path.join(out,f)),fs.readFileSync(path.join(root,f)),f);return files;}
 function stale(root){const d=path.join(root,'dist');fs.mkdirSync(path.join(d,'assets','old'),{recursive:true});fs.writeFileSync(path.join(d,'index.html'),'stale build');fs.writeFileSync(path.join(d,'stale.html'),'stale');fs.writeFileSync(path.join(d,'assets','old','app.js'),'stale');}
 function outside(t){const dir=tmp(t,'yurutore-outside-');fs.writeFileSync(path.join(dir,'keep.txt'),'keep');return dir;}
 // Directory links: 'junction' works without privileges on Windows and is ignored elsewhere.
 const link=(target,at)=>fs.symlinkSync(target,at,'junction');
 
-test('fresh checkout exports the same 106 files as build-public',t=>{const root=fixture(t);const r=run(root);assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/Verified 106 exported files/);assertExport(root);});
+test('fresh checkout exports the same 107 files as build-public',t=>{const root=fixture(t);const r=run(root);assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/Verified 107 exported files/);assertExport(root);});
 test('previous dist in a reused build directory is replaced without stale files',t=>{
   const root=fixture(t);stale(root);const r=run(root);assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/Removed previous dist \(3 files\)/);
   const files=assertExport(root);assert.ok(!files.includes('stale.html'));assert.equal(fs.existsSync(path.join(root,'dist','assets','old')),false);

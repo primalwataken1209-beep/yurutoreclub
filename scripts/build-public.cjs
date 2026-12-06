@@ -11,7 +11,7 @@ if(!html.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"')
 const files=[];
 function add(relative){const absolute=path.join(root,relative),s=fs.lstatSync(absolute);if(s.isSymbolicLink())throw Error('Symlink rejected');if(s.isDirectory()){for(const n of fs.readdirSync(absolute))add(path.join(relative,n));}else if(s.isFile()&&!/\.(md|txt)$/i.test(relative)){files.push(relative);}else if(!s.isFile())throw Error('Unexpected file type');}
 for(const name of [...tops,...dirs])add(name);
-if(files.length!==106)throw Error('Inventory changed; review allowlist');
+if(files.length!==107)throw Error('Inventory changed; review allowlist');
 fs.mkdirSync(dest);
 for(const relative of files){const target=path.join(dest,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(root,relative),target,fs.constants.COPYFILE_EXCL);}
 console.log('Prepared '+files.length+' static files in dist. No deploy performed.');

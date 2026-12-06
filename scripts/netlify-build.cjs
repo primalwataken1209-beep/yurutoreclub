@@ -5,7 +5,7 @@
 // Does not deploy, contact services or read credentials.
 const fs=require('node:fs'),path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const EXPECTED=106;
+const EXPECTED=107;
 if(process.env.NETLIFY!=='true')throw Error('Netlify builds only; locally run scripts/build-public.cjs in a fresh checkout');
 const root=fs.realpathSync(process.cwd());
 if(fs.realpathSync(path.resolve(__dirname,'..'))!==root)throw Error('Run from the checkout root');
