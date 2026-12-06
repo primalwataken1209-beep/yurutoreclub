@@ -1576,7 +1576,10 @@ body.is-real-device .room-v3-actions button.active{outline:2px solid #ffbf72;out
    v42の立ち絵は「行動ごとの位置に置く小さめのレイヤー」なので、
    全面レイヤー(.room-layer)ではなく専用の箱(.room-panda42-wrap)に入れる。
    位置(left/top/width/height/z-index)は JS の PANDA42_ACTIONS が持つ。 */
-.room-v3-stage .room-panda42-wrap{position:absolute;pointer-events:none;}
+/* 【iOS重なり修正】「今日の小物」でラグ等が無限アニメ(transform)すると、iOSのWebKitはその家具だけを
+   別レイヤーで合成し、z-index:4 のパンダより手前に描くことがある(撮影run47628095609: ラグが胴体の前)。
+   パンダの箱も合成レイヤーにして、z-index どおりの順で重ねさせる。見た目・位置・動きは変えない。 */
+.room-v3-stage .room-panda42-wrap{position:absolute;pointer-events:none;will-change:transform;}
 .room-v3-stage img.room-panda42-img{position:absolute;inset:0;width:100%;height:100%;
   object-fit:contain;object-position:center bottom;pointer-events:none;display:block;}
 .room-panda42-img.is-night-static{filter:brightness(0.96) saturate(0.98);}
