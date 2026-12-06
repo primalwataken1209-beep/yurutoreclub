@@ -10,7 +10,7 @@ final class StoreCaptureUITests: XCTestCase {
     private let wait: TimeInterval = 30
 
     private struct Labels {
-        let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack, page, panda: String
+        let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack, page, panda, picture: String
         init(_ lang: String) {
             // Copied from the strings table of app.js at 68c197c, unchanged in 73dfaaf and 52d60cf (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
             if lang == "ja" {
@@ -19,12 +19,14 @@ final class StoreCaptureUITests: XCTestCase {
                 peek = "部屋を見てみる！"; roomBack = "← ホームへ戻る"
                 page = "ゆるトレ倶楽部"   // brand.name, line 249: the page title, which WebKit gives the page root as its label
                 panda = "パンジローに声をかける"   // room.tapAria, line 322: Panjiro's own tap target
+                picture = "パンダルーム"   // alt.room, line 190: the room picture
             } else {
                 language = "English"; trial = "Just look around first"; walking = "Walking"; weekly = "Once or twice a week"; next = "Continue"
                 start = "Start"; roomVisit = "Visit Panjiro's room"; record = "＋"; running = "Running"; submit = "Log it ✓"
                 peek = "Take a look inside"; roomBack = "← Back to home"
                 page = "Yurutore Club"    // brand.name, line 539
                 panda = "Say hello to Panjiro"   // room.tapAria, line 612
+                picture = "Panda Room"   // alt.room, line 481
             }
         }
     }
@@ -32,6 +34,8 @@ final class StoreCaptureUITests: XCTestCase {
     private var app: XCUIApplication?
     private var pageLabel: String?
     private var pandaLabel: String?
+    private var roomBackLabel: String?
+    private var pictureLabel: String?
     private var dumped = false
 
     override func setUpWithError() throws {
@@ -65,6 +69,8 @@ final class StoreCaptureUITests: XCTestCase {
         self.app = app
         pageLabel = l.page
         pandaLabel = l.panda
+        roomBackLabel = l.roomBack
+        pictureLabel = l.picture
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: wait), "the app did not start")
 
@@ -181,23 +187,53 @@ final class StoreCaptureUITests: XCTestCase {
         _ = XCTWaiter.wait(for: [expectation(description: "settle")], timeout: 2)
     }
 
+    // Which tap target is the room's. Run 47644322453 stopped here with two "hittable" targets: the home card's (behind the
+    // full-screen room) and the room's. The tree has both as siblings under the page root, so no ancestor separates them,
+    // and their frames can overlap (on iPad the home is not scrolled away). What separates them is the page order: the
+    // full-screen room is a portal appended to the device frame after the home (app.js 4781-4794, roomLayerTarget 7489),
+    // and it begins with its own back button ("← ホームへ戻る" / "← Back to home", home.roomBack), which the home does
+    // not have. In both saved trees of that run, after that one button come exactly one room picture (alt.room) and one
+    // tap target, the target inside the picture. So: one snapshot of the page root, its elements in page order; exactly
+    // one back button; after it exactly one room picture and one tap target; the target inside the picture and inside the
+    // window. Anything else fails; nothing is picked as the first or last match, and "hittable" is not used.
+    private func panjiroBox(_ app: XCUIApplication, _ name: String) -> CGRect? {
+        guard let page = pageLabel, let back = roomBackLabel, let picture = pictureLabel, let panda = pandaLabel else {
+            XCTFail("no labels for the room before \(name)"); return nil
+        }
+        let roots = app.otherElements.matching(NSPredicate(format: "label == %@", page))
+        XCTAssertEqual(roots.count, 1, "expected one page root labelled \(page) before \(name)")
+        guard roots.count == 1 else { return nil }
+        guard let root = try? roots.element(boundBy: 0).snapshot() else { XCTFail("no snapshot of the page before \(name)"); return nil }
+        var items: [XCUIElementSnapshot] = []
+        func walk(_ node: XCUIElementSnapshot) { for child in node.children { items.append(child); walk(child) } }
+        walk(root)
+        let backs = items.indices.filter { items[$0].elementType == .button && items[$0].label == back }
+        XCTAssertEqual(backs.count, 1, "expected one \(back) on the page before \(name)")
+        guard backs.count == 1 else { return nil }
+        let room = items[(backs[0] + 1)...]
+        let pictures = room.filter { $0.elementType == .image && $0.label == picture }
+        let targets = room.filter { $0.elementType == .button && $0.label == panda }
+        XCTAssertEqual(pictures.count, 1, "expected one room picture after \(back) before \(name)")
+        XCTAssertEqual(targets.count, 1, "expected one Panjiro tap target after \(back) before \(name)")
+        guard pictures.count == 1, targets.count == 1 else { return nil }
+        let box = targets[0].frame
+        XCTAssertTrue(pictures[0].frame.contains(box), "Panjiro's box \(box) is not inside the room picture \(pictures[0].frame) before \(name)")
+        return box
+    }
+
     // Run 47628095609 passed, yet Panjiro was missing from ipad-ja-2-room: nothing checked that he was drawn. He is
     // aria-hidden with an empty alt, so the tree cannot tell; his tap target (room.tapAria) is placed from the same pose
-    // entry as his picture (app.js 8093-8096 and 8030). The check reads the very screenshot that is kept: inside the one
-    // hittable tap target (the home card's copy lies under the full-screen room), at least 1% of the pixels must be near
-    // black (R, G and B at most 40), which in the room only his ears, eyes and arms are. All 15 pose pictures of 52d60cf
+    // entry as his picture (app.js 8093-8096 and 8030). The check reads the very screenshot that is kept: inside the tap
+    // target of the room screen (panjiroBox), at least 1% of the pixels must be near black (R, G and B at most 40),
+    // which in the room only his ears, eyes and arms are. All 15 pose pictures of 52d60cf
     // drawn in their boxes give 2.6% (sleep) to 9.7%; the same at opacity 0.5 (mid fade-in) or not loaded give 0%;
     // run 47628095609 gives about 8% where he is drawn and 0% on ipad-ja. It does not check what lies in front of him
     // (the rug in that run): that is left to looking at the images. The record screen is not checked (dimmed, covered).
     private func assertPanjiroDrawn(_ app: XCUIApplication, _ shot: XCUIScreenshot, _ name: String) {
-        guard let label = pandaLabel else { XCTFail("no Panjiro label before \(name)"); return }
-        let targets = app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.filter { $0.isHittable }
-        XCTAssertEqual(targets.count, 1, "expected one visible Panjiro tap target before \(name)")
         let windows = app.windows.containing(.webView, identifier: nil)
         XCTAssertEqual(windows.count, 1, "expected one window with the web view before \(name)")
-        guard targets.count == 1, windows.count == 1 else { return }
+        guard windows.count == 1, let box = panjiroBox(app, name) else { return }
         let window = windows.element(boundBy: 0).frame
-        let box = targets[0].frame
         XCTAssertTrue(box.width.isFinite && box.height.isFinite && !box.isEmpty && window.contains(box),
                       "Panjiro's box \(box) is not inside the window \(window) before \(name)")
         guard let image = shot.image.cgImage else { XCTFail("screenshot has no bitmap before \(name)"); return }
