@@ -8656,9 +8656,16 @@ function LegalLinks(){
 /* ═══ 【v50新規追加】確認シート（共通） ═══
    ブロック確認・アカウント削除確認で使い回す。
    ワンタップで実行される導線は作らない（必ずこのシートを挟む）。 */
+/* 【v51.5】確認シートは端末枠へ(z260>プロフ250) */
+function SafetySheetLayerV50({children,onClose}){
+  const a=useRef(null),[to,setTo]=useState(null);
+  React.useLayoutEffect(()=>setTo(roomLayerTarget(a.current)),[]);
+  return <><i ref={a} hidden/>{to&&ReactDOM.createPortal(<div className="overlay" style={{zIndex:260,position:to===document.body?'fixed':undefined}} onClick={e=>{e.stopPropagation();onClose();}}>{children}</div>,to)}</>;
+}
+
 function ConfirmSheetV50({title,body,confirmLabel,busyLabel,danger,busy,error,note,onConfirm,onClose}){
   return(
-    <div className="overlay" onClick={()=>{ if(!busy&&onClose)onClose(); }}>
+    <SafetySheetLayerV50 onClose={()=>{ if(!busy&&onClose)onClose(); }}>
       <div className="sheet" onClick={e=>e.stopPropagation()}>
         <div style={{fontSize:16,fontWeight:900,color:'#1a4038',marginBottom:8}}>{title}</div>
         <div style={{fontSize:13,color:'#5a7a72',lineHeight:1.8,marginBottom:14}}>{body}</div>
@@ -8674,7 +8681,7 @@ function ConfirmSheetV50({title,body,confirmLabel,busyLabel,danger,busy,error,no
         </button>
         <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
       </div>
-    </div>
+    </SafetySheetLayerV50>
   );
 }
 
@@ -8697,7 +8704,7 @@ function ReportSheetV50({targetType,targetId,me,onClose,showToast}){
     onClose&&onClose();
   };
   return(
-    <div className="overlay" onClick={()=>{ if(!busy&&onClose)onClose(); }}>
+    <SafetySheetLayerV50 onClose={()=>{ if(!busy&&onClose)onClose(); }}>
       <div className="sheet" onClick={e=>e.stopPropagation()}>
         <div style={{fontSize:16,fontWeight:900,color:'#1a4038',marginBottom:5}}>{t('legal.reportTitle')}</div>
         <div style={{fontSize:12,color:'#7aada0',lineHeight:1.7,marginBottom:13}}>{t('legal.reportSub')}</div>
@@ -8724,7 +8731,7 @@ function ReportSheetV50({targetType,targetId,me,onClose,showToast}){
         </button>
         <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
       </div>
-    </div>
+    </SafetySheetLayerV50>
   );
 }
 
@@ -8736,13 +8743,13 @@ function PostMenuSheetV50({onReport,onBlock,onClose,canBlock}){
              padding:'13px 15px',fontSize:13.5,fontWeight:800,textAlign:'left',
              cursor:'pointer',fontFamily:'inherit',marginBottom:9,color:'#4a6860'};
   return(
-    <div className="overlay" onClick={onClose}>
+    <SafetySheetLayerV50 onClose={onClose}>
       <div className="sheet" onClick={e=>e.stopPropagation()}>
         <button type="button" style={row} onClick={onReport}>🚩 {t('legal.report')}</button>
         {canBlock&&<button type="button" style={{...row,color:'#b9603f'}} onClick={onBlock}>🚫 {t('legal.block')}</button>}
         <button type="button" className="btn-ghost" onClick={onClose}>{t('common.cancel')}</button>
       </div>
-    </div>
+    </SafetySheetLayerV50>
   );
 }
 

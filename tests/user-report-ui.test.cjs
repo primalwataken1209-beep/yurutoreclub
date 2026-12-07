@@ -29,7 +29,8 @@ async function setup(t,lang='ja',insertError){
   w.__toast=m=>toasts.push(m);
   w.eval(`window.__show=(userId,auth)=>{const el=document.createElement('div');el.id='screen';document.body.appendChild(el);
     ReactDOM.createRoot(el).render(React.createElement(SnsUserScreen,{userId,state:{auth,user:{name:'me'}},onClose(){},onOpenUser(){},showToast:window.__toast}));};`);
-  const screen=()=>w.document.getElementById('screen');
+  // The report sheet is drawn through a portal (device frame, or body when there is none), outside #screen.
+  const screen=()=>w.document.body;
   const button=label=>[...screen().querySelectorAll('button')].find(b=>b.textContent.includes(label));
   const show=async(userId,auth)=>{w.__show(userId,auth);await settle();};
   return {w,inserts,toasts,errors,attempts,settle,screen,button,show};
