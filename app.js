@@ -8721,7 +8721,7 @@ function ReportSheetV50({targetType,targetId,me,onClose,showToast}){
         <textarea className="field" rows={3} maxLength={500}
           placeholder={t('legal.reportNotePh')} value={note}
           onChange={e=>setNote(e.target.value.slice(0,500))}
-          style={{width:'100%',resize:'vertical',fontSize:13,lineHeight:1.6,fontFamily:'inherit',marginBottom:10}}/>
+          style={{width:'100%',resize:'vertical',lineHeight:1.6,fontFamily:'inherit',marginBottom:10}}/>
         {err&&<div style={{fontSize:12,color:'#c2683f',lineHeight:1.7,marginBottom:10}}>{err}</div>}
         <button type="button" disabled={busy} onClick={send}
           style={{width:'100%',border:'none',borderRadius:14,padding:'13px',fontSize:14,fontWeight:900,
