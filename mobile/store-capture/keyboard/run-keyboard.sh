@@ -1,51 +1,57 @@
 #!/bin/bash
-# Runs the keyboard check (KeyboardCheckUITests) once per variant, device and language: {target, fix} x {iphone, ipad} x {ja, en},
-# each on a fresh simulator with the software keyboard (no hardware keyboard connected).
+# Runs the keyboard check (KeyboardCheckUITests) once per variant, device and language, each on a fresh simulator with the
+# software keyboard (no hardware keyboard connected). Order: the fix (2f047a1) first, then the target (29b5435):
+#   fix-iphone-ja fix-iphone-en fix-ipad-ja fix-ipad-en target-iphone-ja target-iphone-en target-ipad-ja target-ipad-en
 # Usage: bash run-keyboard.sh <apps dir with <variant>-<lang>/App.app> <.xctestrun> <simulators.json> <out dir>
-# Does NOT stop at a failed run: every run is attempted once (no retry) and recorded in <out>/runs.tsv as
+# Stops at the first unexpected failure (no retry): a setup step, the attachment export, or a run that evaluate.cjs --one
+# does not accept (fix: anything but "pass"; target: anything but "expected-fail-zoom" or "passed-no-zoom"). The only failure
+# it goes on after is the old build's measured zoom defect. Every run that ran is recorded in <out>/runs.tsv as
 #   name  setup(ok|failed:<step>)  xcodebuild exit  attachments export exit
-# evaluate.cjs decides from runs.tsv and the exported result attachments; this script itself always exits 0 once runs.tsv exists.
+# and its evidence is kept; the workflow's later steps (network record, judge, upload) run in any case (if: always()).
 set -uo pipefail
 apps=$1; xctestrun=$2; picks=$3; out=$4
+here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 runs="$out/runs.tsv"
 printf 'name\tsetup\txcodebuild_exit\texport_exit\n' > "$runs"
 field() { node -e 'const j=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o[k],j);process.stdout.write(String(v))' "$picks" "$1"; }
 runtime=$(field runtime.id) || { echo "cannot read $picks" >&2; exit 1; }
+stop() { echo "STOPPED at $1: $2" | tee "$out/stopped.txt" >&2; cat "$runs"; exit 1; }
 
 # The Simulator's own preference: no hardware keyboard, so a focused field brings up the software keyboard.
-defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || stop all hw-keyboard-pref
 
-setup() { # setup <udid> <app>; prints the failed step
+setup() { # setup <udid> <app>; the last line printed names the failed step
   local udid=$1 app=$2
   defaults write com.apple.iphonesimulator DevicePreferences -dict-add "$udid" \
     '<dict><key>ConnectHardwareKeyboard</key><false/></dict>' || { echo hw-keyboard-pref; return 1; }
-  xcrun simctl boot "$udid" || { echo boot; return 1; }
+  xcrun simctl boot "$udid" >&2 || { echo boot; return 1; }
   xcrun simctl bootstatus "$udid" -b > /dev/null || { echo bootstatus; return 1; }
   # Software keyboard on first use: no swipe-typing introduction over the keys, no autocorrection or capitals in "test".
   xcrun simctl spawn "$udid" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || { echo kb-intro-pref; return 1; }
   xcrun simctl spawn "$udid" defaults write com.apple.Preferences KeyboardAutocorrection -bool false || { echo kb-autocorrect-pref; return 1; }
   xcrun simctl spawn "$udid" defaults write com.apple.Preferences KeyboardAutocapitalization -bool false || { echo kb-capitals-pref; return 1; }
-  xcrun simctl install "$udid" "$app" || { echo install; return 1; }
+  xcrun simctl install "$udid" "$app" >&2 || { echo install; return 1; }
   # The app in the simulator must hold exactly the public folder prepared for this variant.
   local installed
   installed=$(xcrun simctl get_app_container "$udid" club.yurutore.app app) || { echo app-container; return 1; }
   diff -rq "$app/public" "$installed/public" > /dev/null || { echo installed-public-differs; return 1; }
 }
+cleanup() { xcrun simctl shutdown "$1" > /dev/null 2>&1; xcrun simctl delete "$1" > /dev/null 2>&1; }
 
-for variant in target fix; do
+for variant in fix target; do
   for dev in iphone ipad; do
-    type=$(field "$dev.id")
+    type=$(field "$dev.id") || stop "$variant-$dev" simulator-type
     for lang in ja en; do
       name="$variant-$dev-$lang"
       app="$apps/$variant-$lang/App.app"
       echo "== $name $(date -u +%FT%TZ)"
-      udid=$(xcrun simctl create "kb-$name" "$type" "$runtime") || { printf '%s\tfailed:create\t-\t-\n' "$name" >> "$runs"; continue; }
+      udid=$(xcrun simctl create "kb-$name" "$type" "$runtime") || { printf '%s\tfailed:create\t-\t-\n' "$name" >> "$runs"; stop "$name" create; }
       echo "$name $udid" >> "$out/simulators-used.txt"
       if ! step=$(setup "$udid" "$app" | tail -n 1); then
         printf '%s\tfailed:%s\t-\t-\n' "$name" "$step" >> "$runs"
-        xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1
-        continue
+        cleanup "$udid"
+        stop "$name" "setup $step"
       fi
       code=0
       TEST_RUNNER_KB_VARIANT=$variant TEST_RUNNER_KB_DEVICE=$dev TEST_RUNNER_KB_LANG=$lang \
@@ -57,7 +63,10 @@ for variant in target fix; do
       xcrun xcresulttool export attachments --path "$out/$name.xcresult" --output-path "$out/attachments-$name" || ecode=$?
       xcrun xcresulttool get test-results summary --path "$out/$name.xcresult" > "$out/$name-summary.json" 2>/dev/null || true
       printf '%s\tok\t%s\t%s\n' "$name" "$code" "$ecode" >> "$runs"
-      xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1
+      cleanup "$udid"
+      (( ecode == 0 )) || stop "$name" "attachment export exit $ecode"
+      # Go on only after a result evaluate.cjs accepts for this variant (the old build's zoom defect is the one allowed failure).
+      node "$here/evaluate.cjs" --one "$name" "$out" | tee -a "$out/per-run.txt" || stop "$name" "result not accepted (see per-run.txt)"
     done
   done
 done

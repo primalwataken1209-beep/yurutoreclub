@@ -14,7 +14,11 @@ const [targetPub,fixPub,templateFile,out]=process.argv.slice(2);
 const fail=m=>{console.error('variant preparation failed: '+m);process.exit(1);};
 if(!targetPub||!fixPub||!templateFile||!out)fail('usage');
 if(fs.existsSync(out))fail('output exists: '+out);
-const PROD_CONNECT='connect-src https://eszheiabjwehcbrteqza.supabase.co';
+const PROD_ORIGIN='https://eszheiabjwehcbrteqza.supabase.co';
+const PROD_CONNECT='connect-src '+PROD_ORIGIN;
+// <meta ... content="a b; c d"> -> [{name:'a',sources:['b'],text:'a b'}, ...] (names lower-cased, empty directives dropped)
+const cspDirectives=meta=>{const m=meta.match(/content="([^"]+)"$/);if(!m)fail('CSP meta without content');
+  return m[1].split(';').map(s=>s.trim()).filter(Boolean).map(text=>{const [name,...sources]=text.split(/\s+/);return {name:name.toLowerCase(),sources,text};});};
 const TARGET_NOTE=/placeholder: t\('legal\.reportNotePh'\),[\s\S]{0,200}?resize: 'vertical',\s*fontSize: 13,\s*lineHeight: 1\.6,/g;
 const FIX_NOTE=/placeholder: t\('legal\.reportNotePh'\),[\s\S]{0,200}?resize: 'vertical',\s*lineHeight: 1\.6,/g;
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -48,10 +52,18 @@ for(const [variant,src] of [['target',targetPub],['fix',fixPub]]){
     const html=read(src,'index.html').toString('utf8');
     const metas=html.match(/<meta http-equiv="Content-Security-Policy" content="[^"]+"/g)||[];
     if(metas.length!==1)fail('expected one CSP meta tag');
-    // The whole connect-src directive must be the production host alone: 'none' next to any other source would be ignored.
-    const connect=metas[0].slice(metas[0].indexOf('content="')+9,-1).split(';').map(s=>s.trim()).filter(s=>/^connect-src(\s|$)/.test(s));
-    if(connect.length!==1||connect[0]!==PROD_CONNECT||metas[0].split(PROD_CONNECT).length!==2)fail('CSP connect-src is not the production host only');
-    const testHtml=html.replace(metas[0],metas[0].replace(PROD_CONNECT,"connect-src 'none'"));
+    // Directive by directive (not a text prefix): exactly one connect-src, whose only source is the production origin.
+    // 'none' next to any other source would be ignored by the browser, so an extra source must stop the preparation.
+    const before=cspDirectives(metas[0]);
+    const connect=before.filter(d=>d.name==='connect-src');
+    if(connect.length!==1||connect[0].sources.length!==1||connect[0].sources[0]!==PROD_ORIGIN)fail('CSP connect-src is not the production host only');
+    const testMeta=metas[0].replace(connect[0].text,"connect-src 'none'");
+    const after=cspDirectives(testMeta);
+    const ac=after.filter(d=>d.name==='connect-src');
+    if(ac.length!==1||JSON.stringify(ac[0].sources)!=="[\"'none'\"]")fail('test CSP connect-src is not exactly \'none\'');
+    if(JSON.stringify(after.filter(d=>d.name!=='connect-src'))!==JSON.stringify(before.filter(d=>d.name!=='connect-src')))fail('test CSP changed another directive');
+    if(html.split(metas[0]).length!==2)fail('CSP meta tag text is not unique');
+    const testHtml=html.replace(metas[0],testMeta);
     fs.writeFileSync(path.join(dest,'index.html'),testHtml);
     const mock=Buffer.from(template.replace('__YT_LANG__',lang),'utf8');
     fs.writeFileSync(path.join(dest,'vendor','supabase.js'),mock);

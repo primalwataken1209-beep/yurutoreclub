@@ -39,6 +39,14 @@ jobs:
         with:
           path: tools
           persist-credentials: false
+      # Compile gate first: if the UI tests (Swift, never compiled before this run) do not build, nothing else runs.
+      - name: Build the UI tests first (separate project, unsigned; compile gate)
+        working-directory: tools/mobile/store-capture
+        run: |
+          xcodebuild -version
+          xcodebuild -project StoreCapture.xcodeproj -scheme StoreCapture -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/cap-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build-for-testing
       - name: Target source (fixed commit)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,12 +102,6 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/app-dd" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-      - name: Build the UI tests (separate project, unsigned)
-        working-directory: tools/mobile/store-capture
-        run: |
-          xcodebuild -project StoreCapture.xcodeproj -scheme StoreCapture -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/cap-dd" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build-for-testing
       - name: Four test apps (the one build with each test web folder)
         run: |
           app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
@@ -114,7 +116,9 @@ jobs:
       - name: Block the app's hosts on this runner and check the block
         run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
       # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
-      - name: Keyboard check (target and fix x iPhone and iPad x Japanese and English, 8 runs, no retry)
+      # Stops at the first unexpected failure (setup, export, or a result evaluate.cjs --one does not accept); only the old
+      # build's measured zoom defect lets it go on. The steps below still run (if: always()) to record and upload the evidence.
+      - name: Keyboard check (fix then target x iPhone and iPad x Japanese and English, up to 8 runs, no retry)
         run: |
           grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
           xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')
@@ -141,7 +145,7 @@ jobs:
           cp -R "$RUNNER_TEMP/report" "$r/report" 2>/dev/null || true
           cp -R "$RUNNER_TEMP/judge" "$r/judge" 2>/dev/null || true
           cp "$RUNNER_TEMP/net"/*.txt "$r/network/" 2>/dev/null || true
-          for f in "$RUNNER_TEMP/runs"/runs.tsv "$RUNNER_TEMP/runs"/simulators-used.txt "$RUNNER_TEMP/runs"/*-xcodebuild.log "$RUNNER_TEMP/runs"/*-summary.json; do
+          for f in "$RUNNER_TEMP/runs"/runs.tsv "$RUNNER_TEMP/runs"/simulators-used.txt "$RUNNER_TEMP/runs"/stopped.txt "$RUNNER_TEMP/runs"/per-run.txt "$RUNNER_TEMP/runs"/*-xcodebuild.log "$RUNNER_TEMP/runs"/*-summary.json; do
             [[ -f "$f" ]] && cp "$f" "$r/runs/"
           done
           for d in "$RUNNER_TEMP/runs"/attachments-*; do [[ -d "$d" ]] && cp -R "$d" "$r/runs/"; done

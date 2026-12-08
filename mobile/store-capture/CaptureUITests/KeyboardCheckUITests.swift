@@ -52,6 +52,8 @@ final class KeyboardCheckUITests: XCTestCase {
     private var phase = "start"
     private var dumped = false
     private var saved = false
+    private var writesBefore = 0
+    private var launches = 0
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -102,6 +104,7 @@ final class KeyboardCheckUITests: XCTestCase {
         menuButtons[2].tap()
         check("feedMenuClosed", gone(app.buttons.matching(contains(l.reportPost))), "menu gone after cancel")
         check("feedScrollKeptMenu", abs(postText(app, 20).frame.minY - anchorY) <= 2, "post #20 at \(postText(app, 20).frame.minY), was \(anchorY)")
+        checkWrites(app, "A1")
 
         phase = "A2 feed block confirm, cancel"
         tapMenu(app, forPost: 20)
@@ -113,11 +116,13 @@ final class KeyboardCheckUITests: XCTestCase {
         blockCancel.tap()
         check("feedBlockClosed", gone(blockTitle), "block confirm gone after cancel")
         check("feedScrollKeptBlock", abs(postText(app, 20).frame.minY - anchorY) <= 2, "post #20 at \(postText(app, 20).frame.minY), was \(anchorY)")
+        checkWrites(app, "A2")
 
         phase = "A3 feed report sheet, keyboard"
         tapMenu(app, forPost: 20)
         button(app, l.reportPost, exact: false).tap()
         keyboardRound(app, l, window, name: "feed", anchor: (anchor, anchorY))
+        checkWrites(app, "A3")
 
         // B: another user's profile (a layer above the feed): block confirm, post menu, report sheet with the keyboard.
         phase = "B relaunch"
@@ -136,6 +141,7 @@ final class KeyboardCheckUITests: XCTestCase {
         pBlockCancel.tap()
         check("profileBlockClosed", gone(blockTitle), "block confirm gone after cancel (a sheet behind the profile would not get the tap)")
         check("profileStillOpen1", app.buttons.matching(NSPredicate(format: "label == %@", l.back)).firstMatch.exists, "profile still open")
+        checkWrites(app, "B1")
 
         phase = "B2 profile post menu, cancel"
         tapMenuOnProfile(app, forPost: 1)
@@ -143,11 +149,13 @@ final class KeyboardCheckUITests: XCTestCase {
         check("profileMenuShown", inside(pCancel.frame, window), "menu cancel inside the window")
         pCancel.tap()
         check("profileMenuClosed", gone(app.buttons.matching(contains(l.reportPost))), "menu gone after cancel")
+        checkWrites(app, "B2")
 
         phase = "B3 profile report sheet, keyboard"
         button(app, l.reportUser, exact: false).tap()
         keyboardRound(app, l, window, name: "profile", anchor: nil)
         check("profileStillOpen2", app.buttons.matching(NSPredicate(format: "label == %@", l.back)).firstMatch.exists, "profile still open")
+        checkWrites(app, "B3")
 
         // C: account deletion confirms (shared confirm sheet): show and cancel only.
         phase = "C relaunch"
@@ -160,6 +168,7 @@ final class KeyboardCheckUITests: XCTestCase {
         require(t1.firstMatch.waitForExistence(timeout: wait), "deletion step 1")
         button(app, l.cancel, exact: true).tap()
         check("deletion1Closed", gone(t1), "step 1 gone after cancel")
+        checkWrites(app, "C1")
         phase = "C2 deletion step 2, cancel"
         button(app, l.deleteAccount, exact: true).tap()
         require(t1.firstMatch.waitForExistence(timeout: wait), "deletion step 1 again")
@@ -169,10 +178,14 @@ final class KeyboardCheckUITests: XCTestCase {
         attachScreen("\(device)-\(lang)-\(variant)-C2-final-confirm")
         button(app, l.cancel, exact: true).tap()
         check("deletion2Closed", gone(t2), "final confirm gone after cancel (its delete button was not tapped)")
+        checkWrites(app, "C2")
 
         phase = "end"
-        let writes = markerWrites(app)
-        check("noWrites", writes == 0, "stand-in counted \(writes) refused writes")
+        // The stand-in's count lives in the page and starts at 0 on every launch, so the total adds the count read right
+        // before each relaunch (end of A, end of B) to the count now (end of C).
+        let total = writesBefore + markerWrites(app)
+        meta["writesTotal"] = total
+        check("noWrites", total == 0, "stand-in counted \(total) refused writes over the three launches")
         saveResult(completed: true)
     }
 
@@ -272,12 +285,15 @@ final class KeyboardCheckUITests: XCTestCase {
         let marker = markerElement(app)
         require(marker.waitForExistence(timeout: 30), "the test stand-in is not loaded (no yt-mock element)")
         require(marker.label.contains("lang=\(lang)"), "stand-in language: \(marker.label)")
-        check("standInLoaded", true, marker.label)
+        launches += 1
+        check("standInLoaded\(launches)", true, marker.label)
         let roots = app.otherElements.matching(NSPredicate(format: "label == %@", l!.page))
         require(roots.firstMatch.waitForExistence(timeout: wait) && roots.count == 1, "one page root labelled \(l!.page)")
     }
 
     private func relaunch(_ app: XCUIApplication, _ lang: String) {
+        // Read this launch's count before it is lost with the page (also counts a write after the last flow check).
+        writesBefore += markerWrites(app)
         app.terminate()
         launch(app, lang)
     }
@@ -417,6 +433,13 @@ final class KeyboardCheckUITests: XCTestCase {
 
     private func markerElement(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "yt-mock ")).firstMatch
+    }
+
+    // Right after each flow: this launch's refused-write count must be 0. A write fails either build; it is never treated as a
+    // side effect of zoom (evaluate.cjs requires every writes* check and noWrites).
+    private func checkWrites(_ app: XCUIApplication, _ flow: String) {
+        let n = markerWrites(app)
+        check("writes\(flow)", n == 0, "refused writes in this launch after \(flow): \(n)")
     }
 
     private func markerWrites(_ app: XCUIApplication) -> Int {

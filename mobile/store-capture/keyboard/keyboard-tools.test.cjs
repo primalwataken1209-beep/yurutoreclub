@@ -47,8 +47,30 @@ refuse('the same bundle twice',d=>{bundle(path.join(d,'t'),NOTE13);bundle(path.j
 refuse('another change in app.bundle.js',d=>{bundle(path.join(d,'t'),NOTE13);bundle(path.join(d,'f'),NOTE16,'var c=3;');},/differs elsewhere/);
 refuse('another changed file',d=>{bundle(path.join(d,'t'),NOTE13);bundle(path.join(d,'f'),NOTE16);fs.writeFileSync(path.join(d,'f','native-config.js'),'{"x":1}');},/expected only app\.bundle\.js/);
 refuse('an extra file',d=>{bundle(path.join(d,'t'),NOTE13);bundle(path.join(d,'f'),NOTE16);fs.writeFileSync(path.join(d,'f','extra.js'),'');},/same files/);
-refuse('a CSP with another connect host',d=>{for(const [s,n] of [['t',NOTE13],['f',NOTE16]]){bundle(path.join(d,s),n);
-  fs.writeFileSync(path.join(d,s,'index.html'),`<html><head>${CSP.replace('supabase.co;','supabase.co https://other.example;')}</head></html>`);}},/not the production host only/);
+// CSP: connect-src must be one directive with the production origin as its only source (Work finding 1: an extra host after
+// the production one was a "prefix" that a text check could accept, and 'none' next to it would be ignored).
+const withCsp=content=>d=>{for(const [s,n] of [['t',NOTE13],['f',NOTE16]]){bundle(path.join(d,s),n);
+  fs.writeFileSync(path.join(d,s,'index.html'),`<html><head><meta http-equiv="Content-Security-Policy" content="${content}"></head></html>`);}};
+const P='https://eszheiabjwehcbrteqza.supabase.co';
+for(const [name,content] of [
+  ['another host after the production one',`default-src 'self'; connect-src ${P} https://unexpected.example`],
+  ['another host after the production one, then more directives',`default-src 'self'; connect-src ${P} https://unexpected.example; img-src 'self'`],
+  ['another host before the production one',`default-src 'self'; connect-src https://unexpected.example ${P}`],
+  ['a wildcard next to the production host',`connect-src ${P} *`],
+  ['a look-alike host starting with the production host',`connect-src ${P}.unexpected.example`],
+  ['a second connect-src directive',`connect-src ${P}; connect-src https://unexpected.example`],
+  ['a second connect-src directive in capitals',`connect-src ${P}; CONNECT-SRC https://unexpected.example`],
+  ['no connect-src',`default-src 'self' ${P}`],
+  ['connect-src with only another host',`connect-src https://unexpected.example`],
+])refuse('CSP: '+name,withCsp(content),/not the production host only/);
+
+test('prepare-variants: the test CSP keeps every other directive and has connect-src \'none\' alone',()=>{
+  const d=tmp();withCsp(`default-src 'self'; connect-src ${P}; img-src 'self' data:; script-src 'self'`)(d);
+  const r=node('prepare-variants.cjs',[path.join(d,'t'),path.join(d,'f'),TEMPLATE,path.join(d,'out')]);
+  assert.equal(r.status,0,r.stderr);
+  const html=fs.readFileSync(path.join(d,'out','fix-en','index.html'),'utf8');
+  assert.ok(html.includes(`content="default-src 'self'; connect-src 'none'; img-src 'self' data:; script-src 'self'"`),html);
+});
 refuse('an existing output folder',d=>{bundle(path.join(d,'t'),NOTE13);bundle(path.join(d,'f'),NOTE16);fs.mkdirSync(path.join(d,'out'));},/output exists/);
 
 test('the stand-in template makes no request and refuses writes',()=>{
@@ -58,23 +80,23 @@ test('the stand-in template makes no request and refuses writes',()=>{
 });
 
 // ---------- evaluate ----------
-const NAMES=[];for(const v of ['target','fix'])for(const dv of ['iphone','ipad'])for(const l of ['ja','en'])NAMES.push([v,dv,l]);
-const IDS=['standInLoaded','feedMenuShown','feedMenuClosed','feedScrollKeptMenu','feedBlockShown','feedBlockClosed','feedScrollKeptBlock',
-  'feedSheetShown','feedBaselineNotZoomed','feedKeyboardShown','feedFieldAboveKeyboard','feedTyped','feedKeyboardClosed','feedCancelReachable',
-  'feedSheetClosed','feedScrollKept','standInLoaded','profileBlockClosed','profileStillOpen1','profileMenuShown','profileMenuClosed',
-  'profileSheetShown','profileBaselineNotZoomed','profileKeyboardShown','profileFieldAboveKeyboard','profileTyped','profileKeyboardClosed',
-  'profileCancelReachable','profileSheetClosed','profileStillOpen2','standInLoaded','deletion1Closed','deletion2Closed','noWrites'];
+// The required check list as the Swift test records it (evaluate.cjs keeps its own copy; this list checks it).
+const ROUND=p=>[`${p}SheetShown`,`${p}BaselineNotZoomed`,`${p}KeyboardShown`,`${p}FieldAboveKeyboard`,`${p}Typed`,`${p}KeyboardClosed`,`${p}CancelReachable`,`${p}SheetClosed`];
+const IDS=['standInLoaded1','feedMenuShown','feedMenuClosed','feedScrollKeptMenu','writesA1','feedBlockShown','feedBlockClosed',
+  'feedScrollKeptBlock','writesA2',...ROUND('feed'),'feedScrollKept','writesA3','standInLoaded2','profileBlockClosed','profileStillOpen1',
+  'writesB1','profileMenuShown','profileMenuClosed','writesB2',...ROUND('profile'),'profileStillOpen2','writesB3','standInLoaded3',
+  'deletion1Closed','writesC1','deletion2Closed','writesC2','noWrites'];
+const NAMES=[];for(const v of ['fix','target'])for(const dv of ['iphone','ipad'])for(const l of ['ja','en'])NAMES.push([v,dv,l]);
 const idx=id=>IDS.indexOf(id);
-function result([variant,device,lang],{fail=[],zoom={},completed=true,cut=null}={}){
-  let ids=IDS.slice();if(cut!==null)ids=ids.slice(0,cut);
+const ZKEYS=['feedKeyboard','feedAfterKeyboard','profileKeyboard','profileAfterKeyboard'];
+const zIndex=k=>idx(k.startsWith('feed')?(k.endsWith('AfterKeyboard')?'feedCancelReachable':'feedFieldAboveKeyboard'):(k.endsWith('AfterKeyboard')?'profileCancelReachable':'profileFieldAboveKeyboard'));
+function result([variant,device,lang],{fail=[],zoom={},cut=null}={}){
+  const completed=cut===null;const ids=completed?IDS.slice():IDS.slice(0,cut);
   const checks=ids.map(id=>({id,ok:!fail.includes(id),phase:'x',detail:''}));
-  const z={};
-  const keys=cut===null?['feedKeyboard','feedAfterKeyboard','profileKeyboard','profileAfterKeyboard']
-    :['feedKeyboard','feedAfterKeyboard','profileKeyboard','profileAfterKeyboard'].filter(k=>idx(k.startsWith('feed')?'feedKeyboardShown':'profileKeyboardShown')<cut);
-  for(const k of keys)z[k]={verdict:zoom[k]||'none',checkIndex:idx(k.startsWith('feed')?'feedKeyboardShown':'profileKeyboardShown')+1};
+  const z={};for(const k of ZKEYS)if(completed||zIndex(k)<=cut)z[k]={verdict:zoom[k]||'none',checkIndex:zIndex(k)};
   return {schema:'yurutore-keyboard-check-1',variant,device,lang,completed,checks,zoom:z,...(completed?{}:{stoppedAt:'B2',stopReason:'x'})};
 }
-function runs(spec={}){
+function makeRuns(spec={}){
   const d=tmp(),r=path.join(d,'runs');fs.mkdirSync(r);
   let tsv='name\tsetup\txcodebuild_exit\texport_exit\n';
   for(const n of NAMES){
@@ -83,7 +105,7 @@ function runs(spec={}){
     if(s.setup){tsv+=`${name}\tfailed:${s.setup}\t-\t-\n`;continue;}
     const res=s.result||result(n,s);
     // A completed test exits 0 even when checks failed (checks are recorded, not asserted); a stopped one exits non-zero.
-    tsv+=`${name}\tok\t${s.code??(res.completed?0:65)}\t0\n`;
+    tsv+=`${name}\tok\t${s.code??(res.completed?0:65)}\t${s.ecode??0}\n`;
     if(s.noAttachments)continue;
     const a=path.join(r,'attachments-'+name);fs.mkdirSync(a);
     fs.writeFileSync(path.join(a,'r.json'),JSON.stringify(res));
@@ -92,59 +114,109 @@ function runs(spec={}){
   fs.writeFileSync(path.join(r,'runs.tsv'),tsv);
   fs.writeFileSync(path.join(d,'block.txt'),spec.block??'ok x\nresult=passed\n');
   fs.writeFileSync(path.join(d,'net.txt'),spec.net??'block check: result=passed\ndropped packets logged during the block checks: 5\ndropped packets logged during and after the capture: 0\n');
+  return {d,r};
+}
+function runs(spec={}){
+  const {d,r}=makeRuns(spec);
   const p=node('evaluate.cjs',[r,path.join(d,'block.txt'),path.join(d,'net.txt'),path.join(d,'judge')]);
   const e=JSON.parse(fs.readFileSync(path.join(d,'judge','evaluation.json'),'utf8'));
-  return {status:p.status,e,cat:Object.fromEntries(e.runs.map(x=>[x.name,x.category])),summary:fs.readFileSync(path.join(d,'judge','summary.md'),'utf8')};
+  return {status:p.status,e,cat:Object.fromEntries(e.runs.map(x=>[x.name,x.category])),summary:fs.readFileSync(path.join(d,'judge','summary.md'),'utf8'),r};
 }
 const ZOOM={feedKeyboard:'zoom',feedAfterKeyboard:'zoom',profileKeyboard:'zoom',profileAfterKeyboard:'zoom'};
-const targetZoom=()=>Object.fromEntries(NAMES.filter(n=>n[0]==='target').map(n=>[n.join('-'),{zoom:ZOOM,fail:['feedCancelReachable','feedSheetClosed','feedScrollKept','profileCancelReachable','profileSheetClosed']}]));
+const CONSEQ=['feedCancelReachable','feedSheetClosed','feedScrollKept','profileCancelReachable','profileSheetClosed'];
+const targetZoom=()=>Object.fromEntries(NAMES.filter(n=>n[0]==='target').map(n=>[n.join('-'),{zoom:ZOOM,fail:CONSEQ}]));
 
+test('evaluate: the required list here equals the one in evaluate.cjs and the order the Swift test records',()=>{
+  const {e}=runs(targetZoom());assert.deepEqual(e.required,IDS);
+  const swift=fs.readFileSync(path.join(HERE,'..','CaptureUITests','KeyboardCheckUITests.swift'),'utf8');
+  for(const id of IDS.filter(x=>!/^(standInLoaded|writes)\d?/.test(x)&&!/^(feed|profile)(SheetShown|BaselineNotZoomed|KeyboardShown|FieldAboveKeyboard|Typed|KeyboardClosed|CancelReachable|SheetClosed|ScrollKept)$/.test(x)))
+    assert.ok(swift.includes(`check("${id}"`),id);
+  for(const f of ['A1','A2','A3','B1','B2','B3','C1','C2'])assert.ok(swift.includes(`checkWrites(app, "${f}")`),f);
+  const order=['A1','A2','A3','B1','B2','B3','C1','C2'].map(f=>swift.indexOf(`checkWrites(app, "${f}")`));
+  assert.deepEqual(order,[...order].sort((a,b)=>a-b));
+});
 test('evaluate: fix passes, old build zooms as expected -> success',()=>{
   const r=runs(targetZoom());
   assert.equal(r.status,0);assert.equal(r.e.overall,'fix-passed');
   for(const n of NAMES)assert.equal(r.cat[n.join('-')],n[0]==='fix'?'pass':'expected-fail-zoom');
-  const t=r.e.runs.find(x=>x.name==='target-iphone-ja');
-  assert.deepEqual(t.consequences,['feedCancelReachable','feedSheetClosed','feedScrollKept','profileCancelReachable','profileSheetClosed']);
+  assert.deepEqual(r.e.runs.find(x=>x.name==='target-iphone-ja').consequences,CONSEQ);
   assert.match(r.summary,/旧版の想定不合格/);assert.match(r.summary,/署名済み IPA ではない/);
 });
 test('evaluate: old build without zoom is reported as such, still success',()=>{
   const r=runs();assert.equal(r.status,0);assert.equal(r.cat['target-ipad-en'],'passed-no-zoom');
 });
-test('evaluate: a failure of the old build before the zoom is a real failure and makes the comparison incomplete',()=>{
+test('evaluate (Work finding 5): completed with no checks, four "none" verdicts and export exit 1 is never a pass',()=>{
+  const s={};for(const n of NAMES)s[n.join('-')]={result:{...result(n),checks:[]},ecode:1};
+  const r=runs(s);assert.equal(r.status,1);assert.notEqual(r.e.overall,'fix-passed');
+  for(const n of NAMES)assert.equal(r.cat[n.join('-')],'infra');
+  const s2={};for(const n of NAMES)s2[n.join('-')]={result:{...result(n),checks:[]}};
+  const r2=runs(s2);assert.equal(r2.status,1);
+  for(const n of NAMES){assert.equal(r2.cat[n.join('-')],'infra');}
+  assert.match(r2.e.runs[0].reasons.join(' '),/missing/);
+});
+const malformed=(name,mut)=>test('evaluate: a malformed record is an infrastructure failure: '+name,()=>{
+  const s=targetZoom();const res=result(['fix','iphone','ja']);mut(res);s['fix-iphone-ja']={result:res};
+  const r=runs(s);assert.equal(r.cat['fix-iphone-ja'],'infra');assert.equal(r.status,1);
+});
+malformed('a required check missing',x=>{x.checks=x.checks.filter(c=>c.id!=='feedTyped');});
+malformed('noWrites missing',x=>{x.checks=x.checks.filter(c=>c.id!=='noWrites');});
+malformed('a write check missing',x=>{x.checks=x.checks.filter(c=>c.id!=='writesB2');});
+malformed('a duplicate check',x=>{x.checks.push({...x.checks[0]});});
+malformed('an unknown check',x=>{x.checks.push({id:'somethingElse',ok:true});});
+malformed('checks out of order',x=>{[x.checks[1],x.checks[2]]=[x.checks[2],x.checks[1]];});
+malformed('ok as a string',x=>{x.checks[3].ok='true';});
+malformed('id missing',x=>{delete x.checks[3].id;});
+malformed('a zoom verdict missing',x=>{delete x.zoom.profileAfterKeyboard;});
+malformed('an unknown zoom verdict',x=>{x.zoom.feedKeyboard.verdict='small';});
+malformed('a zoom without checkIndex',x=>{delete x.zoom.feedKeyboard.checkIndex;});
+malformed('another run\'s result',x=>{x.lang='en';});
+test('evaluate: export exit non-zero is an infrastructure failure even with a good result',()=>{
+  const s=targetZoom();s['fix-ipad-en']={ecode:1};const r=runs(s);assert.equal(r.cat['fix-ipad-en'],'infra');assert.equal(r.status,1);
+});
+test('evaluate: writes are a failure of the old build too, never a side effect of its zoom',()=>{
+  for(const id of ['writesA3','writesB3','noWrites','writesC2']){
+    const s=targetZoom();s['target-iphone-en']={zoom:ZOOM,fail:[...CONSEQ,id]};
+    const r=runs(s);assert.equal(r.cat['target-iphone-en'],'fail',id);assert.equal(r.e.overall,'fix-passed-target-unresolved');assert.equal(r.status,1);
+  }
+});
+test('evaluate: typing and other non-keyboard checks are not excused by the zoom',()=>{
+  for(const id of ['feedTyped','profileTyped','deletion2Closed','profileMenuShown']){
+    const s=targetZoom();s['target-ipad-ja']={zoom:ZOOM,fail:[...CONSEQ,id]};
+    assert.equal(runs(s).cat['target-ipad-ja'],'fail',id);
+  }
+});
+test('evaluate: a failure of the old build before the zoom is a real failure',()=>{
   const s=targetZoom();s['target-iphone-en'].fail=['feedMenuShown'];
-  const r=runs(s);assert.equal(r.cat['target-iphone-en'],'fail-before-zoom');assert.equal(r.e.overall,'fix-passed-target-unresolved');assert.equal(r.status,1);
+  const r=runs(s);assert.equal(r.cat['target-iphone-en'],'fail');assert.equal(r.e.overall,'fix-passed-target-unresolved');assert.equal(r.status,1);
 });
 test('evaluate: the fix zooming fails',()=>{
   const s=targetZoom();s['fix-ipad-ja']={zoom:{feedKeyboard:'zoom'}};
   const r=runs(s);assert.equal(r.cat['fix-ipad-ja'],'fail');assert.equal(r.e.overall,'fix-not-passed');assert.equal(r.status,1);
 });
-test('evaluate: an undetermined zoom of the fix is not a pass',()=>{
+test('evaluate: an undetermined zoom is not a pass',()=>{
   const s=targetZoom();s['fix-iphone-ja']={zoom:{profileAfterKeyboard:'undetermined'}};
   const r=runs(s);assert.equal(r.cat['fix-iphone-ja'],'undetermined');assert.equal(r.status,1);
 });
 test('evaluate: a failed check of the fix fails',()=>{
-  const s=targetZoom();s['fix-iphone-en']={fail:['noWrites']};
+  const s=targetZoom();s['fix-iphone-en']={fail:['writesA1']};
   const r=runs(s);assert.equal(r.cat['fix-iphone-en'],'fail');assert.equal(r.status,1);
 });
-test('evaluate: the fix stopping is not a pass',()=>{
-  const s=targetZoom();s['fix-ipad-en']={completed:false,cut:idx('profileMenuShown')};
-  const r=runs(s);assert.equal(r.cat['fix-ipad-en'],'stopped');assert.equal(r.status,1);
-});
-test('evaluate: the old build stopping after its zoom is the expected failure, with the stop as a consequence',()=>{
-  const s=targetZoom();s['target-ipad-ja']={completed:false,cut:idx('profileMenuShown'),zoom:ZOOM};
-  const r=runs(s);assert.equal(r.cat['target-ipad-ja'],'expected-fail-zoom');assert.equal(r.status,0);
-  assert.ok(r.e.runs.find(x=>x.name==='target-ipad-ja').consequences.some(c=>c.startsWith('stopped')));
+test('evaluate: a stop is never a pass or an expected failure, even after the old build\'s zoom',()=>{
+  const s=targetZoom();s['fix-ipad-en']={cut:idx('profileMenuShown')};
+  s['target-ipad-ja']={cut:idx('profileMenuShown'),zoom:ZOOM,fail:['feedCancelReachable']};
+  const r=runs(s);assert.equal(r.cat['fix-ipad-en'],'stopped');assert.equal(r.cat['target-ipad-ja'],'stopped');assert.equal(r.status,1);
 });
 test('evaluate: no software keyboard is a setup problem, not a result about the app',()=>{
   const s=targetZoom();s['fix-iphone-ja']={fail:['feedKeyboardShown','feedFieldAboveKeyboard','feedTyped']};
   const r=runs(s);assert.equal(r.cat['fix-iphone-ja'],'keyboard-not-shown');assert.equal(r.e.overall,'infra-or-setup-problem');assert.equal(r.status,1);
 });
-test('evaluate: setup failure, missing run, missing attachments, wrong result and exit mismatch are infrastructure failures',()=>{
+test('evaluate: setup failure, missing attachments and exit mismatch are infrastructure failures; later runs are "not run"',()=>{
   const s=targetZoom();
-  s['fix-iphone-ja']={setup:'boot'};s['fix-iphone-en']={notRun:true};s['fix-ipad-ja']={noAttachments:true};
-  s['fix-ipad-en']={result:result(['fix','iphone','en'])};s['target-iphone-ja']={...s['target-iphone-ja'],code:65};
+  s['fix-iphone-ja']={setup:'boot'};s['fix-ipad-ja']={noAttachments:true};
+  s['target-iphone-ja']={...s['target-iphone-ja'],code:65};s['target-ipad-en']={notRun:true};
   const r=runs(s);
-  for(const n of ['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en','target-iphone-ja'])assert.equal(r.cat[n],'infra',n);
+  for(const n of ['fix-iphone-ja','fix-ipad-ja','target-iphone-ja'])assert.equal(r.cat[n],'infra',n);
+  assert.equal(r.cat['target-ipad-en'],'not-run');assert.deepEqual(r.e.notRun,['target-ipad-en']);
   assert.equal(r.e.overall,'infra-or-setup-problem');assert.equal(r.status,1);
 });
 test('evaluate: a block check that did not pass, or drops during the runs, fail the job even when every run passed',()=>{
@@ -152,4 +224,13 @@ test('evaluate: a block check that did not pass, or drops during the runs, fail 
   const r=runs({...targetZoom(),net:'dropped packets logged during and after the capture: 2\n'});
   assert.equal(r.status,1);assert.match(r.summary,/2 件/);
   assert.equal(runs({...targetZoom(),net:'capture: not started\n'}).status,1);
+});
+test('evaluate --one: goes on only after a pass (fix) or a decided result (target)',()=>{
+  const s=targetZoom();s['fix-iphone-en']={fail:['feedTyped']};s['target-ipad-ja']={zoom:ZOOM,fail:[...CONSEQ,'writesA3']};
+  const {r}=makeRuns(s);
+  const one=n=>node('evaluate.cjs',['--one',n,r]).status;
+  assert.equal(one('fix-iphone-ja'),0);assert.equal(one('fix-iphone-en'),1);
+  assert.equal(one('target-iphone-ja'),0);assert.equal(one('target-ipad-ja'),1);
+  assert.equal(one('target-ipad-en'),0);
+  assert.equal(node('evaluate.cjs',['--one','nobody',r]).status,2);
 });
