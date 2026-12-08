@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		CA0000000000000000000101 /* CaptureHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0000000000000000000201 /* CaptureHostApp.swift */; };
 		CA0000000000000000000102 /* StoreCaptureUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0000000000000000000202 /* StoreCaptureUITests.swift */; };
+		CA0000000000000000000103 /* KeyboardCheckUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA0000000000000000000205 /* KeyboardCheckUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,6 +27,7 @@
 		CA0000000000000000000202 /* StoreCaptureUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreCaptureUITests.swift; sourceTree = "<group>"; };
 		CA0000000000000000000203 /* CaptureHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CaptureHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CA0000000000000000000204 /* CaptureUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CaptureUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA0000000000000000000205 /* KeyboardCheckUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardCheckUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +69,7 @@
 			isa = PBXGroup;
 			children = (
 				CA0000000000000000000202 /* StoreCaptureUITests.swift */,
+				CA0000000000000000000205 /* KeyboardCheckUITests.swift */,
 			);
 			path = CaptureUITests;
 			sourceTree = "<group>";
@@ -168,6 +171,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CA0000000000000000000102 /* StoreCaptureUITests.swift in Sources */,
+				CA0000000000000000000103 /* KeyboardCheckUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

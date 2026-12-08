@@ -1,0 +1,158 @@
+# Keyboard and safety-sheet check of iOS 1.0(8) source 29b5435 against the fix 2f047a1 (report note field without the inline
+# 13px font) on the iOS Simulator. TEST ONLY: not the signed IPA. The same sources are built unsigned for the simulator, the
+# Supabase client is replaced by a fictional, network-free stand-in, and the app's hosts are blocked on the runner.
+# No secrets, no environment, no signing, no Apple, no upload of an app, no real account, no report/block/deletion is sent.
+# One job, one attempt per run, no retry. Runs on a push to this branch only (workflow_dispatch needs the file on the default branch).
+# Stop: GitHub Actions "Cancel workflow" (or gh run cancel <run id>). Artifacts already uploaded stay downloadable until deleted
+# or expired (3 days); public repository, so any signed-in GitHub user can download them.
+name: iOS keyboard check (simulator, unsigned, fictional data)
+
+on:
+  push:
+    branches: [claude/ios-keyboard-check-29b5435]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-keyboard-check
+  cancel-in-progress: false
+
+env:
+  TARGET_SHA: 29b54350c5edcf9cbe0c1314f52b005ed0c62446  # iOS 1.0(8) source (uploaded to Apple, not submitted)
+  FIX_SHA: 2f047a1798398ab7e87c26cab3410b9a9b280612     # its child: report note field without fontSize:13 (local candidate)
+  PRODUCTION_HOST: eszheiabjwehcbrteqza.supabase.co
+  STAGING_REF: knftduojdalnawvkbelt
+
+jobs:
+  keyboard:
+    runs-on: macos-26
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the fixed commit ids
+        run: '[[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ && "$FIX_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - name: Check tools (this branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: tools
+          persist-credentials: false
+      - name: Target source (fixed commit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TARGET_SHA }}
+          path: app
+          persist-credentials: false
+      - name: Fix source (fixed commit and its parent)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.FIX_SHA }}
+          path: fix
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm the commits and that the fix changes only app.js and index.html
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$TARGET_SHA"
+          test "$(git -C fix rev-parse HEAD)" = "$FIX_SHA"
+          test "$(git -C fix rev-parse HEAD^)" = "$TARGET_SHA"
+          test "$(git -C fix diff --name-only "$TARGET_SHA" "$FIX_SHA" | tr '\n' ' ')" = "app.js index.html "
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Web assets of both, as the release workflow builds them (email-only, no server copies)
+        env:
+          YT_MOBILE_PRODUCTION_BUILD: I_HAVE_RELEASE_APPROVAL
+        run: |
+          for src in app fix; do
+            (cd "$src/mobile"
+             npm ci --ignore-scripts --no-audit --no-fund
+             node scripts/build-mobile.cjs --target=production --release-approval="keyboard-check" --ios-email-only
+             npx --no-install cap sync ios)
+          done
+      - name: Native projects are the same (only the web folder may differ)
+        run: diff -r -x public app/mobile/ios/App fix/mobile/ios/App
+      - name: Check the target bundle and list the hosts it may contact
+        run: |
+          mkdir -p "$RUNNER_TEMP/report" "$RUNNER_TEMP/report-fix"
+          node tools/mobile/store-capture/check-bundle.cjs app/mobile/ios/App/App/public "$PRODUCTION_HOST" "$STAGING_REF" "$RUNNER_TEMP/report" \
+            > "$RUNNER_TEMP/report/hosts.txt"
+          node tools/mobile/store-capture/check-bundle.cjs fix/mobile/ios/App/App/public "$PRODUCTION_HOST" "$STAGING_REF" "$RUNNER_TEMP/report-fix" \
+            > "$RUNNER_TEMP/report-fix/hosts.txt"
+          cmp "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/report-fix/hosts.txt"
+          cat "$RUNNER_TEMP/report/hosts.txt"
+      - name: Test-only web folders (stand-in client, connect-src 'none'; checked to differ only there)
+        run: |
+          node tools/mobile/store-capture/keyboard/prepare-variants.cjs app/mobile/ios/App/App/public fix/mobile/ios/App/App/public \
+            tools/mobile/store-capture/keyboard/mock-supabase.template.js "$RUNNER_TEMP/variants"
+          cp "$RUNNER_TEMP/variants/variants.json" "$RUNNER_TEMP/report/variants.json"
+      - name: Build the target for the simulator (Release, unsigned)
+        working-directory: app/mobile/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/app-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Build the UI tests (separate project, unsigned)
+        working-directory: tools/mobile/store-capture
+        run: |
+          xcodebuild -project StoreCapture.xcodeproj -scheme StoreCapture -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/cap-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build-for-testing
+      - name: Four test apps (the one build with each test web folder)
+        run: |
+          app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
+          test -d "$app"
+          bash tools/mobile/store-capture/keyboard/assemble-apps.sh "$app" app/mobile/ios/App/App/public "$RUNNER_TEMP/variants" "$RUNNER_TEMP/apps" \
+            | tee "$RUNNER_TEMP/report/apps.txt"
+      - name: Pick the simulators (newest iOS, iPhone Pro Max, 13-inch iPad Pro)
+        run: |
+          xcrun simctl list -j devicetypes runtimes > "$RUNNER_TEMP/report/simctl-list.json"
+          node tools/mobile/store-capture/pick-simulators.cjs "$RUNNER_TEMP/report/simctl-list.json" > "$RUNNER_TEMP/report/simulators.json"
+          cat "$RUNNER_TEMP/report/simulators.json"
+      - name: Block the app's hosts on this runner and check the block
+        run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
+      # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
+      - name: Keyboard check (target and fix x iPhone and iPad x Japanese and English, 8 runs, no retry)
+        run: |
+          grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
+          xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')
+          test "$(printf '%s\n' "$xctestrun" | wc -l)" -eq 1
+          date -u +%FT%TZ > "$RUNNER_TEMP/capture-started"
+          bash tools/mobile/store-capture/keyboard/run-keyboard.sh "$RUNNER_TEMP/apps" "$xctestrun" "$RUNNER_TEMP/report/simulators.json" "$RUNNER_TEMP/runs"
+          date -u +%FT%TZ > "$RUNNER_TEMP/capture-finished"
+      - name: Network record
+        if: always()
+        run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net" "$RUNNER_TEMP"
+      - name: Judge (fails the job unless the fix passed, the old build got a decided result, and nothing in the setup failed)
+        id: judge
+        if: always()
+        run: |
+          node tools/mobile/store-capture/keyboard/evaluate.cjs "$RUNNER_TEMP/runs" "$RUNNER_TEMP/net/block-check.txt" \
+            "$RUNNER_TEMP/net/network-report.txt" "$RUNNER_TEMP/judge" && code=0 || code=$?
+          cat "$RUNNER_TEMP/judge/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$code"
+      - name: Gather the records (no app, no web bundle, no result bundles)
+        if: always()
+        run: |
+          r="$RUNNER_TEMP/keyboard-check"
+          mkdir -p "$r/network" "$r/runs"
+          cp -R "$RUNNER_TEMP/report" "$r/report" 2>/dev/null || true
+          cp -R "$RUNNER_TEMP/judge" "$r/judge" 2>/dev/null || true
+          cp "$RUNNER_TEMP/net"/*.txt "$r/network/" 2>/dev/null || true
+          for f in "$RUNNER_TEMP/runs"/runs.tsv "$RUNNER_TEMP/runs"/simulators-used.txt "$RUNNER_TEMP/runs"/*-xcodebuild.log "$RUNNER_TEMP/runs"/*-summary.json; do
+            [[ -f "$f" ]] && cp "$f" "$r/runs/"
+          done
+          for d in "$RUNNER_TEMP/runs"/attachments-*; do [[ -d "$d" ]] && cp -R "$d" "$r/runs/"; done
+          echo "TEST ONLY: iOS Simulator, unsigned, fictional data; not the signed IPA. Target $TARGET_SHA, fix $FIX_SHA." > "$r/README.txt"
+      # Screenshots and accessibility trees of fictional data, results, logs and network records. Public repository: runner
+      # addresses, routes, pf counters, nc errors; no credentials (none exist in this job), no app or web bundle.
+      - name: Upload the records (kept 3 days)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ios-keyboard-check-29b5435-2f047a1
+          path: ${{ runner.temp }}/keyboard-check
+          if-no-files-found: error
+          retention-days: 3
