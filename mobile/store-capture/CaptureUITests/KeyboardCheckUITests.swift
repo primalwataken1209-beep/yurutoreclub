@@ -224,8 +224,16 @@ final class KeyboardCheckUITests: XCTestCase {
             let nf = note.frame
             check("\(name)FieldAboveKeyboard", nf.maxY <= kf.minY + 1 && nf.minY >= window.minY, "note \(nf), keyboard top \(kf.minY)")
             note.typeText("test")
-            let value = (note.value as? String) ?? ""
-            check("\(name)Typed", value.lowercased().contains("test"), "note value \"\(value)\"")
+            // The accessibility value of the web text area can lag behind the keys: run 48291157702 read "t" 0.1-0.4 s after
+            // typing, while its screenshot 4.5 s later showed "test" in the field. So wait up to 5 s for the value to settle;
+            // the check still needs the whole text (the field was empty before), and the first value read is recorded.
+            let first = (note.value as? String) ?? ""
+            var value = first
+            let typed = value.lowercased() == "test" || waitUntil(5) {
+                value = (note.value as? String) ?? ""
+                return value.lowercased() == "test"
+            }
+            check("\(name)Typed", typed, "note value \"\(value)\" (first read \"\(first)\")")
         } else {
             check("\(name)FieldAboveKeyboard", false, "no keyboard")
             check("\(name)Typed", false, "no keyboard")
@@ -345,31 +353,58 @@ final class KeyboardCheckUITests: XCTestCase {
         settle(0.7)
     }
 
-    // On another user's profile the feed stays underneath, so post #n is in the tree twice; only the profile's copy can be hit.
-    // Swipe (at most 8, each must move the profile) until exactly one hittable "#n " text is in the window, then tap the
-    // hittable menu button closest above it (its own card head).
+    // On another user's profile the feed stays underneath, so post #n is in the tree twice. Run 48291157702 showed that the
+    // accessibility tree is flat (feed and profile are siblings under the page) and that the feed's copy (y 186) and the
+    // profile's (y 526) were both reported hittable, so isHittable cannot tell the front layer. What does tell them apart is
+    // page order: the profile layer (.room-full-view) comes after the whole feed and starts with its own header button
+    // "← もどる". So: exactly one such button; post #n exactly once before it (the feed) and exactly once after it (the profile);
+    // the profile's menu is the one menu button between the profile's previous post text (or the header) and its #n text.
+    // Swipe (at most 8, each must move the profile's #n) until that text is in the window; then tap the one hittable menu
+    // button at exactly that frame. Never firstMatch, never the feed's copy.
     private func tapMenuOnProfile(_ app: XCUIApplication, forPost n: Int) {
         let window = windowFrame(app)
-        let texts = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "#\(n) "))
-        let ref = button(app, l!.blockUser, exact: true)
         var swipes = 0
-        var visible = texts.allElementsBoundByIndex.filter { $0.isHittable && inside($0.frame, window) }
-        while visible.isEmpty {
-            require(swipes < 8, "post #\(n) not visible on the profile after 8 swipes")
-            let y = ref.frame.minY
+        var found = profilePost(app, n)
+        while !inside(found.post, window.insetBy(dx: 0, dy: 100)) {
+            require(swipes < 8, "post #\(n) not in view on the profile after 8 swipes (y \(found.post.minY))")
+            let y = found.post.minY
             app.webViews.firstMatch.swipeUp(velocity: .slow)
             swipes += 1
             settle(0.8)
-            require(abs(ref.frame.minY - y) > 1, "swipe \(swipes) did not move the profile")
-            visible = texts.allElementsBoundByIndex.filter { $0.isHittable && inside($0.frame, window) }
+            found = profilePost(app, n)
+            require(abs(found.post.minY - y) > 1, "swipe \(swipes) did not move the profile's post #\(n)")
         }
-        require(visible.count == 1, "expected one visible post #\(n) on the profile, found \(visible.count)")
-        let top = visible[0].frame.minY
-        let menus = app.buttons.matching(NSPredicate(format: "label == %@", l!.menuAria)).allElementsBoundByIndex
-            .filter { $0.isHittable && $0.frame.maxY <= top && top - $0.frame.maxY < 120 }
-        require(menus.count == 1, "expected one menu button just above post #\(n) on the profile, found \(menus.count)")
-        menus[0].tap()
+        tapButton(app, label: l!.menuAria, frame: found.menu)
         settle(0.7)
+    }
+
+    // Frames of the profile's post #n text and of its menu button, found by page order as described above.
+    private func profilePost(_ app: XCUIApplication, _ n: Int) -> (post: CGRect, menu: CGRect) {
+        let items = pageItems(app)
+        let backs = items.indices.filter { items[$0].elementType == .button && items[$0].label == l!.back }
+        require(backs.count == 1, "expected one \(l!.back) button (the profile header), found \(backs.count)")
+        let back = backs[0]
+        let posts = items.indices.filter { items[$0].elementType == .staticText && items[$0].label.hasPrefix("#\(n) ") }
+        let feedCopies = posts.filter { $0 < back }, profileCopies = posts.filter { $0 > back }
+        require(feedCopies.count == 1 && profileCopies.count == 1,
+                "expected post #\(n) once in the feed and once on the profile, found \(feedCopies.count) and \(profileCopies.count)")
+        let at = profileCopies[0]
+        let isPost: (XCUIElementSnapshot) -> Bool = { $0.elementType == .staticText && $0.label.range(of: "^#[0-9]+ ", options: .regularExpression) != nil }
+        let start = max(back + 1, (items[(back + 1)..<at].lastIndex(where: isPost) ?? back) + 1)
+        let menus = items[start..<at].filter { $0.elementType == .button && $0.label == l!.menuAria }
+        require(menus.count == 1, "expected one menu button for the profile's post #\(n), found \(menus.count)")
+        return (items[at].frame, menus[0].frame)
+    }
+
+    // Every element under the page root, in page order.
+    private func pageItems(_ app: XCUIApplication) -> [XCUIElementSnapshot] {
+        let roots = app.otherElements.matching(NSPredicate(format: "label == %@", l!.page))
+        require(roots.count == 1, "one page root")
+        guard let root = try? roots.element(boundBy: 0).snapshot() else { require(false, "no snapshot of the page"); return [] }
+        var items: [XCUIElementSnapshot] = []
+        func walk(_ node: XCUIElementSnapshot) { for child in node.children { items.append(child); walk(child) } }
+        walk(root)
+        return items
     }
 
     private func tapAuthor(_ app: XCUIApplication, forPost n: Int, name: String) {
