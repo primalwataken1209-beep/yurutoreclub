@@ -437,21 +437,51 @@ final class KeyboardCheckUITests: XCTestCase {
         q[0].tap()
     }
 
+    // Scroll until the one button with this label is hittable and lies wholly between the status bar (top 60 pt) and the top
+    // of the fixed bottom navigation, so its centre (where XCUITest taps) cannot land on a tab. Run 48542258291 stopped here
+    // with the old fixed margin (maxY <= window - 120 = 836): at the end of the page the button was at y 813-853, fully above
+    // the navigation bar (top 867), and the page could not scroll further.
     private func scrollToButton(_ app: XCUIApplication, _ label: String) -> XCUIElement {
         let q = app.buttons.matching(NSPredicate(format: "label == %@", label))
         require(q.firstMatch.waitForExistence(timeout: wait) && q.count == 1, "one \(label) button")
         let b = q.element(boundBy: 0)
         let window = windowFrame(app)
+        let navTop = navigationTop(app, window)
         var swipes = 0
-        while !(b.isHittable && b.frame.maxY <= window.maxY - 120) {
-            require(swipes < 8, "\(label) not in view after 8 swipes")
+        while !(b.isHittable && b.frame.minY >= window.minY + 60 && b.frame.maxY <= navTop) {
+            require(swipes < 8, "\(label) not in view above the navigation (top \(navTop)) after 8 swipes, at \(b.frame)")
             let y = b.frame.minY
             app.webViews.firstMatch.swipeUp(velocity: .slow)
             swipes += 1
             settle(0.8)
-            require(abs(b.frame.minY - y) > 1, "swipe \(swipes) did not move \(label)")
+            require(abs(b.frame.minY - y) > 1, "swipe \(swipes) did not move \(label) (at \(b.frame), navigation top \(navTop))")
         }
         return b
+    }
+
+    // Top of the fixed bottom navigation, read from the page: the one element that directly holds the profile tab button
+    // (inside the window's bottom 140 pt, as openTab; post authors' "…のプロフィール" buttons further down the page are outside
+    // the window, and one inside that band would make two candidates and stop the test); it must span the window's width and sit on its bottom edge. Its top is the highest of
+    // its own frame and its children's (the raised "+" button). The landmark's name ("navigation") is not used, as WebKit
+    // may localise it. If the bar cannot be found this way the test stops; there is no fixed-margin fallback.
+    private func navigationTop(_ app: XCUIApplication, _ window: CGRect) -> CGFloat {
+        let roots = app.otherElements.matching(NSPredicate(format: "label == %@", l!.page))
+        require(roots.count == 1, "one page root")
+        guard let root = try? roots.element(boundBy: 0).snapshot() else { require(false, "no snapshot of the page"); return window.minY }
+        var bars: [XCUIElementSnapshot] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            for child in node.children {
+                if child.elementType == .button && child.label.contains(l!.profileTab) && child.frame.minY >= window.maxY - 140
+                    && inside(child.frame, window) { bars.append(node) }
+                walk(child)
+            }
+        }
+        walk(root)
+        require(bars.count == 1, "expected one bar holding the \(l!.profileTab) tab, found \(bars.count)")
+        let bar = bars[0].frame
+        require(bar.width >= window.width - 1 && abs(bar.maxY - window.maxY) <= 1 && bar.height <= 200,
+                "the bar holding the \(l!.profileTab) tab is not a full-width bar on the bottom edge: \(bar)")
+        return bars[0].children.reduce(bar.minY) { min($0, $1.frame.minY) }
     }
 
     // One visible button with this label (exact or contained); zero or several stop the test.
