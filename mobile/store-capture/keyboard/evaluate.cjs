@@ -57,12 +57,31 @@ function runTable(runsDir){
   return rows;
 }
 
-const REUSED_FILE=path.join(__dirname,'reused','reused.json');
+// The fixed reused set (same as REUSED_RUNS in run-keyboard.sh). The ledger must list exactly these, each once, with
+// "<digits>" exits, a files map with manifest.json and the result, and the kept copies in reused/attachments-<name>/ must be
+// exactly those files with those SHA-256. Any problem invalidates the whole ledger.
+const REUSED_FIXED=['fix-iphone-ja','fix-iphone-en'];
+const REUSED_DIR=path.join(__dirname,'reused');
+function ledger(){
+  const t=readText(path.join(REUSED_DIR,'reused.json'));if(t===null)return {error:'reuse ledger missing'};
+  let j;try{j=JSON.parse(t);}catch{return {error:'reuse ledger is not valid JSON'};}
+  if(!j||!Array.isArray(j.runs))return {error:'reuse ledger without a runs list'};
+  const names=j.runs.map(x=>x&&x.name);
+  if(names.some(n=>typeof n!=='string'))return {error:'reuse ledger entry without a name'};
+  const dup=names.filter((n,i)=>names.indexOf(n)!==i);if(dup.length)return {error:'reuse ledger lists a run twice: '+dup.join(' ')};
+  if(JSON.stringify([...names].sort())!==JSON.stringify([...REUSED_FIXED].sort()))return {error:'reuse ledger does not list exactly '+REUSED_FIXED.join(' ')+': '+names.join(' ')};
+  for(const x of j.runs){
+    if(!/^\d+$/.test(String(x.xcodebuildExit??''))||!/^\d+$/.test(String(x.exportExit??'')))return {error:x.name+': exits missing'};
+    if(!x.files||typeof x.files!=='object'||Array.isArray(x.files)||!x.files['manifest.json']||Object.keys(x.files).length<2)return {error:x.name+': files missing from the ledger'};
+    const dir=path.join(REUSED_DIR,'attachments-'+x.name);let kept;try{kept=fs.readdirSync(dir).sort();}catch{return {error:x.name+': kept copies missing'};}
+    if(JSON.stringify(kept)!==JSON.stringify(Object.keys(x.files).sort()))return {error:x.name+': kept copies are not the ledger files'};
+    for(const [f,h] of Object.entries(x.files))if(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,f))).digest('hex')!==h)return {error:x.name+': kept copy differs from the ledger: '+f};
+  }
+  return {runs:j.runs};
+}
 function reusedEntry(name){
-  const t=readText(REUSED_FILE);if(t===null)return null;
-  let j;try{j=JSON.parse(t);}catch{return null;}
-  const hits=(Array.isArray(j.runs)?j.runs:[]).filter(x=>x&&x.name===name);
-  return hits.length===1?hits[0]:null;
+  const l=ledger();if(l.error)return null;
+  return l.runs.find(x=>x.name===name)||null;
 }
 function judge(runsDir,r,row){
   const res=judgeRun(runsDir,r,row);
@@ -76,8 +95,9 @@ function judgeRun(runsDir,r,row){
   let reused=null;
   if(row.setup==='reused'){
     if(r.variant!=='fix')return set('infra','old-build runs are never reused');
+    if(!REUSED_FIXED.includes(r.name))return set('infra','marked reused but not in the fixed reused set');
     reused=reusedEntry(r.name);
-    if(!reused)return set('infra','marked reused but not listed once in reused/reused.json');
+    if(!reused)return set('infra','reuse ledger not valid: '+ledger().error);
     if(row.code!==reused.xcodebuildExit||row.ecode!==reused.exportExit)return set('infra','reused exits differ from the record');
     const files=reused.files&&typeof reused.files==='object'&&!Array.isArray(reused.files)?Object.entries(reused.files):[];
     if(files.length<2||!reused.files['manifest.json'])return set('infra','reused record without its files');
@@ -148,6 +168,14 @@ function judgeRun(runsDir,r,row){
   return set('passed-no-zoom','');
 }
 
+if(process.argv[2]==='--reused-exits'){
+  // For run-keyboard.sh: prints "<xcodebuild exit>\t<export exit>" of a run of the fixed reused set; exit 1 (with the reason)
+  // if the ledger or its kept copies are not valid, exit 2 for a run outside the fixed set.
+  const name=process.argv[3];
+  if(!REUSED_FIXED.includes(name)){console.error('not in the fixed reused set: '+name);process.exit(2);}
+  const l=ledger();if(l.error){console.error(l.error);process.exit(1);}
+  const x=l.runs.find(e=>e.name===name);process.stdout.write(x.xcodebuildExit+'\t'+x.exportExit);process.exit(0);
+}
 if(process.argv[2]==='--one'){
   const [,, ,name,runsDir]=process.argv;
   const r=ORDER.find(x=>x.name===name);

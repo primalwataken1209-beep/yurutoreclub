@@ -222,7 +222,8 @@ final class KeyboardCheckUITests: XCTestCase {
         var kf = appeared ? keyboard.frame : .zero
         var keys = appeared ? keyboard.keys.count : 0
         let firstFrame = kf
-        let full = { kf.height >= 150 && kf.width >= window.width * 0.5 && inside(kf, window) && keys >= 10 }
+        // A stored closure: the instance method needs an explicit self (Work's note; not compiled on Windows).
+        let full = { kf.height >= 150 && kf.width >= window.width * 0.5 && self.inside(kf, window) && keys >= 10 }
         let shown = appeared && (full() || waitUntil(3) {
             kf = keyboard.frame
             keys = keyboard.keys.count
