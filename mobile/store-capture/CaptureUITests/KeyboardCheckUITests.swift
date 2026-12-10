@@ -339,8 +339,8 @@ final class KeyboardCheckUITests: XCTestCase {
         return q.element(boundBy: 0)
     }
 
-    // Scroll the feed (the app's own .screen) with slow swipes until post #n is in the middle band of the window.
-    // Every swipe must move it; at most 40 swipes.
+    // Scroll the feed (the app's own .screen) with slow swipes until post #n is in the middle band of the window, at most
+    // 40 swipes. A swipe that does not move it stops the test unless the post is already usable where it is (notOperable).
     @discardableResult
     private func bringPostIntoBand(_ app: XCUIApplication, _ n: Int) -> XCUIElement {
         let post = postText(app, n)
@@ -354,10 +354,40 @@ final class KeyboardCheckUITests: XCTestCase {
             if y > bottom { surface.swipeUp(velocity: .slow) } else { surface.swipeDown(velocity: .slow) }
             swipes += 1
             settle(0.8)
-            require(abs(post.frame.minY - y) > 1, "swipe \(swipes) did not move post #\(n) (y \(y))")
+            if abs(post.frame.minY - y) <= 1 {
+                // A swipe that did not move the post. Run 48563565674 (iPad, English) stopped here at
+                // swipe 11 with post #20 at y 1087, 31 pt below the band (bottom 1056), while the page was not at its end
+                // (posts #21-#30 below) and post #20 and its menu were in view above the navigation bar. Why the swipe did
+                // not scroll is not known (a system banner had interrupted swipe 10). Going on is allowed only if the post
+                // can be used where it is; otherwise the stop stays. The band is still the target while swipes move it,
+                // so runs that never hit a non-moving swipe take exactly the same steps as before.
+                let why = notOperable(app, n, post, window)
+                require(why == nil, "swipe \(swipes) did not move post #\(n) (y \(y)), and it cannot be used where it is: \(why ?? "")")
+                add(XCTAttachment(string: "swipe \(swipes) did not move post #\(n) (y \(y)); used where it is, \(post.frame)"))
+                break
+            }
         }
         add(XCTAttachment(string: "swipes to post #\(n): \(swipes)"))
         return post
+    }
+
+    // Why post #n cannot be used where it is now, or nil: its text wholly in the window between the top 100 pt and the top of
+    // the fixed navigation (read from the page, as for the deletion button), and its own menu button (page order, one) wholly
+    // between the status bar (top 60 pt) and the navigation's top, with exactly one hittable menu button at that frame.
+    private func notOperable(_ app: XCUIApplication, _ n: Int, _ post: XCUIElement, _ window: CGRect) -> String? {
+        let navTop = navigationTop(app, window)
+        let text = post.frame
+        if !(inside(text, window) && text.minY >= window.minY + 100 && text.maxY <= navTop) {
+            return "text \(text) not between y \(window.minY + 100) and the navigation top \(navTop)"
+        }
+        let menu = frameBeforePost(app, n) { $0.elementType == .button && $0.label == self.l!.menuAria }
+        if !(inside(menu, window) && menu.minY >= window.minY + 60 && menu.maxY <= navTop) {
+            return "menu \(menu) not between y \(window.minY + 60) and the navigation top \(navTop)"
+        }
+        let hits = app.buttons.matching(NSPredicate(format: "label == %@", l!.menuAria)).allElementsBoundByIndex
+            .filter { $0.isHittable && near($0.frame, menu) }
+        if hits.count != 1 { return "\(hits.count) hittable menu buttons at \(menu)" }
+        return nil
     }
 
     // The menu button of post #n: in page order, the one menu button between the previous post's text and #n's text.

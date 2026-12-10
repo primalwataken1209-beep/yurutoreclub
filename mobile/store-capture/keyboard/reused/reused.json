@@ -1,5 +1,5 @@
 {
-  "about": "Fix-build results reused instead of running them again. Each was a pass in Actions run 48548034386 (test code 5cdb5b4, app fix 2f047a1, Xcode 26.6, iOS Simulator 26.5). The files here are byte-for-byte copies of that run's artifact (result JSON and attachment manifest; screenshots are not copied) and are pinned by SHA-256. run-keyboard.sh skips these runs and copies the files; evaluate.cjs checks the hashes and the recorded exits, judges them again with the current rules, and accepts them only as a pass of the fix build. Old-build (target) runs are never reused. Reuse rests on this: the test-code changes after 5cdb5b4 (iPad keyboard closing, iPad navigation bar) do not change what these iPhone runs did: they closed the keyboard with the accessory bar's Done/完了, still used first, and their navigation bar is full width, which the new bar rule still accepts.",
+  "about": "Fix-build results reused instead of running them again: fix-iphone-ja and fix-iphone-en, passes in Actions run 48548034386 (test code 5cdb5b4), and fix-ipad-ja, a pass in run 48563565674 (test code 796f84a); app fix 2f047a1, Xcode 26.6, iOS Simulator 26.5. The files here are byte-for-byte copies of those runs' artifacts (result JSON and attachment manifest; screenshots are not copied) and are pinned by SHA-256. run-keyboard.sh skips these runs and copies the files; evaluate.cjs checks the hashes and the recorded exits, judges them again with the current rules, and accepts them only as a pass of the fix build. Old-build (target) runs are never reused. Reuse rests on this: the test-code changes after 5cdb5b4 do not change what these runs did. iPhone: they closed the keyboard with the accessory bar's Done/完了, still used first, and their navigation bar is full width, which the new bar rule still accepts. All three: the feed scroll after 796f84a differs only after a swipe that does not move the post, which stopped the test before and so never happened in these passing runs.",
   "runs": [
     {
       "name": "fix-iphone-ja",
@@ -23,6 +23,18 @@
       "files": {
         "manifest.json": "5f00dbd6912ae6a8c7eafd3a5f7a98d349980b140069fc240f9669e801ebdb15",
         "C96331A2-4384-40D7-B7C5-4E1F3364A4FB.json": "cd16eb0363ad745214c4e7865f6b1bd9defebecb43ef1150c62073224e1cac75"
+      }
+    },
+    {
+      "name": "fix-ipad-ja",
+      "run": "48563565674",
+      "testCommit": "796f84a11479c9475217f29ab68069c9a4604d07",
+      "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "xcodebuildExit": "0",
+      "exportExit": "0",
+      "files": {
+        "manifest.json": "81e9f5e200bc06165f903d303a2ea442363fa0fe895bc9fef19396f5d8efe13b",
+        "492F7C0C-CA87-4EBF-B99A-6B02FA01668C.json": "049a626aa1309c75ebb23084067dbc2d1af8e76b6753138c53ce1b25a3368f74"
       }
     }
   ]
