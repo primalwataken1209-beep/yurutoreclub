@@ -19,10 +19,14 @@
 //       zoom (the defect the fix is for). Writes, typing, the stand-in, menus, block confirms, deletion confirms and anything
 //       before the zoom are never excused, and a stop (missing record) is never excused, even after the zoom.
 //     passed-no-zoom: completed, every check ok, all "none" (then the fix may be unnecessary; stated, not hidden)
+// Reused results (reused/reused.json, runs.tsv setup "reused", copied by run-keyboard.sh instead of running): only fix runs
+// listed there once, with the recorded exits, every listed file (manifest and result) matching its SHA-256 and the result
+// being one of them; then judged as above and accepted only as a pass. Anything else about a reused run is an
+// infrastructure failure. Old-build (target) runs are never reused.
 // Overall "fix-passed" (exit 0) needs: block check passed, 0 drops logged during the runs, all 8 runs judged, no
 // infra/keyboard-not-shown, all 4 fix runs pass, all 4 target runs expected-fail-zoom or passed-no-zoom.
 'use strict';
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 
 const ORDER=[];for(const v of ['fix','target'])for(const d of ['iphone','ipad'])for(const l of ['ja','en'])ORDER.push({name:`${v}-${d}-${l}`,variant:v,device:d,lang:l});
 const ROUND=p=>[`${p}SheetShown`,`${p}BaselineNotZoomed`,`${p}KeyboardShown`,`${p}FieldAboveKeyboard`,`${p}Typed`,`${p}KeyboardClosed`,`${p}CancelReachable`,`${p}SheetClosed`];
@@ -53,17 +57,44 @@ function runTable(runsDir){
   return rows;
 }
 
+const REUSED_FILE=path.join(__dirname,'reused','reused.json');
+function reusedEntry(name){
+  const t=readText(REUSED_FILE);if(t===null)return null;
+  let j;try{j=JSON.parse(t);}catch{return null;}
+  const hits=(Array.isArray(j.runs)?j.runs:[]).filter(x=>x&&x.name===name);
+  return hits.length===1?hits[0]:null;
+}
 function judge(runsDir,r,row){
+  const res=judgeRun(runsDir,r,row);
+  if(res.reused&&res.category!=='pass'){res.reasons.push('a reused result is accepted only as a pass of the fix');res.category='infra';}
+  return res;
+}
+function judgeRun(runsDir,r,row){
   const res={name:r.name,variant:r.variant,device:r.device,lang:r.lang,row:row||null,reasons:[]};
   const set=(c,why)=>{res.category=c;if(why)res.reasons.push(why);return res;};
   if(!row)return set('not-run','not run (an earlier run stopped the check, or the step did not reach it)');
-  if(row.setup!=='ok')return set('infra','setup '+row.setup);
+  let reused=null;
+  if(row.setup==='reused'){
+    if(r.variant!=='fix')return set('infra','old-build runs are never reused');
+    reused=reusedEntry(r.name);
+    if(!reused)return set('infra','marked reused but not listed once in reused/reused.json');
+    if(row.code!==reused.xcodebuildExit||row.ecode!==reused.exportExit)return set('infra','reused exits differ from the record');
+    const files=reused.files&&typeof reused.files==='object'&&!Array.isArray(reused.files)?Object.entries(reused.files):[];
+    if(files.length<2||!reused.files['manifest.json'])return set('infra','reused record without its files');
+    for(const [f,h] of files){
+      let b;try{b=fs.readFileSync(path.join(runsDir,'attachments-'+r.name,f));}catch{return set('infra','reused file missing: '+f);}
+      if(crypto.createHash('sha256').update(b).digest('hex')!==h)return set('infra','reused file differs from the record: '+f);
+    }
+    res.reused={run:reused.run,testCommit:reused.testCommit,fixSha:reused.fixSha};
+    res.reasons.push(`run ${reused.run} の結果を再利用（試験コード ${String(reused.testCommit).slice(0,7)}、今回は実行していない）`);
+  }else if(row.setup!=='ok')return set('infra','setup '+row.setup);
   if(row.ecode!=='0')return set('infra',`attachment export exit ${row.ecode} (xcodebuild exit ${row.code})`);
   if(!/^\d+$/.test(row.code||''))return set('infra','xcodebuild exit unknown: '+row.code);
   const att=attachments(path.join(runsDir,'attachments-'+r.name));
   if(!att)return set('infra',`no attachment manifest (xcodebuild exit ${row.code})`);
   const hits=att.filter(e=>e.suggestedHumanReadableName.startsWith('keyboard-check-result')&&/\.json$/i.test(e.exportedFileName));
   if(hits.length!==1)return set('infra',`${hits.length} result attachments (xcodebuild exit ${row.code})`);
+  if(reused&&!Object.prototype.hasOwnProperty.call(reused.files,hits[0].exportedFileName))return set('infra','the reused result file is not one of the recorded files');
   let j;try{j=JSON.parse(readText(path.join(runsDir,'attachments-'+r.name,hits[0].exportedFileName)));}catch{return set('infra','result is not JSON');}
   if(!j||j.schema!=='yurutore-keyboard-check-1'||j.variant!==r.variant||j.device!==r.device||j.lang!==r.lang)return set('infra','result does not belong to this run');
   if(typeof j.completed!=='boolean')return set('infra','result without "completed"');
@@ -145,6 +176,7 @@ const fixRuns=runs.filter(r=>r.variant==='fix'),targetRuns=runs.filter(r=>r.vari
 const fixPassed=fixRuns.every(r=>r.category==='pass');
 const targetResolved=targetRuns.every(r=>CONTINUE.target.has(r.category));
 const notRun=runs.filter(r=>r.category==='not-run').map(r=>r.name);
+const reusedRuns=runs.filter(r=>r.reused).map(r=>({name:r.name,...r.reused,category:r.category}));
 const overall=problems.length?'infra-or-setup-problem':!fixPassed?'fix-not-passed':targetResolved?'fix-passed':'fix-passed-target-unresolved';
 const LABEL={pass:'合格','expected-fail-zoom':'旧版の想定不合格（拡大を再現）','passed-no-zoom':'旧版でも拡大せず全項目合格',
   fail:'不合格',stopped:'途中停止（記録不足。拡大の後でも許容しない）',undetermined:'拡大の判定不能（合格扱いしない）',
@@ -155,14 +187,15 @@ const lines=['# iOS シミュレータ キーボード試験の判定',
     'fix-passed-target-unresolved':'修正版 2f047a1 は全 4 回合格。ただし旧版 29b5435 に判定の付かない回があり、比較は未完了',
     'fix-not-passed':'修正版 2f047a1 に合格しない回、または未実行の回がある','infra-or-setup-problem':'基盤・環境・記録の問題があり判定できない'}[overall]}`,
   `通信遮断の確認: ${blockPassed?'passed':'passed でない'} / 実行中に記録された遮断先への送信: ${drops===null?'不明':drops}`,
-  ...(notRun.length?[`想定外の失敗で停止したため未実行: ${notRun.join(' ')}`]:[]),'',
+  ...(notRun.length?[`想定外の失敗で停止したため未実行: ${notRun.join(' ')}`]:[]),
+  ...(reusedRuns.length?[`今回は実行せず前回の結果を再利用（ハッシュ照合のうえ同じ規則で再判定）: ${reusedRuns.map(x=>`${x.name}（run ${x.run}、試験コード ${String(x.testCommit).slice(0,7)}、${LABEL[x.category]}）`).join(' ')}`]:[]),'',
   '| 回 | 判定 | 詳細 |','|---|---|---|',
   ...runs.map(r=>`| ${r.name} | ${LABEL[r.category]} | ${[...r.reasons,r.consequences&&r.consequences.length?'拡大の後の失敗（許容した項目）: '+r.consequences.join(' '):''].filter(Boolean).join(' / ').replace(/\|/g,'/')} |`),
   '',...(problems.length?['## 基盤・環境・記録の問題',...problems.map(p=>'- '+p),'']:[]),
   '拡大の判定: ページ全体の幅と画面の幅の比、およびシートの題と「やめる」の高さのフォーカス前との比を合わせて判定（x や幅だけでは断定しない）。どれにも当てはまらなければ判定不能。',
   '書込み: 各操作の直後と各再起動の前に偽物の拒否件数 0 を必須とし、3 回の起動の合計も 0 を必須とする（旧版でも拡大の副作用として許容しない）。'];
 fs.mkdirSync(out,{recursive:true});
-fs.writeFileSync(path.join(out,'evaluation.json'),JSON.stringify({overall,blockPassed,dropsDuringRuns:drops,problems,notRun,required:REQUIRED,runs},null,2)+'\n');
+fs.writeFileSync(path.join(out,'evaluation.json'),JSON.stringify({overall,blockPassed,dropsDuringRuns:drops,problems,notRun,reused:reusedRuns,required:REQUIRED,runs},null,2)+'\n');
 fs.writeFileSync(path.join(out,'summary.md'),lines.join('\n')+'\n');
 console.log(lines.join('\n'));
 process.exit(overall==='fix-passed'?0:1);

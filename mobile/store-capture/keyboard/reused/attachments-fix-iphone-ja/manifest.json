@@ -1,0 +1,98 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "43384D1C-095F-4BBC-8AED-C029CB802753.json",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "keyboard-check-result_0_924209C6-7A28-4A3F-B9EB-D3069A4196A9.json",
+        "timestamp" : 1796907683.294
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "29603F2D-BCF9-446B-8EAF-3174AF0CEAB0.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-C2-final-confirm_0_268D050B-613A-4197-BA17-E3BEB24EBCDF.png",
+        "timestamp" : 1796907681.063
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "201B884C-B21F-48F9-81B8-16BC6DA2280E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-profile-3-after-keyboard_0_D7D8F931-2E74-4CE3-9F0B-61732EFB81AA.png",
+        "timestamp" : 1796907649.875
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "728B4160-7803-4738-847B-A0423FD96F14.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-profile-2-keyboard_0_7A9DBC9B-E2A6-4934-B3DE-D4B9B0E0FE81.png",
+        "timestamp" : 1796907643.784
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "79F6346B-B85A-4988-9299-AFFA15DF5744.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-profile-1-before-focus_0_15FDDED4-EE22-408F-903A-8724CDA179CB.png",
+        "timestamp" : 1796907640.744
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "80437317-F59B-44FF-8EB4-0C258963C4BC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-B1-block_0_DB3B77DB-3B9F-42F6-90B8-060C9DAB1C1B.png",
+        "timestamp" : 1796907609.727
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "FF0EFBD4-BF31-46B6-A0C8-487B35EE5309.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-feed-3-after-keyboard_0_EDDC844E-8FE4-4D66-B604-E4713CCBFEA3.png",
+        "timestamp" : 1796907568.304
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "A872DDF3-12BD-4DE1-B386-837A7255C4AA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-feed-2-keyboard_0_8883989C-D148-48CE-8217-D645F534617B.png",
+        "timestamp" : 1796907559.919
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "9EC85794-1643-4BFC-9890-D75E8BF39DE4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-feed-1-before-focus_0_EDF9F5C3-C274-4998-8BCA-35D49ADB2249.png",
+        "timestamp" : 1796907554.432
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "31DBB223-53A2-4363-B4FB-E9228D6A1D02",
+        "deviceName" : "kb-fix-iphone-ja",
+        "exportedFileName" : "DFB7C4FB-A0A5-4E0B-9AC2-FF378FBB96EA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-ja-fix-A1-menu_0_2332B5E3-4746-4FE8-A129-74FFC2E338EC.png",
+        "timestamp" : 1796907493.814
+      }
+    ],
+    "testIdentifier" : "KeyboardCheckUITests/testKeyboardAndSafetySheets()",
+    "testIdentifierURL" : "test://com.apple.xcode/StoreCapture/CaptureUITests/KeyboardCheckUITests/testKeyboardAndSafetySheets"
+  }
+]

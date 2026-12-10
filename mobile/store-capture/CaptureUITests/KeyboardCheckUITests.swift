@@ -39,10 +39,14 @@ final class KeyboardCheckUITests: XCTestCase {
     }
     // The final "delete" button (legal.del2Confirm) is never looked up or tapped.
 
-    // Buttons that close the software keyboard: the accessory bar of WKWebView (iPhone) or the keyboard's own key (iPad),
-    // with the simulator in English or Japanese. Exactly one visible match is used; with none, the sheet title is tapped
-    // (an ordinary tap on non-editable text, which ends editing in WebKit). Which one was used is recorded.
-    private let dismissLabels = ["Done", "完了", "Hide keyboard", "Dismiss keyboard", "Dismiss Keyboard", "キーボードを隠す", "キーボードを閉じる"]
+    // Buttons that close the software keyboard: the "Done" of WKWebView's accessory bar (iPhone), with the simulator in English
+    // or Japanese. Exactly one visible match is used; with none (iPad has no such bar), the sheet title is tapped (an ordinary
+    // tap on non-editable text, which ends editing in WebKit). Which one was used is recorded.
+    // The iPad keyboard's own "Hide keyboard" key is deliberately not used: in run 48548034386 (iPad, Japanese) it left the
+    // field focused with only the floating minimised-keyboard bar on screen, and the next focused field (after a relaunch)
+    // got a keyboard of height 0 (frame (0, 1376, 1032, 0), 53 keys, nothing on screen). That state is iPadOS's, caused by
+    // the test's own key press, not by the app.
+    private let dismissLabels = ["Done", "完了"]
 
     private var app: XCUIApplication?
     private var l: Labels?
@@ -213,10 +217,19 @@ final class KeyboardCheckUITests: XCTestCase {
         let keyboard = app.keyboards.firstMatch
         let appeared = keyboard.waitForExistence(timeout: 8)
         settle(1.0)
-        let kf = appeared ? keyboard.frame : .zero
-        let keys = appeared ? keyboard.keys.count : 0
-        let shown = appeared && kf.height >= 150 && kf.width >= window.width * 0.5 && inside(kf, window) && keys >= 10
-        check("\(name)KeyboardShown", shown, "keyboard exists=\(appeared) frame=\(kf) keys=\(keys)")
+        // The same full condition as before; if it is not met at the first read, read again for up to 3 s more so that a
+        // keyboard still sliding in is told apart from one that stays at height 0 (both reads are recorded).
+        var kf = appeared ? keyboard.frame : .zero
+        var keys = appeared ? keyboard.keys.count : 0
+        let firstFrame = kf
+        let full = { kf.height >= 150 && kf.width >= window.width * 0.5 && inside(kf, window) && keys >= 10 }
+        let shown = appeared && (full() || waitUntil(3) {
+            kf = keyboard.frame
+            keys = keyboard.keys.count
+            return full()
+        })
+        let minimised = appeared && kf.height < 1 ? " (keyboard present with height 0: minimised or off screen, not shown)" : ""
+        check("\(name)KeyboardShown", shown, "keyboard exists=\(appeared) frame=\(kf) keys=\(keys) (first read \(firstFrame))\(minimised)")
         attachScreen("\(meta["device"]!)-\(meta["lang"]!)-\(meta["variant"]!)-\(name)-2-keyboard")
         let atKeyboard = measure(app, title, cancel)
         zoom["\(name)Keyboard"] = verdict(before, atKeyboard)
@@ -461,8 +474,8 @@ final class KeyboardCheckUITests: XCTestCase {
 
     // Top of the fixed bottom navigation, read from the page: the one element that directly holds the profile tab button
     // (inside the window's bottom 140 pt, as openTab; post authors' "…のプロフィール" buttons further down the page are outside
-    // the window, and one inside that band would make two candidates and stop the test); it must span the window's width and sit on its bottom edge. Its top is the highest of
-    // its own frame and its children's (the raised "+" button). The landmark's name ("navigation") is not used, as WebKit
+    // the window, and one inside that band would make two candidates and stop the test); it must sit on the bottom edge and
+    // hold the tabs (see below). Its top is the highest of its own frame and its children's (the raised "+" button). The landmark's name ("navigation") is not used, as WebKit
     // may localise it. If the bar cannot be found this way the test stops; there is no fixed-margin fallback.
     private func navigationTop(_ app: XCUIApplication, _ window: CGRect) -> CGFloat {
         let roots = app.otherElements.matching(NSPredicate(format: "label == %@", l!.page))
@@ -479,8 +492,14 @@ final class KeyboardCheckUITests: XCTestCase {
         walk(root)
         require(bars.count == 1, "expected one bar holding the \(l!.profileTab) tab, found \(bars.count)")
         let bar = bars[0].frame
-        require(bar.width >= window.width - 1 && abs(bar.maxY - window.maxY) <= 1 && bar.height <= 200,
-                "the bar holding the \(l!.profileTab) tab is not a full-width bar on the bottom edge: \(bar)")
+        // Not "full width": on iPad the app is a centred column, and run 48548034386 showed its bar at (256, 1287, 520, 89) in a
+        // 1032-wide window. What the stop condition needs is the bar's top, so the bar must be on the bottom edge, inside the
+        // window, at most 200 pt tall, and hold all the tabs (at least 4 buttons of its own), so a small wrapper around one tab
+        // (whose top would be lower than the real bar's) is not taken for it. The button must still end above the bar's top
+        // whatever its x, which is stricter than needing to clear the bar's width.
+        let tabs = bars[0].children.filter { $0.elementType == .button }.count
+        require(inside(bar, window) && abs(bar.maxY - window.maxY) <= 1 && bar.height <= 200 && tabs >= 4,
+                "the bar holding the \(l!.profileTab) tab is not a bar on the bottom edge with the tabs: \(bar), \(tabs) buttons")
         return bars[0].children.reduce(bar.minY) { min($0, $1.frame.minY) }
     }
 

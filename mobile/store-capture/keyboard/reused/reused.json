@@ -1,0 +1,29 @@
+{
+  "about": "Fix-build results reused instead of running them again. Each was a pass in Actions run 48548034386 (test code 5cdb5b4, app fix 2f047a1, Xcode 26.6, iOS Simulator 26.5). The files here are byte-for-byte copies of that run's artifact (result JSON and attachment manifest; screenshots are not copied) and are pinned by SHA-256. run-keyboard.sh skips these runs and copies the files; evaluate.cjs checks the hashes and the recorded exits, judges them again with the current rules, and accepts them only as a pass of the fix build. Old-build (target) runs are never reused. Reuse rests on this: the test-code changes after 5cdb5b4 (iPad keyboard closing, iPad navigation bar) do not change what these iPhone runs did: they closed the keyboard with the accessory bar's Done/完了, still used first, and their navigation bar is full width, which the new bar rule still accepts.",
+  "runs": [
+    {
+      "name": "fix-iphone-ja",
+      "run": "48548034386",
+      "testCommit": "5cdb5b4850e3798c5b23781a87a4502ea33b5885",
+      "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "xcodebuildExit": "0",
+      "exportExit": "0",
+      "files": {
+        "manifest.json": "8b12e62ad276843df35ab90585e42781a554735c0cf11550e9ac5835bc8b9000",
+        "43384D1C-095F-4BBC-8AED-C029CB802753.json": "914348bfbbee27448ed0cce3fba9d28fbda45fcf49c9b526d09b369a5cbc492a"
+      }
+    },
+    {
+      "name": "fix-iphone-en",
+      "run": "48548034386",
+      "testCommit": "5cdb5b4850e3798c5b23781a87a4502ea33b5885",
+      "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "xcodebuildExit": "0",
+      "exportExit": "0",
+      "files": {
+        "manifest.json": "5f00dbd6912ae6a8c7eafd3a5f7a98d349980b140069fc240f9669e801ebdb15",
+        "C96331A2-4384-40D7-B7C5-4E1F3364A4FB.json": "cd16eb0363ad745214c4e7865f6b1bd9defebecb43ef1150c62073224e1cac75"
+      }
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 # software keyboard (no hardware keyboard connected). Order: the fix (2f047a1) first, then the target (29b5435):
 #   fix-iphone-ja fix-iphone-en fix-ipad-ja fix-ipad-en target-iphone-ja target-iphone-en target-ipad-ja target-ipad-en
 # Usage: bash run-keyboard.sh <apps dir with <variant>-<lang>/App.app> <.xctestrun> <simulators.json> <out dir>
+# Fix runs listed in reused/reused.json (passes of an earlier run) are not run again; their recorded files are copied and
+# judged like a run (see evaluate.cjs). Now: fix-iphone-ja and fix-iphone-en from run 48548034386, so 6 runs are executed.
 # Stops at the first unexpected failure (no retry): a setup step, the attachment export, or a run that evaluate.cjs --one
 # does not accept (fix: anything but "pass"; target: anything but "expected-fail-zoom" or "passed-no-zoom"). The only failure
 # it goes on after is the old build's measured zoom defect. Every run that ran is recorded in <out>/runs.tsv as
@@ -37,6 +39,12 @@ setup() { # setup <udid> <app>; the last line printed names the failed step
   installed=$(xcrun simctl get_app_container "$udid" club.yurutore.app app) || { echo app-container; return 1; }
   diff -rq "$app/public" "$installed/public" > /dev/null || { echo installed-public-differs; return 1; }
 }
+# Prints "<xcodebuild exit>\t<export exit>" of a reused run and succeeds only if reused/reused.json lists the name once.
+reused_exits() {
+  node -e 'const fs=require("fs");let j;try{j=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));}catch{process.exit(1);}
+    const h=(j.runs||[]).filter(x=>x&&x.name===process.argv[2]);if(h.length!==1)process.exit(1);
+    process.stdout.write(h[0].xcodebuildExit+"\t"+h[0].exportExit);' "$here/reused/reused.json" "$1"
+}
 cleanup() { xcrun simctl shutdown "$1" > /dev/null 2>&1; xcrun simctl delete "$1" > /dev/null 2>&1; }
 
 for variant in fix target; do
@@ -46,6 +54,16 @@ for variant in fix target; do
       name="$variant-$dev-$lang"
       app="$apps/$variant-$lang/App.app"
       echo "== $name $(date -u +%FT%TZ)"
+      # A fix run listed in reused/reused.json is not run again: its recorded result files are copied and judged (hashes,
+      # exits, same rules, pass only) by evaluate.cjs --one like any other run; anything but a pass stops here as usual.
+      if [[ $variant == fix ]] && exits=$(reused_exits "$name"); then
+        mkdir -p "$out/attachments-$name"
+        cp "$here/reused/attachments-$name"/* "$out/attachments-$name/" || stop "$name" "reused files missing"
+        printf '%s\treused\t%s\n' "$name" "$exits" >> "$runs"
+        echo "$name reused" >> "$out/simulators-used.txt"
+        node "$here/evaluate.cjs" --one "$name" "$out" | tee -a "$out/per-run.txt" || stop "$name" "reused result not accepted (see per-run.txt)"
+        continue
+      fi
       udid=$(xcrun simctl create "kb-$name" "$type" "$runtime") || { printf '%s\tfailed:create\t-\t-\n' "$name" >> "$runs"; stop "$name" create; }
       echo "$name $udid" >> "$out/simulators-used.txt"
       if ! step=$(setup "$udid" "$app" | tail -n 1); then
