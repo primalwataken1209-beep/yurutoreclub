@@ -364,9 +364,30 @@ test('reused (Work finding): run-keyboard.sh takes the fixed two from the ledger
   assert.match(body,/let top = window\.minY \+ 100, bottom = window\.maxY - 320\n/);
   assert.match(body,/while !\(post\.frame\.minY >= top && post\.frame\.minY <= bottom\) \{/);
   assert.match(body,/require\(swipes < 40,/);
-  assert.match(body,/if abs\(post\.frame\.minY - y\) <= 1 \{[\s\S]*let why = notOperable\(app, n, post, window\)\n\s*require\(why == nil, "swipe \\\(swipes\) did not move post/);
+  assert.match(body,/if abs\(after - y\) <= 1 \{[\s\S]*let why = notOperable\(app, n, post, window\)\n[\s\S]*?require\(why == nil, "swipe \\\(swipes\) did not move post/);
   assert.match(body,/text\.minY >= window\.minY \+ 100 && text\.maxY <= navTop/);
   assert.match(body,/menu\.minY >= window\.minY \+ 60 && menu\.maxY <= navTop/);
   assert.match(body,/if hits\.count != 1 \{ return/);
   assert.ok(!/firstMatch/.test(body.slice(body.indexOf('private func notOperable'))),'no firstMatch in notOperable');
+});test('feed scroll (run 48920730218): same swipe as before, a bounded no-fling drag after a non-moving swipe, traced',()=>{
+  const swift=fs.readFileSync(path.join(HERE,'..','CaptureUITests','KeyboardCheckUITests.swift'),'utf8');
+  const body=swift.slice(swift.indexOf('private func bringPostIntoBand'),swift.indexOf('private func scrollRecovery'));
+  const rec=swift.slice(swift.indexOf('private func scrollRecovery'),swift.indexOf('private func notOperable'));
+  // the primary gesture and its settle are unchanged
+  assert.match(body,/if up \{ surface\.swipeUp\(velocity: \.slow\) \} else \{ surface\.swipeDown\(velocity: \.slow\) \}\n\s*swipes \+= 1\n\s*settle\(0\.8\)\n/);
+  // bounded: at most 2 recoveries per call, each counts as a gesture toward the 40 cap; a failed recovery goes to the stop
+  assert.match(body,/if recoveries < 2 \{\n\s*recoveries \+= 1\n\s*let moved = scrollRecovery\([^)]*\)\n\s*swipes \+= 1\n\s*if moved \{ continue \}\n\s*\}\n\s*let why = notOperable/);
+  assert.equal((body.match(/scrollRecovery\(/g)||[]).length,1,'one recovery call site');
+  // the trace is kept (keepAlways) on every exit: the 40 cap, the stop, and success
+  assert.match(body,/a\.name = "scroll-trace-post-\\\(n\)"\n\s*a\.lifetime = \.keepAlways/);
+  assert.match(body,/if swipes >= 40 \{ keepTrace\(\) \}\n\s*require\(swipes < 40,/);
+  assert.match(body,/keepTrace\(\)\n\s*require\(why == nil,/);
+  // the drag: late-move read first, then one press-drag-hold (no fling), inside the scroll area above the navigation
+  assert.match(rec,/settle\(1\.5\)\n\s*let late = post\.frame\.minY/);
+  assert.match(rec,/let navTop = navigationTop\(app, window\)/);
+  assert.match(rec,/require\(from >= window\.minY \+ 100 && to >= window\.minY \+ 100 && max\(from, to\) <= navTop - 60,/);
+  assert.match(rec,/start\.press\(forDuration: 0\.05, thenDragTo: end, withVelocity: \.slow, thenHoldForDuration: 0\.3\)/);
+  assert.equal((rec.match(/\.press\(/g)||[]).length,1,'one drag per recovery');
+  assert.ok(!/\.tap\(\)|firstMatch|swipe(Up|Down)\(/.test(rec),'no tap, firstMatch or extra swipe in the recovery');
+  assert.match(rec,/return abs\(after - y\) > 1\n/);
 });
