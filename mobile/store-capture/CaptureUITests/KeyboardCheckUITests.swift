@@ -58,6 +58,8 @@ final class KeyboardCheckUITests: XCTestCase {
     private var saved = false
     private var writesBefore = 0
     private var launches = 0
+    private var scrollTrace: [String] = []      // steps of bringPostIntoBand, kept also when a stop happens inside it
+    private var scrollTraceName = "scroll-trace"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -72,6 +74,7 @@ final class KeyboardCheckUITests: XCTestCase {
             tree.name = "failure-accessibility-tree"
             tree.lifetime = .keepAlways
             add(tree)
+            keepScrollTrace()   // a stop inside bringPostIntoBand: its steps so far (nothing when none is open)
             meta["stoppedAt"] = phase
             meta["stopReason"] = issue.compactDescription
             saveResult(completed: false)
@@ -339,89 +342,99 @@ final class KeyboardCheckUITests: XCTestCase {
         return q.element(boundBy: 0)
     }
 
-    // Scroll the feed (the app's own .screen) with slow swipes until post #n is in the middle band of the window, at most
-    // 40 gestures. A swipe that does not move it gets a bounded recovery (scrollRecovery); if that does not move it either,
-    // the test stops unless the post is already usable where it is (notOperable). Every gesture and the post's y before and
-    // after it are kept in the attachment "scroll-trace-post-<n>" (also when the test stops here).
+    // Scroll the feed (the app's own .screen) with slow swipes until post #n is in the middle band of the window. At most 40
+    // gestures in all (swipes and recovery drags; a read after waiting is not a gesture), checked before each one. A swipe
+    // that does not move the post gets a bounded recovery (at most 2 per call): read again after 1.5 s, else one drag
+    // (recoveryDrag). If neither moves it, the test stops unless the post is already usable where it is (notOperable).
+    // Every step and the post's y before and after it are kept in the attachment "scroll-trace-post-<n>": on success here,
+    // and on any stop inside (cap, navigation, drag range, notOperable) by record(_:), which attaches scrollTrace.
     @discardableResult
     private func bringPostIntoBand(_ app: XCUIApplication, _ n: Int) -> XCUIElement {
         let post = postText(app, n)
         let window = windowFrame(app)
         let top = window.minY + 100, bottom = window.maxY - 320
         let surface = app.webViews.firstMatch
-        var swipes = 0, recoveries = 0
-        var trace: [String] = ["post #\(n), window \(window), band y \(top)...\(bottom)"]
-        func keepTrace() {
-            let a = XCTAttachment(string: trace.joined(separator: "\n"))
-            a.name = "scroll-trace-post-\(n)"
-            a.lifetime = .keepAlways
-            add(a)
-        }
+        var gestures = 0, swipes = 0, drags = 0, lateReads = 0, recoveries = 0
+        scrollTraceName = "scroll-trace-post-\(n)"
+        scrollTrace = ["post #\(n), window \(window), band y \(top)...\(bottom), at most 40 gestures"]
+        let counts = { "\(gestures) gestures (\(swipes) swipes, \(drags) drags), \(lateReads) late reads, \(recoveries) recoveries" }
         while !(post.frame.minY >= top && post.frame.minY <= bottom) {
-            if swipes >= 40 { keepTrace() }
-            require(swipes < 40, "post #\(n) not in view after 40 swipes (y \(post.frame.minY))")
+            require(gestures < 40, "post #\(n) not in view after 40 gestures (y \(post.frame.minY); \(counts()))")
             let y = post.frame.minY
             let up = y > bottom
             let t0 = Date()
             if up { surface.swipeUp(velocity: .slow) } else { surface.swipeDown(velocity: .slow) }
-            swipes += 1
+            gestures += 1; swipes += 1
             settle(0.8)
             let after = post.frame.minY
-            trace.append("gesture \(swipes): swipe \(up ? "up" : "down") on the web view, \(String(format: "%.1f", Date().timeIntervalSince(t0))) s: y \(y) -> \(after)")
+            scrollTrace.append("gesture \(gestures): swipe \(up ? "up" : "down") on the web view, \(String(format: "%.1f", Date().timeIntervalSince(t0))) s: y \(y) -> \(after)")
             if abs(after - y) <= 1 {
                 // A swipe that did not move the post. Run 48563565674 stopped at swipe 11 (post #20 at y 1087, in view) and
                 // run 48920730218 at swipe 10 (post #20 at y 1599, out of view), both iPad English, with more posts below.
                 // In 48920730218 all ten swipes were the same synthesized path (press at the window's centre + 100 pt, drag
                 // 200 pt up in 0.27 s, release), the screen recording shows about 2.2 s of scrolling after each of swipes
                 // 1-9 and none after swipe 10, and the mock's write count stayed 0 (no tap). Why that one swipe was not
-                // turned into a scroll is not known. The recovery below is bounded (2 per call, each must move the post);
-                // runs that never hit a non-moving swipe take exactly the same steps as before.
+                // turned into a scroll is not known. Runs that never hit a non-moving swipe take exactly the same steps.
+                var moved = false
                 if recoveries < 2 {
                     recoveries += 1
-                    let moved = scrollRecovery(app, window, post, y, up: up, swipes + 1, &trace)
-                    swipes += 1
-                    if moved { continue }
+                    settle(1.5)
+                    let late = post.frame.minY
+                    if abs(late - y) > 1 {
+                        lateReads += 1
+                        moved = true
+                        scrollTrace.append("  recovery \(recoveries): no gesture; read again 1.5 s later, moved late: y \(y) -> \(late)")
+                    } else {
+                        // the cap is checked before the drag, so the total never goes past 40
+                        require(gestures < 40, "swipe \(gestures) did not move post #\(n) (y \(y)) and no gesture is left for a recovery drag (\(counts()))")
+                        scrollTrace.append("  recovery \(recoveries): still y \(late) 1.5 s later; drag next")
+                        let navTop = navigationTop(app, window)
+                        let (from, to) = recoveryDrag(window, navTop, up: up)
+                        require(from >= window.minY + 100 && to >= window.minY + 100 && max(from, to) <= navTop - 60,
+                                "recovery drag \(window.midX),\(from) -> \(to) not inside the scroll area (y \(window.minY + 100)...\(navTop - 60))")
+                        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+                        let start = origin.withOffset(CGVector(dx: window.midX, dy: from))
+                        let end = origin.withOffset(CGVector(dx: window.midX, dy: to))
+                        let t1 = Date()
+                        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+                        gestures += 1; drags += 1
+                        settle(0.8)
+                        let dragged = post.frame.minY
+                        moved = abs(dragged - y) > 1
+                        scrollTrace.append("gesture \(gestures): recovery \(recoveries) drag (\(window.midX), \(from)) -> (\(window.midX), \(to)), " +
+                                           "press 0.05 s, hold 0.3 s, navigation top \(navTop), \(String(format: "%.1f", Date().timeIntervalSince(t1))) s: y \(y) -> \(dragged)")
+                    }
                 }
+                if moved { continue }
+                scrollTrace.append("no movement (\(counts())); checking whether post #\(n) is usable where it is")
                 let why = notOperable(app, n, post, window)
-                trace.append("no movement after \(recoveries) recover\(recoveries == 1 ? "y" : "ies"); usable where it is: \(why ?? "yes")")
-                keepTrace()
                 require(why == nil, "swipe \(swipes) did not move post #\(n) (y \(y)), and it cannot be used where it is: \(why ?? "")")
+                scrollTrace.append("usable where it is: \(post.frame)")
                 break
             }
         }
-        trace.append("in place after \(swipes) gesture\(swipes == 1 ? "" : "s") (\(recoveries) recover\(recoveries == 1 ? "y" : "ies")): \(post.frame)")
-        keepTrace()
+        scrollTrace.append("in place: \(post.frame); \(counts())")
+        keepScrollTrace()
         return post
     }
 
-    // After a swipe that did not move post #n (at y): wait 1.5 s and read again (a late scroll counts as movement); if it still
-    // has not moved, one drag of 300 pt on the app column with no fling (press 0.05 s, slow drag, hold 0.3 s before lifting),
-    // from a start point other than the swipe's (70 % / 30 % of the window height, and at least 60 pt above the navigation
-    // bar, which is read from the page). It is a drag on the scroll area, not a tap; a press that somehow became a tap
-    // would show up as a mock write at the next write check. Returns whether the post moved more than 1 pt.
-    private func scrollRecovery(_ app: XCUIApplication, _ window: CGRect, _ post: XCUIElement, _ y: CGFloat, up: Bool,
-                                _ gesture: Int, _ trace: inout [String]) -> Bool {
-        settle(1.5)
-        let late = post.frame.minY
-        if abs(late - y) > 1 {
-            trace.append("  recovery (gesture \(gesture)): moved late, 1.5 s after the swipe: y \(y) -> \(late)")
-            return true
-        }
-        let navTop = navigationTop(app, window)
-        let x = window.midX
+    // The recovery drag: 300 pt on the app column with no fling (pressed 0.05 s, slow, held 0.3 s before lifting), from a start
+    // point other than the swipe's: 70 % of the window height (but at least 60 pt above the navigation top) going up, 30 %
+    // going down. The caller requires both ends inside y 100 ... navigation top - 60. It is a drag on the scroll area, not a
+    // tap; a press that somehow became a tap would show up as a mock write at the next write check.
+    private func recoveryDrag(_ window: CGRect, _ navTop: CGFloat, up: Bool) -> (CGFloat, CGFloat) {
         let from = up ? min(window.minY + window.height * 0.70, navTop - 60) : window.minY + window.height * 0.30
-        let to = up ? from - 300 : from + 300
-        require(from >= window.minY + 100 && to >= window.minY + 100 && max(from, to) <= navTop - 60,
-                "recovery drag \(x),\(from) -> \(to) not inside the scroll area (y \(window.minY + 100)...\(navTop - 60))")
-        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-        let start = origin.withOffset(CGVector(dx: x, dy: from)), end = origin.withOffset(CGVector(dx: x, dy: to))
-        let t0 = Date()
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
-        settle(0.8)
-        let after = post.frame.minY
-        trace.append("  recovery (gesture \(gesture)): drag (\(x), \(from)) -> (\(x), \(to)), press 0.05 s, hold 0.3 s, " +
-                     "\(String(format: "%.1f", Date().timeIntervalSince(t0))) s: y \(y) -> \(after)")
-        return abs(after - y) > 1
+        return (from, up ? from - 300 : from + 300)
+    }
+
+    // Attach the scroll trace once (success here; at a failure, record(_:) calls this) and clear it.
+    private func keepScrollTrace() {
+        guard !scrollTrace.isEmpty else { return }
+        let a = XCTAttachment(string: scrollTrace.joined(separator: "\n"))
+        a.name = scrollTraceName
+        a.lifetime = .keepAlways
+        add(a)
+        scrollTrace = []
     }
 
     // Why post #n cannot be used where it is now, or nil: its text wholly in the window between the top 100 pt and the top of
