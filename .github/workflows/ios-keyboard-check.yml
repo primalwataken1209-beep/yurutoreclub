@@ -118,9 +118,10 @@ jobs:
       # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
       # Stops at the first unexpected failure (setup, export, or a result evaluate.cjs --one does not accept); only the old
       # build's measured zoom defect lets it go on. The steps below still run (if: always()) to record and upload the evidence.
-      # fix-iphone-ja, fix-iphone-en (run 48548034386) and fix-ipad-ja (run 48563565674) are not run again: their passes
-      # (reused/reused.json, hash-pinned) are copied and judged again; the old build's runs have never run and are run here.
-      - name: Keyboard check (fix then target x iPhone and iPad x Japanese and English; 3 fix results reused, up to 5 runs, no retry)
+      # The 4 fix runs are not run again: fix-iphone-ja, fix-iphone-en (run 48548034386), fix-ipad-ja (run 48563565674) and
+      # fix-ipad-en (run 48924058502), hash-pinned in reused/reused.json, are copied and judged again; the old build's runs
+      # have never completed and are run here.
+      - name: Keyboard check (fix then target x iPhone and iPad x Japanese and English; 4 fix results reused, up to 4 runs, no retry)
         run: |
           grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
           xctestrun=$(find "$RUNNER_TEMP/cap-dd/Build/Products" -maxdepth 1 -name '*.xctestrun')

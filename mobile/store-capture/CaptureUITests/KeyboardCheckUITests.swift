@@ -323,13 +323,13 @@ final class KeyboardCheckUITests: XCTestCase {
         launch(app, lang)
     }
 
-    // A tab of the bottom navigation: the one visible button with this text in the bottom 140 pt of the window.
+    // A tab of the bottom navigation: the one visible button labelled as a tab (isTabLabel) in the bottom 140 pt of the window.
     private func openTab(_ app: XCUIApplication, _ label: String) {
         phase = "open tab \(label)"
         let window = windowFrame(app)
         let all = app.buttons.matching(contains(label))
         require(all.firstMatch.waitForExistence(timeout: wait), "tab button \(label)")
-        let tabs = all.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minY >= window.maxY - 140 }
+        let tabs = all.allElementsBoundByIndex.filter { isTabLabel($0.label, label) && $0.isHittable && $0.frame.minY >= window.maxY - 140 }
         require(tabs.count == 1, "expected one \(label) tab, found \(tabs.count)")
         tabs[0].tap()
         settle(1.0)
@@ -570,9 +570,9 @@ final class KeyboardCheckUITests: XCTestCase {
     }
 
     // Top of the fixed bottom navigation, read from the page: the one element that directly holds the profile tab button
-    // (inside the window's bottom 140 pt, as openTab; post authors' "…のプロフィール" buttons further down the page are outside
-    // the window, and one inside that band would make two candidates and stop the test); it must sit on the bottom edge and
-    // hold the tabs (see below). Its top is the highest of its own frame and its children's (the raised "+" button). The landmark's name ("navigation") is not used, as WebKit
+    // (labelled as a tab, isTabLabel, inside the window's bottom 140 pt, as openTab; post authors' "…のプロフィール" buttons
+    // are not tab labels even when they lie behind the bar, as in run 48924058502); it must sit on the bottom edge, be centred
+    // and hold the tabs (see below). No candidate or more than one stops the test. Its top is the highest of its own frame and its children's (the raised "+" button). The landmark's name ("navigation") is not used, as WebKit
     // may localise it. If the bar cannot be found this way the test stops; there is no fixed-margin fallback.
     private func navigationTop(_ app: XCUIApplication, _ window: CGRect) -> CGFloat {
         let roots = app.otherElements.matching(NSPredicate(format: "label == %@", l!.page))
@@ -581,7 +581,7 @@ final class KeyboardCheckUITests: XCTestCase {
         var bars: [XCUIElementSnapshot] = []
         func walk(_ node: XCUIElementSnapshot) {
             for child in node.children {
-                if child.elementType == .button && child.label.contains(l!.profileTab) && child.frame.minY >= window.maxY - 140
+                if child.elementType == .button && isTabLabel(child.label, l!.profileTab) && child.frame.minY >= window.maxY - 140
                     && inside(child.frame, window) { bars.append(node) }
                 walk(child)
             }
@@ -595,8 +595,8 @@ final class KeyboardCheckUITests: XCTestCase {
         // (whose top would be lower than the real bar's) is not taken for it. The button must still end above the bar's top
         // whatever its x, which is stricter than needing to clear the bar's width.
         let tabs = bars[0].children.filter { $0.elementType == .button }.count
-        require(inside(bar, window) && abs(bar.maxY - window.maxY) <= 1 && bar.height <= 200 && tabs >= 4,
-                "the bar holding the \(l!.profileTab) tab is not a bar on the bottom edge with the tabs: \(bar), \(tabs) buttons")
+        require(inside(bar, window) && abs(bar.maxY - window.maxY) <= 1 && bar.height <= 200 && tabs >= 4 && abs(bar.midX - window.midX) <= 1,
+                "the bar holding the \(l!.profileTab) tab is not a centred bar on the bottom edge with the tabs: \(bar), \(tabs) buttons")
         return bars[0].children.reduce(bar.minY) { min($0, $1.frame.minY) }
     }
 
@@ -642,6 +642,14 @@ final class KeyboardCheckUITests: XCTestCase {
     }
 
     private func contains(_ label: String) -> NSPredicate { NSPredicate(format: "label CONTAINS %@", label) }
+    // A bottom-navigation tab's label: exactly one icon, one space and the tab's name ("👤 プロフ", "💬 Community"), as in every
+    // saved tree of the fix and old builds. Run 48924058502 (old build, iPhone, Japanese) showed why "contains" is not enough:
+    // the post author's button "テスト2 Testさんのプロフィール" at y 901 (behind the bar, still in the accessibility tree) also
+    // contains "プロフ", sits in the window's bottom 140 pt, and made a second bar candidate.
+    private func isTabLabel(_ label: String, _ name: String) -> Bool {
+        let parts = label.split(separator: " ", omittingEmptySubsequences: false)
+        return parts.count == 2 && !parts[0].isEmpty && parts[0].count == 1 && String(parts[1]) == name
+    }
     private func inside(_ r: CGRect, _ window: CGRect) -> Bool { !r.isEmpty && window.insetBy(dx: -1, dy: -1).contains(r) }
     private func near(_ a: CGRect, _ b: CGRect) -> Bool { abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 && abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1 }
 

@@ -60,7 +60,7 @@ function runTable(runsDir){
 // The fixed reused set (same as REUSED_RUNS in run-keyboard.sh). The ledger must list exactly these, each once, with
 // "<digits>" exits, a files map with manifest.json and the result, and the kept copies in reused/attachments-<name>/ must be
 // exactly those files with those SHA-256. Any problem invalidates the whole ledger.
-const REUSED_FIXED=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja'];
+const REUSED_FIXED=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en'];
 const REUSED_DIR=path.join(__dirname,'reused');
 function ledger(){
   const t=readText(path.join(REUSED_DIR,'reused.json'));if(t===null)return {error:'reuse ledger missing'};

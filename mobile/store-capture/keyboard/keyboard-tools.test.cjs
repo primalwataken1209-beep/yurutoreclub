@@ -237,11 +237,11 @@ test('evaluate --one: goes on only after a pass (fix) or a decided result (targe
 // ---------- reused results (reused/reused.json: passes of the fix on iPhone from run 48548034386) ----------
 const REUSED=path.join(HERE,'reused');
 const sha=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
-const REUSED_NAMES=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja'];
+const REUSED_NAMES=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en'];
 const reusedRecord=()=>JSON.parse(fs.readFileSync(path.join(REUSED,'reused.json'),'utf8'));
 // Runs dir with the two iPhone fix runs taken from reused/ (as run-keyboard.sh copies them) and the rest synthetic.
 function withReused(spec={},{rows={},mutate=null}={}){
-  const s={...targetZoom(),...spec,'fix-iphone-ja':{notRun:true},'fix-iphone-en':{notRun:true},'fix-ipad-ja':{notRun:true}};
+  const s={...targetZoom(),...spec,'fix-iphone-ja':{notRun:true},'fix-iphone-en':{notRun:true},'fix-ipad-ja':{notRun:true},'fix-ipad-en':{notRun:true}};
   const {d,r}=makeRuns(s);
   for(const name of REUSED_NAMES){
     const a=path.join(r,'attachments-'+name);fs.mkdirSync(a);
@@ -254,11 +254,11 @@ function withReused(spec={},{rows={},mutate=null}={}){
   const e=JSON.parse(fs.readFileSync(path.join(d,'judge','evaluation.json'),'utf8'));
   return {status:p.status,e,r,cat:Object.fromEntries(e.runs.map(x=>[x.name,x.category])),summary:fs.readFileSync(path.join(d,'judge','summary.md'),'utf8')};
 }
-test('reused: the record lists only the three fix runs (iPhone from 48548034386, iPad ja from 48563565674) and its hashes match the files kept here',()=>{
+test('reused: the record lists exactly the four fix runs (iPhone 48548034386, iPad ja 48563565674, iPad en 48924058502) and its hashes match the files kept here',()=>{
   const j=reusedRecord();
   assert.deepEqual(j.runs.map(x=>x.name),REUSED_NAMES);
   const ORIGIN={'fix-iphone-ja':['48548034386','5cdb5b4850e3798c5b23781a87a4502ea33b5885'],'fix-iphone-en':['48548034386','5cdb5b4850e3798c5b23781a87a4502ea33b5885'],
-    'fix-ipad-ja':['48563565674','796f84a11479c9475217f29ab68069c9a4604d07']};
+    'fix-ipad-ja':['48563565674','796f84a11479c9475217f29ab68069c9a4604d07'],'fix-ipad-en':['48924058502','4c500efc20db77b10f67bd9e1178a1864cefcce7']};
   for(const x of j.runs){
     assert.deepEqual([x.run,x.testCommit],ORIGIN[x.name],x.name);
     assert.equal(x.fixSha,'2f047a1798398ab7e87c26cab3410b9a9b280612');assert.equal(x.xcodebuildExit,'0');assert.equal(x.exportExit,'0');
@@ -271,7 +271,8 @@ test('reused: the real iPhone results are judged again as passes, shown as reuse
   const r=withReused();
   for(const n of REUSED_NAMES)assert.equal(r.cat[n],'pass',n);
   assert.equal(r.e.overall,'fix-passed');assert.equal(r.status,0);
-  assert.deepEqual(r.e.reused.map(x=>[x.name,x.run,x.category]),[['fix-iphone-ja','48548034386','pass'],['fix-iphone-en','48548034386','pass'],['fix-ipad-ja','48563565674','pass']]);
+  assert.deepEqual(r.e.reused.map(x=>[x.name,x.run,x.category]),[['fix-iphone-ja','48548034386','pass'],['fix-iphone-en','48548034386','pass'],['fix-ipad-ja','48563565674','pass'],['fix-ipad-en','48924058502','pass']]);
+  assert.match(r.summary,/run 48924058502 の結果を再利用（試験コード 4c500ef/);
   assert.match(r.summary,/run 48563565674 の結果を再利用（試験コード 796f84a/);
   assert.match(r.summary,/今回は実行せず前回の結果を再利用/);assert.match(r.summary,/run 48548034386 の結果を再利用/);
   const one=n=>node('evaluate.cjs',['--one',n,r.r]).status;
@@ -286,8 +287,8 @@ test('reused: a changed file, a missing file, other exits, an unlisted or old-bu
   assert.equal(r.cat['fix-iphone-en'],'infra');
   r=withReused({},{rows:{'fix-iphone-ja':'fix-iphone-ja\treused\t65\t0\n'}});
   assert.equal(r.cat['fix-iphone-ja'],'infra');
-  r=withReused({'fix-ipad-en':{notRun:true}},{rows:{'fix-ipad-en':'fix-ipad-en\treused\t0\t0\n'}});
-  assert.equal(r.cat['fix-ipad-en'],'infra');assert.match(r.e.runs.find(x=>x.name==='fix-ipad-en').reasons.join(' '),/not in the fixed reused set/);
+  // every fix run is in the fixed set now; only old-build runs stay outside (refused below)
+  assert.deepEqual(REUSED_NAMES.slice().sort(),['fix-ipad-en','fix-ipad-ja','fix-iphone-en','fix-iphone-ja']);
   r=withReused({'target-iphone-ja':{notRun:true}},{rows:{'target-iphone-ja':'target-iphone-ja\treused\t0\t0\n'}});
   assert.equal(r.cat['target-iphone-ja'],'infra');assert.match(r.e.runs.find(x=>x.name==='target-iphone-ja').reasons.join(' '),/never reused/);
   assert.equal(r.status,1);
@@ -317,7 +318,7 @@ test('reused: a recorded result that is not a pass is never accepted (a syntheti
 test('reused (Work finding): --reused-exits prints the exits for the fixed two and refuses every broken ledger',()=>{
   const ok=kit().run;
   for(const n of REUSED_NAMES){const p=ok('--reused-exits',n);assert.equal(p.status,0,n);assert.equal(p.stdout,'0\t0');}
-  for(const n of ['fix-ipad-en','target-iphone-ja','target-ipad-ja','nobody'])assert.equal(ok('--reused-exits',n).status,2,n);
+  for(const n of ['target-iphone-ja','target-iphone-en','target-ipad-ja','target-ipad-en','nobody'])assert.equal(ok('--reused-exits',n).status,2,n);
   const rf='43384D1C-095F-4BBC-8AED-C029CB802753.json';
   const broken={
     'ledger missing':d=>fs.unlinkSync(path.join(d,'reused.json')),
@@ -325,7 +326,11 @@ test('reused (Work finding): --reused-exits prints the exits for the fixed two a
     'ledger empty object':d=>fs.writeFileSync(path.join(d,'reused.json'),'{}'),
     'a run listed twice':editLedger(j=>{j.runs.push(j.runs[0]);}),
     'a run missing':editLedger(j=>{j.runs=j.runs.slice(0,1);}),
-    'another run added':editLedger(j=>{j.runs.push({...j.runs[0],name:'fix-ipad-en'});}),
+    'another run added':editLedger(j=>{j.runs.push({...j.runs[0],name:'target-ipad-en'});}),
+    'the iPad en run missing':editLedger(j=>{j.runs=j.runs.filter(x=>x.name!=='fix-ipad-en');}),
+    'iPad en listed twice':editLedger(j=>{j.runs.push({...j.runs.find(x=>x.name==='fix-ipad-en')});}),
+    'kept iPad en result changed':d=>fs.appendFileSync(path.join(d,'attachments-fix-ipad-en','6FAD0F13-BDF2-41C7-961F-5F429B4BA330.json'),' '),
+    'kept iPad en manifest missing':d=>fs.unlinkSync(path.join(d,'attachments-fix-ipad-en','manifest.json')),
     'the iPad ja run missing':editLedger(j=>{j.runs=j.runs.filter(x=>x.name!=='fix-ipad-ja');}),
     'kept iPad ja result changed':d=>fs.appendFileSync(path.join(d,'attachments-fix-ipad-ja','492F7C0C-CA87-4EBF-B99A-6B02FA01668C.json'),' '),
     'old-build run added':editLedger(j=>{j.runs.push({...j.runs[1],name:'target-iphone-en'});}),
@@ -342,11 +347,11 @@ test('reused (Work finding): --reused-exits prints the exits for the fixed two a
     for(const n of REUSED_NAMES){const p=run('--reused-exits',n);assert.equal(p.status,1,why+' '+n);assert.equal(p.stdout,'',why);assert.ok(p.stderr.trim(),why);}
   }
 });
-test('reused (Work finding): run-keyboard.sh takes the fixed two from the ledger or stops, never runs them instead',()=>{
+test('reused (Work finding): run-keyboard.sh takes the fixed runs from the ledger or stops, never runs them instead',()=>{
   const sh=fs.readFileSync(path.join(HERE,'run-keyboard.sh'),'utf8');
   const m=sh.match(/^REUSED_RUNS=" ([a-z -]+) "$/m);assert.ok(m);assert.deepEqual(m[1].split(' '),REUSED_NAMES);
   assert.deepEqual(reusedRecord().runs.map(x=>x.name),m[1].split(' '));
-  const ev=fs.readFileSync(path.join(HERE,'evaluate.cjs'),'utf8');assert.match(ev,/const REUSED_FIXED=\['fix-iphone-ja','fix-iphone-en','fix-ipad-ja'\];/);
+  const ev=fs.readFileSync(path.join(HERE,'evaluate.cjs'),'utf8');assert.match(ev,/const REUSED_FIXED=\['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en'\];/);
   // checked for all before the loop, and in the loop the membership alone decides; a ledger failure is a stop
   assert.match(sh,/for n in \$REUSED_RUNS; do\n  node "\$here\/evaluate\.cjs" --reused-exits "\$n" > \/dev\/null \|\| stop /);
   assert.match(sh,/if \[\[ \$REUSED_RUNS == \*" \$name "\* \]\]; then\n        exits=\$\(node "\$here\/evaluate\.cjs" --reused-exits "\$name"\) \|\| stop /);
@@ -399,4 +404,20 @@ test('reused (Work finding): run-keyboard.sh takes the fixed two from the ledger
   assert.match(swift,/add\(tree\)\n\s*keepScrollTrace\(\)/);
   assert.match(swift,/a\.name = scrollTraceName\n\s*a\.lifetime = \.keepAlways/);
   assert.ok(!/scrollRecovery|keepTrace\(/.test(swift),'old helper gone');
+});test('tab label (run 48924058502): bar and tabs are found by the exact tab label, author buttons never match',()=>{
+  const swift=fs.readFileSync(path.join(HERE,'..','CaptureUITests','KeyboardCheckUITests.swift'),'utf8');
+  assert.match(swift,/private func isTabLabel\(_ label: String, _ name: String\) -> Bool \{\n\s*let parts = label\.split\(separator: " ", omittingEmptySubsequences: false\)\n\s*return parts\.count == 2 && !parts\[0\]\.isEmpty && parts\[0\]\.count == 1 && String\(parts\[1\]\) == name\n/);
+  const nav=swift.slice(swift.indexOf('private func navigationTop'),swift.indexOf('private func navigationTop')+2600);
+  assert.match(nav,/child\.elementType == \.button && isTabLabel\(child\.label, l!\.profileTab\) && child\.frame\.minY >= window\.maxY - 140/);
+  assert.ok(!/label\.contains\(l!\.profileTab\)/.test(swift),'no partial match on the profile tab');
+  assert.match(nav,/require\(bars\.count == 1,/);
+  assert.match(nav,/tabs >= 4 && abs\(bar\.midX - window\.midX\) <= 1,/);
+  assert.match(nav,/return bars\[0\]\.children\.reduce\(bar\.minY\) \{ min\(\$0, \$1\.frame\.minY\) \}/);
+  assert.match(swift,/\.filter \{ isTabLabel\(\$0\.label, label\) && \$0\.isHittable && \$0\.frame\.minY >= window\.maxY - 140 \}\n\s*require\(tabs\.count == 1,/);
+  // same rule in JS on the labels seen in the saved trees
+  const seg=s=>[...new Intl.Segmenter().segment(s)].length;
+  const isTab=(label,name)=>{const p=label.split(' ');return p.length===2&&p[0]!==''&&seg(p[0])===1&&p[1]===name;};
+  for(const [l,n] of [['👤 プロフ','プロフ'],['👤 Profile','Profile'],['💬 みんな','みんな'],['💬 Community','Community']])assert.ok(isTab(l,n),l);
+  for(const [l,n] of [['テスト2 Testさんのプロフィール','プロフ'],["テスト1 Test's profile",'Profile'],['プロフ','プロフ'],['👤 プロフィール','プロフ'],
+    ['👤  プロフ','プロフ'],['👤 プロフ 2','プロフ'],['ab プロフ','プロフ'],['👤 profile','Profile']])assert.ok(!isTab(l,n),l);
 });
