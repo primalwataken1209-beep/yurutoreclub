@@ -1,0 +1,352 @@
+{
+  "checks" : [
+    {
+      "detail" : "yt-mock lang=ja writes=0",
+      "id" : "standInLoaded1",
+      "ok" : true,
+      "phase" : "launch"
+    },
+    {
+      "detail" : "menu buttons inside the window: [(15.0, 707.0, 410.0, 47.0), (15.0, 762.0, 410.0, 47.0), (15.0, 817.0, 410.0, 39.0)]",
+      "id" : "feedMenuShown",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "menu gone after cancel",
+      "id" : "feedMenuClosed",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "post #20 at 351.0, was 351.0",
+      "id" : "feedScrollKeptMenu",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after A1: 0",
+      "id" : "writesA1",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "block confirm inside the window",
+      "id" : "feedBlockShown",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "block confirm gone after cancel",
+      "id" : "feedBlockClosed",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "post #20 at 351.0, was 351.0",
+      "id" : "feedScrollKeptBlock",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after A2: 0",
+      "id" : "writesA2",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "note (15.0, 660.0, 410.0, 91.0), cancel (15.0, 817.0, 410.0, 39.0)",
+      "id" : "feedSheetShown",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "before focus: [\"titleHeight\": 21.0, \"pageWidth\": 440.0, \"windowWidth\": 440.0, \"pageRoots\": 1.0, \"cancelHeight\": 39.0]",
+      "id" : "feedBaselineNotZoomed",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "keyboard exists=true frame=(0.0, 655.0, 440.0, 243.0) keys=35 (first read (0.0, 655.0, 440.0, 243.0))",
+      "id" : "feedKeyboardShown",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "note (18.0, 215.0, 506.0, 113.0), keyboard top 655.0",
+      "id" : "feedFieldAboveKeyboard",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "note value \"test\" (first read \"test\")",
+      "id" : "feedTyped",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "closed by button Done",
+      "id" : "feedKeyboardClosed",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "cancel (18.0, 785.0, 506.0, 49.0) hittable=true",
+      "id" : "feedCancelReachable",
+      "ok" : false,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "report sheet gone after cancel",
+      "id" : "feedSheetClosed",
+      "ok" : false,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "anchor at 211.0, was 351.0",
+      "id" : "feedScrollKept",
+      "ok" : false,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "refused writes in this launch after A3: 0",
+      "id" : "writesA3",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "yt-mock lang=ja writes=0",
+      "id" : "standInLoaded2",
+      "ok" : true,
+      "phase" : "launch"
+    },
+    {
+      "detail" : "block confirm gone after cancel (a sheet behind the profile would not get the tap)",
+      "id" : "profileBlockClosed",
+      "ok" : true,
+      "phase" : "B1 profile block confirm, cancel"
+    },
+    {
+      "detail" : "profile still open",
+      "id" : "profileStillOpen1",
+      "ok" : true,
+      "phase" : "B1 profile block confirm, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after B1: 0",
+      "id" : "writesB1",
+      "ok" : true,
+      "phase" : "B1 profile block confirm, cancel"
+    },
+    {
+      "detail" : "menu cancel inside the window",
+      "id" : "profileMenuShown",
+      "ok" : true,
+      "phase" : "B2 profile post menu, cancel"
+    },
+    {
+      "detail" : "menu gone after cancel",
+      "id" : "profileMenuClosed",
+      "ok" : true,
+      "phase" : "B2 profile post menu, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after B2: 0",
+      "id" : "writesB2",
+      "ok" : true,
+      "phase" : "B2 profile post menu, cancel"
+    },
+    {
+      "detail" : "note (15.0, 660.0, 410.0, 91.0), cancel (15.0, 817.0, 410.0, 39.0)",
+      "id" : "profileSheetShown",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "before focus: [\"cancelHeight\": 39.0, \"pageRoots\": 1.0, \"pageWidth\": 440.0, \"titleHeight\": 21.0, \"windowWidth\": 440.0]",
+      "id" : "profileBaselineNotZoomed",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "keyboard exists=true frame=(0.0, 655.0, 440.0, 243.0) keys=35 (first read (0.0, 655.0, 440.0, 243.0))",
+      "id" : "profileKeyboardShown",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "note (18.0, 215.0, 506.0, 113.0), keyboard top 655.0",
+      "id" : "profileFieldAboveKeyboard",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "note value \"test\" (first read \"test\")",
+      "id" : "profileTyped",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "closed by button Done",
+      "id" : "profileKeyboardClosed",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "cancel (18.0, 785.0, 506.0, 49.0) hittable=true",
+      "id" : "profileCancelReachable",
+      "ok" : false,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "report sheet gone after cancel",
+      "id" : "profileSheetClosed",
+      "ok" : false,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "profile still open",
+      "id" : "profileStillOpen2",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "refused writes in this launch after B3: 0",
+      "id" : "writesB3",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "yt-mock lang=ja writes=0",
+      "id" : "standInLoaded3",
+      "ok" : true,
+      "phase" : "launch"
+    },
+    {
+      "detail" : "step 1 gone after cancel",
+      "id" : "deletion1Closed",
+      "ok" : true,
+      "phase" : "C1 deletion step 1, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after C1: 0",
+      "id" : "writesC1",
+      "ok" : true,
+      "phase" : "C1 deletion step 1, cancel"
+    },
+    {
+      "detail" : "final confirm gone after cancel (its delete button was not tapped)",
+      "id" : "deletion2Closed",
+      "ok" : true,
+      "phase" : "C2 deletion step 2, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after C2: 0",
+      "id" : "writesC2",
+      "ok" : true,
+      "phase" : "C2 deletion step 2, cancel"
+    },
+    {
+      "detail" : "stand-in counted 0 refused writes over the three launches",
+      "id" : "noWrites",
+      "ok" : true,
+      "phase" : "end"
+    }
+  ],
+  "completed" : true,
+  "device" : "iphone",
+  "lang" : "ja",
+  "schema" : "yurutore-keyboard-check-1",
+  "variant" : "target",
+  "window" : {
+    "height" : 956,
+    "width" : 440
+  },
+  "writesTotal" : 0,
+  "zoom" : {
+    "feedAfterKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 440,
+        "titleHeight" : 21,
+        "windowWidth" : 440
+      },
+      "cancelHeightRatio" : 1.2564102564102564,
+      "checkIndex" : 15,
+      "now" : {
+        "cancelHeight" : 49,
+        "pageRoots" : 1,
+        "pageWidth" : 542,
+        "titleHeight" : 27,
+        "windowWidth" : 440
+      },
+      "pageToWindow" : 1.2318181818181819,
+      "titleHeightRatio" : 1.2857142857142858,
+      "verdict" : "zoom"
+    },
+    "feedKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 440,
+        "titleHeight" : 21,
+        "windowWidth" : 440
+      },
+      "cancelHeightRatio" : 1.2564102564102564,
+      "checkIndex" : 12,
+      "now" : {
+        "cancelHeight" : 49,
+        "pageRoots" : 1,
+        "pageWidth" : 542,
+        "titleHeight" : 27,
+        "windowWidth" : 440
+      },
+      "pageToWindow" : 1.2318181818181819,
+      "titleHeightRatio" : 1.2857142857142858,
+      "verdict" : "zoom"
+    },
+    "profileAfterKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 440,
+        "titleHeight" : 21,
+        "windowWidth" : 440
+      },
+      "cancelHeightRatio" : 1.2564102564102564,
+      "checkIndex" : 32,
+      "now" : {
+        "cancelHeight" : 49,
+        "pageRoots" : 1,
+        "pageWidth" : 542,
+        "titleHeight" : 27,
+        "windowWidth" : 440
+      },
+      "pageToWindow" : 1.2318181818181819,
+      "titleHeightRatio" : 1.2857142857142858,
+      "verdict" : "zoom"
+    },
+    "profileKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 440,
+        "titleHeight" : 21,
+        "windowWidth" : 440
+      },
+      "cancelHeightRatio" : 1.2564102564102564,
+      "checkIndex" : 29,
+      "now" : {
+        "cancelHeight" : 49,
+        "pageRoots" : 1,
+        "pageWidth" : 542,
+        "titleHeight" : 27,
+        "windowWidth" : 440
+      },
+      "pageToWindow" : 1.2318181818181819,
+      "titleHeightRatio" : 1.2857142857142858,
+      "verdict" : "zoom"
+    }
+  }
+}

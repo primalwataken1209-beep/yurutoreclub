@@ -234,14 +234,17 @@ test('evaluate --one: goes on only after a pass (fix) or a decided result (targe
   assert.equal(one('target-ipad-en'),0);
   assert.equal(node('evaluate.cjs',['--one','nobody',r]).status,2);
 });
-// ---------- reused results (reused/reused.json: passes of the fix on iPhone from run 48548034386) ----------
+// ---------- reused results (reused/reused.json: 4 fix passes and 3 decided old-build runs, each with its pinned category) ----------
 const REUSED=path.join(HERE,'reused');
 const sha=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
-const REUSED_NAMES=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en'];
+const REUSED_NAMES=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en','target-iphone-ja','target-iphone-en','target-ipad-ja'];
+const PINNED={'fix-iphone-ja':'pass','fix-iphone-en':'pass','fix-ipad-ja':'pass','fix-ipad-en':'pass',
+  'target-iphone-ja':'expected-fail-zoom','target-iphone-en':'expected-fail-zoom','target-ipad-ja':'passed-no-zoom'};
+const FIX_SHA='2f047a1798398ab7e87c26cab3410b9a9b280612',TARGET_SHA='29b54350c5edcf9cbe0c1314f52b005ed0c62446';
 const reusedRecord=()=>JSON.parse(fs.readFileSync(path.join(REUSED,'reused.json'),'utf8'));
-// Runs dir with the two iPhone fix runs taken from reused/ (as run-keyboard.sh copies them) and the rest synthetic.
+// Runs dir with the 7 reused runs taken from reused/ (as run-keyboard.sh copies them) and target-ipad-en synthetic.
 function withReused(spec={},{rows={},mutate=null}={}){
-  const s={...targetZoom(),...spec,'fix-iphone-ja':{notRun:true},'fix-iphone-en':{notRun:true},'fix-ipad-ja':{notRun:true},'fix-ipad-en':{notRun:true}};
+  const s={...targetZoom(),...spec};for(const n of REUSED_NAMES)s[n]={notRun:true};
   const {d,r}=makeRuns(s);
   for(const name of REUSED_NAMES){
     const a=path.join(r,'attachments-'+name);fs.mkdirSync(a);
@@ -254,31 +257,36 @@ function withReused(spec={},{rows={},mutate=null}={}){
   const e=JSON.parse(fs.readFileSync(path.join(d,'judge','evaluation.json'),'utf8'));
   return {status:p.status,e,r,cat:Object.fromEntries(e.runs.map(x=>[x.name,x.category])),summary:fs.readFileSync(path.join(d,'judge','summary.md'),'utf8')};
 }
-test('reused: the record lists exactly the four fix runs (iPhone 48548034386, iPad ja 48563565674, iPad en 48924058502) and its hashes match the files kept here',()=>{
+test('reused: the record lists exactly the 7 decided runs with origin, build, pinned category, and hashes matching the kept files',()=>{
   const j=reusedRecord();
   assert.deepEqual(j.runs.map(x=>x.name),REUSED_NAMES);
+  const T49='49426fa98039c8beb711ad2bc4d10c98cac2307f';
   const ORIGIN={'fix-iphone-ja':['48548034386','5cdb5b4850e3798c5b23781a87a4502ea33b5885'],'fix-iphone-en':['48548034386','5cdb5b4850e3798c5b23781a87a4502ea33b5885'],
-    'fix-ipad-ja':['48563565674','796f84a11479c9475217f29ab68069c9a4604d07'],'fix-ipad-en':['48924058502','4c500efc20db77b10f67bd9e1178a1864cefcce7']};
+    'fix-ipad-ja':['48563565674','796f84a11479c9475217f29ab68069c9a4604d07'],'fix-ipad-en':['48924058502','4c500efc20db77b10f67bd9e1178a1864cefcce7'],
+    'target-iphone-ja':['48927811379',T49],'target-iphone-en':['48927811379',T49],'target-ipad-ja':['48927811379',T49]};
   for(const x of j.runs){
-    assert.deepEqual([x.run,x.testCommit],ORIGIN[x.name],x.name);
-    assert.equal(x.fixSha,'2f047a1798398ab7e87c26cab3410b9a9b280612');assert.equal(x.xcodebuildExit,'0');assert.equal(x.exportExit,'0');
+    assert.deepEqual([x.run,x.testCommit],ORIGIN[x.name],x.name);assert.equal(x.category,PINNED[x.name],x.name);
+    if(x.name.startsWith('fix-')){assert.equal(x.fixSha,FIX_SHA);assert.ok(!('targetSha' in x));}else{assert.equal(x.targetSha,TARGET_SHA);assert.ok(!('fixSha' in x));}
+    assert.equal(x.xcodebuildExit,'0');assert.equal(x.exportExit,'0');
     const dir=path.join(REUSED,'attachments-'+x.name);
     assert.deepEqual(fs.readdirSync(dir).sort(),Object.keys(x.files).sort());
     for(const [f,h] of Object.entries(x.files))assert.equal(sha(fs.readFileSync(path.join(dir,f))),h,f);
   }
 });
-test('reused: the real iPhone results are judged again as passes, shown as reused, and the whole check can pass',()=>{
+test('reused: the 7 real results are judged again as their pinned category, shown as reused, and the whole check can pass',()=>{
   const r=withReused();
-  for(const n of REUSED_NAMES)assert.equal(r.cat[n],'pass',n);
+  for(const n of REUSED_NAMES)assert.equal(r.cat[n],PINNED[n],n);
   assert.equal(r.e.overall,'fix-passed');assert.equal(r.status,0);
-  assert.deepEqual(r.e.reused.map(x=>[x.name,x.run,x.category]),[['fix-iphone-ja','48548034386','pass'],['fix-iphone-en','48548034386','pass'],['fix-ipad-ja','48563565674','pass'],['fix-ipad-en','48924058502','pass']]);
+  assert.deepEqual(r.e.reused.map(x=>[x.name,x.run,x.category]),REUSED_NAMES.map(n=>[n,reusedRecord().runs.find(x=>x.name===n).run,PINNED[n]]));
+  assert.match(r.summary,/target-ipad-ja（run 48927811379、試験コード 49426fa、旧版でも拡大せず全項目合格）/);
+  assert.match(r.summary,/target-iphone-ja（run 48927811379、試験コード 49426fa、旧版の想定不合格（拡大を再現））/);
   assert.match(r.summary,/run 48924058502 の結果を再利用（試験コード 4c500ef/);
   assert.match(r.summary,/run 48563565674 の結果を再利用（試験コード 796f84a/);
   assert.match(r.summary,/今回は実行せず前回の結果を再利用/);assert.match(r.summary,/run 48548034386 の結果を再利用/);
   const one=n=>node('evaluate.cjs',['--one',n,r.r]).status;
   for(const n of REUSED_NAMES)assert.equal(one(n),0,n);
 });
-test('reused: a changed file, a missing file, other exits, an unlisted or old-build run are infrastructure failures',()=>{
+test('reused: a changed file, a missing file, other exits, an unlisted run are infrastructure failures',()=>{
   const res=f=>path.join(f,'attachments-fix-iphone-ja','43384D1C-095F-4BBC-8AED-C029CB802753.json');
   let r=withReused({},{mutate:d=>fs.appendFileSync(res(d),' ')});
   assert.equal(r.cat['fix-iphone-ja'],'infra');assert.match(r.e.runs[0].reasons.join(' '),/differs from the record/);assert.equal(r.status,1);
@@ -287,38 +295,88 @@ test('reused: a changed file, a missing file, other exits, an unlisted or old-bu
   assert.equal(r.cat['fix-iphone-en'],'infra');
   r=withReused({},{rows:{'fix-iphone-ja':'fix-iphone-ja\treused\t65\t0\n'}});
   assert.equal(r.cat['fix-iphone-ja'],'infra');
-  // every fix run is in the fixed set now; only old-build runs stay outside (refused below)
-  assert.deepEqual(REUSED_NAMES.slice().sort(),['fix-ipad-en','fix-ipad-ja','fix-iphone-en','fix-iphone-ja']);
-  r=withReused({'target-iphone-ja':{notRun:true}},{rows:{'target-iphone-ja':'target-iphone-ja\treused\t0\t0\n'}});
-  assert.equal(r.cat['target-iphone-ja'],'infra');assert.match(r.e.runs.find(x=>x.name==='target-iphone-ja').reasons.join(' '),/never reused/);
+  // target-ipad-en (stopped in run 48927811379) is outside the set: marked reused, it is refused
+  r=withReused({'target-ipad-en':{notRun:true}},{rows:{'target-ipad-en':'target-ipad-en\treused\t0\t0\n'}});
+  assert.equal(r.cat['target-ipad-en'],'infra');assert.match(r.e.runs.find(x=>x.name==='target-ipad-en').reasons.join(' '),/not in the fixed reused set/);
   assert.equal(r.status,1);
+  // an old-build kept result changed: infra
+  r=withReused({},{mutate:d=>fs.appendFileSync(path.join(d,'attachments-target-ipad-ja','71A17092-91D7-4BF6-8965-6E09B2EA597C.json'),' ')});
+  assert.equal(r.cat['target-ipad-ja'],'infra');assert.equal(r.status,1);
+  r=withReused({},{rows:{'target-iphone-en':'target-iphone-en\treused\t65\t0\n'}});
+  assert.equal(r.cat['target-iphone-en'],'infra');
 });
 // A copy of evaluate.cjs with its own reused/ (a copy of the real one, then changed by mut) in a temporary directory.
-function kit(mut=()=>{}){
-  const k=path.join(tmp(),'keyboard');fs.mkdirSync(k);fs.copyFileSync(path.join(HERE,'evaluate.cjs'),path.join(k,'evaluate.cjs'));
+// swaps: [old, new] strings replaced in the copied evaluate.cjs (to change a pinned hash in a test of the later checks).
+function kit(mut=()=>{},swaps=[]){
+  const k=path.join(tmp(),'keyboard');fs.mkdirSync(k);
+  let ev=fs.readFileSync(path.join(HERE,'evaluate.cjs'),'utf8');for(const [a,b] of swaps){assert.ok(ev.includes(a));ev=ev.split(a).join(b);}
+  fs.writeFileSync(path.join(k,'evaluate.cjs'),ev);
   fs.cpSync(REUSED,path.join(k,'reused'),{recursive:true});mut(path.join(k,'reused'));
   const run=(...a)=>spawnSync(process.execPath,[path.join(k,'evaluate.cjs'),...a],{encoding:'utf8'});
   return {k,run};
 }
 const editLedger=f=>d=>{const p=path.join(d,'reused.json');const j=JSON.parse(fs.readFileSync(p,'utf8'));f(j);fs.writeFileSync(p,JSON.stringify(j));};
-test('reused: a recorded result that is not a pass is never accepted (a synthetic failing result with matching hashes)',()=>{
-  const rf='43384D1C-095F-4BBC-8AED-C029CB802753.json';let badText;
+test('reused: a fix result that is not a pass is never accepted (a synthetic failing result with matching hashes)',()=>{
+  const rf='43384D1C-095F-4BBC-8AED-C029CB802753.json';
+  const bad=JSON.parse(fs.readFileSync(path.join(REUSED,'attachments-fix-iphone-ja',rf),'utf8'));
+  bad.checks.find(c=>c.id==='writesB2').ok=false;const badText=JSON.stringify(bad);
   const {k,run}=kit(d=>{
-    const p=path.join(d,'attachments-fix-iphone-ja',rf);const bad=JSON.parse(fs.readFileSync(p,'utf8'));
-    bad.checks.find(c=>c.id==='writesB2').ok=false;badText=JSON.stringify(bad);fs.writeFileSync(p,badText);
+    fs.writeFileSync(path.join(d,'attachments-fix-iphone-ja',rf),badText);
     editLedger(j=>{j.runs[0].files[rf]=sha(Buffer.from(badText));})(d);
-  });
+  },[[reusedRecord().runs[0].files[rf],sha(Buffer.from(badText))]]);
   assert.equal(run('--reused-exits','fix-iphone-ja').status,0);
   const r=path.join(path.dirname(k),'runs');fs.mkdirSync(path.join(r,'attachments-fix-iphone-ja'),{recursive:true});
   for(const f of fs.readdirSync(path.join(k,'reused','attachments-fix-iphone-ja')))fs.copyFileSync(path.join(k,'reused','attachments-fix-iphone-ja',f),path.join(r,'attachments-fix-iphone-ja',f));
   fs.writeFileSync(path.join(r,'runs.tsv'),'name\tsetup\txcodebuild_exit\texport_exit\nfix-iphone-ja\treused\t0\t0\n');
   const p=run('--one','fix-iphone-ja',r);
-  assert.equal(p.status,1);assert.match(p.stdout,/infra/);assert.match(p.stdout,/only as a pass/);
+  assert.equal(p.status,1);assert.match(p.stdout,/infra/);assert.match(p.stdout,/only as its pinned category pass/);
 });
-test('reused (Work finding): --reused-exits prints the exits for the fixed two and refuses every broken ledger',()=>{
+// An old-build reused result rewritten (hashes updated in a copied ledger) so that it judges as another category, or as
+// not decided: never accepted, whatever it judges as.
+function rejudgeTarget(name,edit){
+  const files=reusedRecord().runs.find(x=>x.name===name).files;const rf=Object.keys(files).find(f=>f!=='manifest.json');
+  const j0=JSON.parse(fs.readFileSync(path.join(REUSED,'attachments-'+name,rf),'utf8'));edit(j0);const t=JSON.stringify(j0);
+  const {k,run}=kit(d=>{fs.writeFileSync(path.join(d,'attachments-'+name,rf),t);editLedger(l=>{l.runs.find(x=>x.name===name).files[rf]=sha(Buffer.from(t));})(d);},
+    [[files[rf],sha(Buffer.from(t))]]);
+  assert.equal(run('--reused-exits',name).status,0,'ledger itself stays valid');
+  const r=path.join(path.dirname(k),'runs');fs.mkdirSync(path.join(r,'attachments-'+name),{recursive:true});
+  for(const f of fs.readdirSync(path.join(k,'reused','attachments-'+name)))fs.copyFileSync(path.join(k,'reused','attachments-'+name,f),path.join(r,'attachments-'+name,f));
+  fs.writeFileSync(path.join(r,'runs.tsv'),'name\tsetup\txcodebuild_exit\texport_exit\n'+name+'\treused\t0\t0\n');
+  return run('--one',name,r);
+}
+test('reused (Work review): swapping a kept result and its ledger hash together is refused (hashes pinned in evaluate.cjs)',()=>{
+  for(const name of ['fix-ipad-en','target-ipad-ja','target-iphone-en']){
+    const files=reusedRecord().runs.find(x=>x.name===name).files;const rf=Object.keys(files).find(f=>f!=='manifest.json');
+    const t=fs.readFileSync(path.join(REUSED,'attachments-'+name,rf),'utf8').replace('"completed" : true','"completed" : true ');
+    const {run}=kit(d=>{fs.writeFileSync(path.join(d,'attachments-'+name,rf),t);editLedger(l=>{l.runs.find(x=>x.name===name).files[rf]=sha(Buffer.from(t));})(d);});
+    const p=run('--reused-exits',name);assert.equal(p.status,1,name);assert.match(p.stderr,/files in the ledger is not the pinned one/,name);
+  }
+  // other pinned fields edited in the ledger alone
+  const fields={run:'48927811380',testCommit:'973b9d5ab38638088dd8070ace4773aa5bbf5354',appBundleSha256:'0'.repeat(64),xcodebuildExit:'65'};
+  for(const [k,v] of Object.entries(fields)){
+    const {run}=kit(editLedger(l=>{l.runs.find(x=>x.name==='target-iphone-ja')[k]=v;}));
+    const p=run('--reused-exits','target-iphone-ja');assert.equal(p.status,1,k);assert.match(p.stderr,new RegExp(k+' in the ledger is not the pinned one'),k);
+  }
+  const {run}=kit(editLedger(l=>{l.runs[0].note='x';}));assert.equal(run('--reused-exits','fix-iphone-ja').status,1,'extra field');
+});
+test('reused: an old-build result is accepted only as its pinned category (other category, incomplete, write, early failure)',()=>{
+  let p=rejudgeTarget('target-ipad-ja',j=>{j.zoom.feedKeyboard.verdict='zoom';const c=j.checks.find(c=>c.id==='feedCancelReachable');c.ok=false;});
+  assert.equal(p.status,1);assert.match(p.stdout,/infra/);assert.match(p.stdout,/pinned category passed-no-zoom \(judged now: expected-fail-zoom\)/);
+  p=rejudgeTarget('target-iphone-ja',j=>{for(const k of Object.keys(j.zoom))j.zoom[k].verdict='none';for(const c of j.checks)c.ok=true;});
+  assert.equal(p.status,1);assert.match(p.stdout,/pinned category expected-fail-zoom \(judged now: passed-no-zoom\)/);
+  p=rejudgeTarget('target-iphone-en',j=>{j.completed=false;});
+  assert.equal(p.status,1);assert.match(p.stdout,/infra/);
+  p=rejudgeTarget('target-iphone-en',j=>{j.checks.find(c=>c.id==='writesA3').ok=false;});
+  assert.equal(p.status,1);assert.match(p.stdout,/infra/);
+  p=rejudgeTarget('target-iphone-ja',j=>{j.checks.find(c=>c.id==='feedMenuShown').ok=false;});
+  assert.equal(p.status,1);assert.match(p.stdout,/infra/);
+  p=rejudgeTarget('target-ipad-ja',j=>{j.lang='en';});
+  assert.equal(p.status,1);assert.match(p.stdout,/infra/);
+});
+test('reused (Work finding): --reused-exits prints the exits for the fixed runs and refuses every broken ledger',()=>{
   const ok=kit().run;
   for(const n of REUSED_NAMES){const p=ok('--reused-exits',n);assert.equal(p.status,0,n);assert.equal(p.stdout,'0\t0');}
-  for(const n of ['target-iphone-ja','target-iphone-en','target-ipad-ja','target-ipad-en','nobody'])assert.equal(ok('--reused-exits',n).status,2,n);
+  for(const n of ['target-ipad-en','fix-ipad-xx','nobody'])assert.equal(ok('--reused-exits',n).status,2,n);
   const rf='43384D1C-095F-4BBC-8AED-C029CB802753.json';
   const broken={
     'ledger missing':d=>fs.unlinkSync(path.join(d,'reused.json')),
@@ -333,7 +391,20 @@ test('reused (Work finding): --reused-exits prints the exits for the fixed two a
     'kept iPad en manifest missing':d=>fs.unlinkSync(path.join(d,'attachments-fix-ipad-en','manifest.json')),
     'the iPad ja run missing':editLedger(j=>{j.runs=j.runs.filter(x=>x.name!=='fix-ipad-ja');}),
     'kept iPad ja result changed':d=>fs.appendFileSync(path.join(d,'attachments-fix-ipad-ja','492F7C0C-CA87-4EBF-B99A-6B02FA01668C.json'),' '),
-    'old-build run added':editLedger(j=>{j.runs.push({...j.runs[1],name:'target-iphone-en'});}),
+    'old-build run listed twice':editLedger(j=>{j.runs.push({...j.runs.find(x=>x.name==='target-iphone-en')});}),
+    'old-build run missing':editLedger(j=>{j.runs=j.runs.filter(x=>x.name!=='target-ipad-ja');}),
+    'stopped old-build run added':editLedger(j=>{j.runs.push({...j.runs.find(x=>x.name==='target-ipad-ja'),name:'target-ipad-en'});}),
+    'old-build category changed':editLedger(j=>{j.runs.find(x=>x.name==='target-ipad-ja').category='expected-fail-zoom';}),
+    'fix category changed':editLedger(j=>{j.runs[0].category='expected-fail-zoom';}),
+    'category missing':editLedger(j=>{delete j.runs.find(x=>x.name==='target-iphone-ja').category;}),
+    'old-build run with another target build':editLedger(j=>{j.runs.find(x=>x.name==='target-iphone-en').targetSha='2f047a1798398ab7e87c26cab3410b9a9b280612';}),
+    'old-build run marked as a fix build':editLedger(j=>{const x=j.runs.find(x=>x.name==='target-iphone-en');x.fixSha=FIX_SHA;delete x.targetSha;}),
+    'fix run with another fix build':editLedger(j=>{j.runs[1].fixSha=TARGET_SHA;}),
+    'app hash changed':editLedger(j=>{j.runs.find(x=>x.name==='target-ipad-ja').appBundleSha256=j.runs[0].appBundleSha256;}),
+    'source run changed':editLedger(j=>{j.runs.find(x=>x.name==='target-ipad-ja').run='48924058502';}),
+    'fix run also naming a target build':editLedger(j=>{j.runs[1].targetSha=TARGET_SHA;}),
+    'kept old-build result changed':d=>fs.appendFileSync(path.join(d,'attachments-target-iphone-ja','CC2EED80-2A0B-4C84-8AEA-921E891E73AC.json'),' '),
+    'kept old-build manifest missing':d=>fs.unlinkSync(path.join(d,'attachments-target-ipad-ja','manifest.json')),
     'exits missing':editLedger(j=>{delete j.runs[1].exportExit;}),
     'files map missing':editLedger(j=>{delete j.runs[0].files;}),
     'kept result changed':d=>fs.appendFileSync(path.join(d,'attachments-fix-iphone-ja',rf),' '),
@@ -351,12 +422,45 @@ test('reused (Work finding): run-keyboard.sh takes the fixed runs from the ledge
   const sh=fs.readFileSync(path.join(HERE,'run-keyboard.sh'),'utf8');
   const m=sh.match(/^REUSED_RUNS=" ([a-z -]+) "$/m);assert.ok(m);assert.deepEqual(m[1].split(' '),REUSED_NAMES);
   assert.deepEqual(reusedRecord().runs.map(x=>x.name),m[1].split(' '));
-  const ev=fs.readFileSync(path.join(HERE,'evaluate.cjs'),'utf8');assert.match(ev,/const REUSED_FIXED=\['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en'\];/);
+  const ev=fs.readFileSync(path.join(HERE,'evaluate.cjs'),'utf8');assert.match(ev,/const REUSED_FIXED=Object\.keys\(REUSED_EXPECT\);/);
+  const pinned=ev.match(/const REUSED_PIN=(\{[\s\S]*?\}\}\});/);assert.ok(pinned);const pin=Function('return '+pinned[1])();
+  assert.deepEqual(Object.fromEntries(Object.entries(pin).map(([n,p])=>[n,p.category])),PINNED);
+  // the ledger states exactly what is pinned in the code
+  for(const x of reusedRecord().runs){const {name,...rest}=x;assert.deepEqual(rest,pin[name],name);}
+  assert.match(ev,/const FIX_SHA='2f047a1798398ab7e87c26cab3410b9a9b280612',TARGET_SHA='29b54350c5edcf9cbe0c1314f52b005ed0c62446';/);
   // checked for all before the loop, and in the loop the membership alone decides; a ledger failure is a stop
   assert.match(sh,/for n in \$REUSED_RUNS; do\n  node "\$here\/evaluate\.cjs" --reused-exits "\$n" > \/dev\/null \|\| stop /);
   assert.match(sh,/if \[\[ \$REUSED_RUNS == \*" \$name "\* \]\]; then\n        exits=\$\(node "\$here\/evaluate\.cjs" --reused-exits "\$name"\) \|\| stop /);
   assert.ok(!/&& exits=\$\(/.test(sh),'no condition that can fall through to a run');
-});test('iPad fixes in the Swift test: the iPad hide-keyboard key is not used, and the bar is not required to be full width',()=>{
+});test('menu tap (run 48927811379, target-ipad-en A1): one more tap only when the menu did not appear and nothing else changed',()=>{
+  const swift=fs.readFileSync(path.join(HERE,'..','CaptureUITests','KeyboardCheckUITests.swift'),'utf8');
+  const body=swift.match(/private func openMenu\([\s\S]*?\n    \}\n/);assert.ok(body);const b=body[0];
+  // both menu openers go through it; tapButton (exactly one hittable button at the frame) stays the only way to tap
+  assert.match(swift,/private func tapMenu\([^)]*\) \{\n[^\n]*\n        openMenu\(app, frame: frame, /);
+  assert.match(swift,/        openMenu\(app, frame: found\.menu, /);
+  assert.equal((swift.match(/tapButton\(app, label: l!\.menuAria/g)||[]).length,1,'menu tapped only inside openMenu');
+  assert.match(b,/for attempt in 1\.\.\.2 \{/);assert.match(b,/tapButton\(app, label: l!\.menuAria, frame: frame\)/);
+  assert.ok(!/\.tap\(\)|coordinate\(|firstMatch\.tap|swipe|press\(/.test(b),'no other tap, coordinate or gesture');
+  assert.match(b,/if shown \|\| attempt == 2 \{ break \}/);
+  // Work review: 0 writes (before the first tap and now, not only no change), the layer's back-button count, no cancel
+  assert.match(b,/if c != 0 \|\| backsBefore != layerBacks \|\| b != layerBacks \|\| writesBefore != 0 \|\| w != 0 \{/);
+  // Work review: the same post #n in the same layer is looked up again and must be at the same frame, else stop
+  assert.match(b,/let again = resolve\(\)[\s\S]*require\(near\(again, frame\), /);
+  assert.ok(b.indexOf('require(near(again, frame)')<b.lastIndexOf('}\n        keepScrollTrace()'),'checked inside the loop, before the next tap');
+  assert.match(swift,/openMenu\(app, frame: frame, "\\\(phase\), feed post #\\\(n\)", backs: 0\) \{\n            self\.frameBeforePost\(app, n\) \{ \$0\.elementType == \.button && \$0\.label == self\.l!\.menuAria \}\n        \}/);
+  assert.match(swift,/openMenu\(app, frame: found\.menu, "\\\(phase\), profile post #\\\(n\)", backs: 1\) \{ self\.profilePost\(app, n\)\.menu \}/);
+  // Work final note: refused writes before the first tap stop at once; after the (slow) lookup, report/cancel/layer/writes
+  // are checked once more right before the second tap, and a late menu or any change means no second tap
+  assert.match(b,/require\(writesBefore == 0, [^\n]*\n        for attempt in 1\.\.\.2 \{/);
+  assert.match(b,/require\(near\(again, frame\), [^\n]*\n[^\n]*\n            let m2 = menu\.count, c2 = cancels\.count, b2 = backs\.count, w2 = markerWrites\(app\)\n[^\n]*\n            if m2 != 0 \|\| c2 != 0 \|\| b2 != layerBacks \|\| w2 != 0 \{\n[^\n]*\n                break\n            \}\n        \}/);
+  assert.equal((b.match(/tapButton\(/g)||[]).length,1,'one tap call, at the top of the loop');
+  // the record does not claim a cause
+  assert.match(swift,/why the menu did not open is not known \(not shown to be a lost tap, nor a product bug\)/);
+  assert.match(b,/waitForExistence\(timeout: 8\)/);assert.match(b,/keepScrollTrace\(\)/);
+  // the caller's checks are unchanged: the report button is still required with the usual wait
+  assert.match(swift,/tapMenu\(app, forPost: 20\)\n        let menuButtons = \[button\(app, l\.reportPost, exact: false\)/);
+});
+test('iPad fixes in the Swift test: the iPad hide-keyboard key is not used, and the bar is not required to be full width',()=>{
   const swift=fs.readFileSync(path.join(HERE,'..','CaptureUITests','KeyboardCheckUITests.swift'),'utf8');
   assert.match(swift,/private let dismissLabels = \["Done", "完了"\]\n/);
   assert.ok(!/bar\.width >= window\.width/.test(swift));

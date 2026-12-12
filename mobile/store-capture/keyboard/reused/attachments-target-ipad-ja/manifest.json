@@ -1,0 +1,116 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "71A17092-91D7-4BF6-8965-6E09B2EA597C.json",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "keyboard-check-result_0_91F0DFBC-8BAD-4D83-8C75-8D793F40F2CA.json",
+        "timestamp" : 1797049272.704
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "C5E84A2D-2BDA-4C1F-967D-FFE0B441D14C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-C2-final-confirm_0_420A397D-83ED-48C2-8214-AB5119D6C39A.png",
+        "timestamp" : 1797049270.407
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "3D564583-8605-460C-909F-5A0ECC37B03D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-profile-3-after-keyboard_0_541742A7-4DD0-4AFC-88AF-C9B5746D2B3D.png",
+        "timestamp" : 1797049238.813
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "7A1EC897-D92E-4468-88F6-CF5BC68D5046.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-profile-2-keyboard_0_2CC44B57-D854-412E-A597-8380B44689EA.png",
+        "timestamp" : 1797049231.143
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "98A0355A-9BA5-405F-9602-6C4BC4131F28.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-profile-1-before-focus_0_9F59BC8B-F2F4-440B-AD6F-0CD0DBFB98E6.png",
+        "timestamp" : 1797049226.735
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "A85E80B5-69F4-4A25-ADDB-7FCD5B4B2D64.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-B1-block_0_08D5869B-F50B-4B3F-92D9-D4AE6C1FE1A5.png",
+        "timestamp" : 1797049196.23
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "BFF5FABB-8222-4A22-8AAE-2801D7D48750.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "scroll-trace-post-1_0_36EB9FA3-D8A2-41A1-9747-F312891688AB.txt",
+        "timestamp" : 1797049184.494
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "7106A77A-DC82-46A3-8486-CFEBDABFC036.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-feed-3-after-keyboard_0_E227D928-66D3-4617-A4E5-B2B5164E46D3.png",
+        "timestamp" : 1797049164.649
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "328CE209-CE58-4B07-9B61-F36B436E95AD.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-feed-2-keyboard_0_713BDB24-4857-4C80-BD24-C542975D6628.png",
+        "timestamp" : 1797049157.565
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "869913DA-A21D-4420-89CD-7F178BF7AD85.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-feed-1-before-focus_0_B59BE070-0E4F-4915-BC69-686CFC35F22E.png",
+        "timestamp" : 1797049153.138
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "A1AFACFB-7BF1-4968-AFBD-6ACCE30A9777.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "ipad-ja-target-A1-menu_0_2232BBE1-7F09-48E0-BACA-819F1F2C7D6B.png",
+        "timestamp" : 1797049102.866
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "25BB4710-AEB7-4587-A9DA-DB83E118CF08",
+        "deviceName" : "kb-target-ipad-ja",
+        "exportedFileName" : "B81F4DDE-8776-400C-806A-67DDA1A115F0.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "scroll-trace-post-20_0_ACF8F7BF-0F6C-4FD3-B7F8-0E6874F637CC.txt",
+        "timestamp" : 1797049077.979
+      }
+    ],
+    "testIdentifier" : "KeyboardCheckUITests/testKeyboardAndSafetySheets()",
+    "testIdentifierURL" : "test://com.apple.xcode/StoreCapture/CaptureUITests/KeyboardCheckUITests/testKeyboardAndSafetySheets"
+  }
+]

@@ -1,0 +1,352 @@
+{
+  "checks" : [
+    {
+      "detail" : "yt-mock lang=ja writes=0",
+      "id" : "standInLoaded1",
+      "ok" : true,
+      "phase" : "launch"
+    },
+    {
+      "detail" : "menu buttons inside the window: [(271.0, 1127.0, 490.0, 46.0), (271.0, 1182.0, 490.0, 46.0), (271.0, 1237.0, 490.0, 39.0)]",
+      "id" : "feedMenuShown",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "menu gone after cancel",
+      "id" : "feedMenuClosed",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "post #20 at 1012.0, was 1012.0",
+      "id" : "feedScrollKeptMenu",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after A1: 0",
+      "id" : "writesA1",
+      "ok" : true,
+      "phase" : "A1 feed menu, cancel"
+    },
+    {
+      "detail" : "block confirm inside the window",
+      "id" : "feedBlockShown",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "block confirm gone after cancel",
+      "id" : "feedBlockClosed",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "post #20 at 1012.0, was 1012.0",
+      "id" : "feedScrollKeptBlock",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after A2: 0",
+      "id" : "writesA2",
+      "ok" : true,
+      "phase" : "A2 feed block confirm, cancel"
+    },
+    {
+      "detail" : "note (271.0, 1080.0, 490.0, 91.0), cancel (271.0, 1237.0, 490.0, 39.0)",
+      "id" : "feedSheetShown",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "before focus: [\"windowWidth\": 1032.0, \"titleHeight\": 20.0, \"pageWidth\": 1032.0, \"cancelHeight\": 39.0, \"pageRoots\": 1.0]",
+      "id" : "feedBaselineNotZoomed",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "keyboard exists=true frame=(0.0, 1028.0, 1032.0, 345.0) keys=53 (first read (0.0, 1028.0, 1032.0, 345.0))",
+      "id" : "feedKeyboardShown",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "note (271.0, 677.0, 490.0, 91.0), keyboard top 1028.0",
+      "id" : "feedFieldAboveKeyboard",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "note value \"test\" (first read \"test\")",
+      "id" : "feedTyped",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "closed by tap on the sheet title (0 keyboard buttons)",
+      "id" : "feedKeyboardClosed",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "cancel (271.0, 1237.0, 490.0, 39.0) hittable=true",
+      "id" : "feedCancelReachable",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "report sheet gone after cancel",
+      "id" : "feedSheetClosed",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "anchor at 1012.0, was 1012.0",
+      "id" : "feedScrollKept",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "refused writes in this launch after A3: 0",
+      "id" : "writesA3",
+      "ok" : true,
+      "phase" : "A3 feed report sheet, keyboard"
+    },
+    {
+      "detail" : "yt-mock lang=ja writes=0",
+      "id" : "standInLoaded2",
+      "ok" : true,
+      "phase" : "launch"
+    },
+    {
+      "detail" : "block confirm gone after cancel (a sheet behind the profile would not get the tap)",
+      "id" : "profileBlockClosed",
+      "ok" : true,
+      "phase" : "B1 profile block confirm, cancel"
+    },
+    {
+      "detail" : "profile still open",
+      "id" : "profileStillOpen1",
+      "ok" : true,
+      "phase" : "B1 profile block confirm, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after B1: 0",
+      "id" : "writesB1",
+      "ok" : true,
+      "phase" : "B1 profile block confirm, cancel"
+    },
+    {
+      "detail" : "menu cancel inside the window",
+      "id" : "profileMenuShown",
+      "ok" : true,
+      "phase" : "B2 profile post menu, cancel"
+    },
+    {
+      "detail" : "menu gone after cancel",
+      "id" : "profileMenuClosed",
+      "ok" : true,
+      "phase" : "B2 profile post menu, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after B2: 0",
+      "id" : "writesB2",
+      "ok" : true,
+      "phase" : "B2 profile post menu, cancel"
+    },
+    {
+      "detail" : "note (271.0, 1080.0, 490.0, 91.0), cancel (271.0, 1237.0, 490.0, 39.0)",
+      "id" : "profileSheetShown",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "before focus: [\"pageRoots\": 1.0, \"cancelHeight\": 39.0, \"windowWidth\": 1032.0, \"titleHeight\": 20.0, \"pageWidth\": 1032.0]",
+      "id" : "profileBaselineNotZoomed",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "keyboard exists=true frame=(0.0, 1028.0, 1032.0, 345.0) keys=53 (first read (0.0, 1028.0, 1032.0, 345.0))",
+      "id" : "profileKeyboardShown",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "note (271.0, 677.0, 490.0, 91.0), keyboard top 1028.0",
+      "id" : "profileFieldAboveKeyboard",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "note value \"test\" (first read \"test\")",
+      "id" : "profileTyped",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "closed by tap on the sheet title (0 keyboard buttons)",
+      "id" : "profileKeyboardClosed",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "cancel (271.0, 1237.0, 490.0, 39.0) hittable=true",
+      "id" : "profileCancelReachable",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "report sheet gone after cancel",
+      "id" : "profileSheetClosed",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "profile still open",
+      "id" : "profileStillOpen2",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "refused writes in this launch after B3: 0",
+      "id" : "writesB3",
+      "ok" : true,
+      "phase" : "B3 profile report sheet, keyboard"
+    },
+    {
+      "detail" : "yt-mock lang=ja writes=0",
+      "id" : "standInLoaded3",
+      "ok" : true,
+      "phase" : "launch"
+    },
+    {
+      "detail" : "step 1 gone after cancel",
+      "id" : "deletion1Closed",
+      "ok" : true,
+      "phase" : "C1 deletion step 1, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after C1: 0",
+      "id" : "writesC1",
+      "ok" : true,
+      "phase" : "C1 deletion step 1, cancel"
+    },
+    {
+      "detail" : "final confirm gone after cancel (its delete button was not tapped)",
+      "id" : "deletion2Closed",
+      "ok" : true,
+      "phase" : "C2 deletion step 2, cancel"
+    },
+    {
+      "detail" : "refused writes in this launch after C2: 0",
+      "id" : "writesC2",
+      "ok" : true,
+      "phase" : "C2 deletion step 2, cancel"
+    },
+    {
+      "detail" : "stand-in counted 0 refused writes over the three launches",
+      "id" : "noWrites",
+      "ok" : true,
+      "phase" : "end"
+    }
+  ],
+  "completed" : true,
+  "device" : "ipad",
+  "lang" : "ja",
+  "schema" : "yurutore-keyboard-check-1",
+  "variant" : "target",
+  "window" : {
+    "height" : 1376,
+    "width" : 1032
+  },
+  "writesTotal" : 0,
+  "zoom" : {
+    "feedAfterKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "cancelHeightRatio" : 1,
+      "checkIndex" : 15,
+      "now" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "pageToWindow" : 1,
+      "titleHeightRatio" : 1,
+      "verdict" : "none"
+    },
+    "feedKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "cancelHeightRatio" : 1,
+      "checkIndex" : 12,
+      "now" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "pageToWindow" : 1,
+      "titleHeightRatio" : 1,
+      "verdict" : "none"
+    },
+    "profileAfterKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "cancelHeightRatio" : 1,
+      "checkIndex" : 32,
+      "now" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "pageToWindow" : 1,
+      "titleHeightRatio" : 1,
+      "verdict" : "none"
+    },
+    "profileKeyboard" : {
+      "before" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "cancelHeightRatio" : 1,
+      "checkIndex" : 29,
+      "now" : {
+        "cancelHeight" : 39,
+        "pageRoots" : 1,
+        "pageWidth" : 1032,
+        "titleHeight" : 20,
+        "windowWidth" : 1032
+      },
+      "pageToWindow" : 1,
+      "titleHeightRatio" : 1,
+      "verdict" : "none"
+    }
+  }
+}

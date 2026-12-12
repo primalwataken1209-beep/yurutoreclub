@@ -58,7 +58,7 @@ final class KeyboardCheckUITests: XCTestCase {
     private var saved = false
     private var writesBefore = 0
     private var launches = 0
-    private var scrollTrace: [String] = []      // steps of bringPostIntoBand, kept also when a stop happens inside it
+    private var scrollTrace: [String] = []      // steps of bringPostIntoBand / openMenu, kept also when a stop happens inside
     private var scrollTraceName = "scroll-trace"
 
     override func setUpWithError() throws {
@@ -74,7 +74,7 @@ final class KeyboardCheckUITests: XCTestCase {
             tree.name = "failure-accessibility-tree"
             tree.lifetime = .keepAlways
             add(tree)
-            keepScrollTrace()   // a stop inside bringPostIntoBand: its steps so far (nothing when none is open)
+            keepScrollTrace()   // a stop inside bringPostIntoBand or openMenu: its steps so far (nothing when none is open)
             meta["stoppedAt"] = phase
             meta["stopReason"] = issue.compactDescription
             saveResult(completed: false)
@@ -459,7 +459,59 @@ final class KeyboardCheckUITests: XCTestCase {
     // The menu button of post #n: in page order, the one menu button between the previous post's text and #n's text.
     private func tapMenu(_ app: XCUIApplication, forPost n: Int) {
         let frame = frameBeforePost(app, n) { $0.elementType == .button && $0.label == self.l!.menuAria }
-        tapButton(app, label: l!.menuAria, frame: frame)
+        openMenu(app, frame: frame, "\(phase), feed post #\(n)", backs: 0) {
+            self.frameBeforePost(app, n) { $0.elementType == .button && $0.label == self.l!.menuAria }
+        }
+    }
+
+    // Tap the one hittable menu button at this frame (tapButton) and wait for the menu, recognised by its report button.
+    // Run 48927811379 (old build, iPad, English, A1) stopped because the menu never appeared: the tap was synthesized at
+    // (738, 575), the centre of post #20's menu button (727, 565, 21 x 20), the only menu button at that frame (the others at
+    // y 250 and 880); the screen recording shows no change at all for the 7 s after it (no menu, no highlight), while the
+    // same build opened this menu on iPad Japanese and iPhone English. What is recorded is a tap at the right place with no
+    // visible effect; why the menu did not open is not known (not shown to be a lost tap, nor a product bug). In all 28 menu
+    // taps of the 7 decided runs the menu was there at the first check, 2-4 s after the tap.
+    // So: if the menu is not there 8 s after the tap and nothing else changed, tap once more, again the one hittable menu
+    // button at that frame. "Nothing else changed": no cancel button (no sheet or menu open); the layer's number of "back"
+    // buttons (feed 0, profile 1) before the first tap and now; 0 refused writes before the first tap and now; and the menu
+    // button found again now for the same post #n in the same layer (resolve: the caller's own lookup) at the same frame;
+    // if that lookup finds another frame, stop; after it (it takes time) all of this and "no report button" once more, right
+    // before the second tap. Refused writes before the first tap stop at once. Never a third tap, never another element; after a second tap the caller's
+    // checks decide as before (the menu still missing stays a failure). The steps are kept in the attachment
+    // "menu-trace-<phase…>" (at a failure by record(_:)).
+    private func openMenu(_ app: XCUIApplication, frame: CGRect, _ what: String, backs layerBacks: Int, resolve: () -> CGRect) {
+        let menu = app.buttons.matching(contains(l!.reportPost))
+        let cancels = app.buttons.matching(NSPredicate(format: "label == %@", l!.cancel))
+        let backs = app.buttons.matching(NSPredicate(format: "label == %@", l!.back))
+        let backsBefore = backs.count, writesBefore = markerWrites(app)
+        scrollTraceName = "menu-trace-\(what)"
+        scrollTrace = ["\(what): menu button \(frame), \(backsBefore) back buttons, \(writesBefore) refused writes"]
+        require(writesBefore == 0, "\(what): \(writesBefore) refused writes before the menu tap")
+        for attempt in 1...2 {
+            let t0 = Date()
+            tapButton(app, label: l!.menuAria, frame: frame)
+            let shown = menu.firstMatch.waitForExistence(timeout: 8)
+            scrollTrace.append("tap \(attempt) at (\(frame.midX), \(frame.midY)): menu \(shown ? "shown" : "not shown") " +
+                               "\(String(format: "%.1f", Date().timeIntervalSince(t0))) s after the tap began")
+            if shown || attempt == 2 { break }
+            let c = cancels.count, b = backs.count, w = markerWrites(app)
+            scrollTrace.append("  before a second tap: \(c) cancel buttons, \(b) back buttons, \(w) refused writes")
+            if c != 0 || backsBefore != layerBacks || b != layerBacks || writesBefore != 0 || w != 0 {
+                scrollTrace.append("  something else changed (expected 0 cancel, \(layerBacks) back, 0 writes): no second tap")
+                break
+            }
+            let again = resolve()
+            scrollTrace.append("  post's menu button found again at \(again)")
+            require(near(again, frame), "\(what): menu button found again at \(again), not at \(frame); no second tap")
+            // The lookup takes time: right before the second tap, check again (a late menu or anything else: no second tap).
+            let m2 = menu.count, c2 = cancels.count, b2 = backs.count, w2 = markerWrites(app)
+            scrollTrace.append("  right before a second tap: \(m2) report buttons, \(c2) cancel buttons, \(b2) back buttons, \(w2) refused writes")
+            if m2 != 0 || c2 != 0 || b2 != layerBacks || w2 != 0 {
+                scrollTrace.append("  menu appeared late or something else changed: no second tap")
+                break
+            }
+        }
+        keepScrollTrace()
         settle(0.7)
     }
 
@@ -484,8 +536,7 @@ final class KeyboardCheckUITests: XCTestCase {
             found = profilePost(app, n)
             require(abs(found.post.minY - y) > 1, "swipe \(swipes) did not move the profile's post #\(n)")
         }
-        tapButton(app, label: l!.menuAria, frame: found.menu)
-        settle(0.7)
+        openMenu(app, frame: found.menu, "\(phase), profile post #\(n)", backs: 1) { self.profilePost(app, n).menu }
     }
 
     // Frames of the profile's post #n text and of its menu button, found by page order as described above.

@@ -1,0 +1,116 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "EEADDDF3-1763-46B7-B858-9B85A189C082.json",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "keyboard-check-result_0_77B989F4-299C-4CA4-9D4D-0A3688C20D3B.json",
+        "timestamp" : 1797048806.641
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "48A7061B-8372-46E8-ABD1-74471C86C8E1.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-C2-final-confirm_0_99CDF142-5666-4FA0-A4D1-3F460DD4A0E4.png",
+        "timestamp" : 1797048804.579
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "530F9F7A-3537-46E4-8CC8-078D2315815E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-profile-3-after-keyboard_0_88F6BE96-7DE4-4CAB-9E07-F27015113F95.png",
+        "timestamp" : 1797048778.385
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "04E42FAD-4B60-46F0-9969-47DA0245295E.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-profile-2-keyboard_0_2A5F91AE-30C5-4CF2-8485-95DC5E801547.png",
+        "timestamp" : 1797048772.328
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "7954A92E-3D3C-4654-A618-7A14CCB26C98.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-profile-1-before-focus_0_D04522F6-9232-4095-AA0C-24EA5E343C85.png",
+        "timestamp" : 1797048769.133
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "AB57D1C3-BA2D-4392-9DD2-5EE58D621243.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-B1-block_0_2F46B404-3A81-4C1A-B48D-0E0F63F0A517.png",
+        "timestamp" : 1797048744.459
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "2DECC9E4-75FB-4AEA-87A3-A8BC031E68E4.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "scroll-trace-post-1_0_EFC555FC-B817-4CC5-AF6D-CE96AF4487F4.txt",
+        "timestamp" : 1797048734.185
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "C068E63F-7177-4EED-A818-F4633F9DAB30.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-feed-3-after-keyboard_0_5FBC6EBB-B3C6-4A27-8092-0B54E77FB01E.png",
+        "timestamp" : 1797048714.823
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "36AC1A26-4E7B-448A-A660-948FB8A0087F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-feed-2-keyboard_0_FFD7E5CF-D474-405C-8F7C-94CF8E14D5DE.png",
+        "timestamp" : 1797048708.974
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "8B4ED32C-DD01-43AC-A8EE-5A83A9AEF1D6.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-feed-1-before-focus_0_670BE4E6-41D4-4451-880E-00654203CC01.png",
+        "timestamp" : 1797048704.683
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "FD624010-5ADD-4E0D-8D03-BA6F79F4EE41.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "iphone-en-target-A1-menu_0_C01FDBA3-8B67-4D9C-8E60-6DF5C2119BFC.png",
+        "timestamp" : 1797048662.575
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "707D2B3E-CEAE-4FAE-8AC2-670561505443",
+        "deviceName" : "kb-target-iphone-en",
+        "exportedFileName" : "428B708D-5D08-49E7-9F07-1E1FDC28DABE.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "scroll-trace-post-20_0_138E43DA-E6AE-4D30-8D12-1819D61A5B96.txt",
+        "timestamp" : 1797048645.693
+      }
+    ],
+    "testIdentifier" : "KeyboardCheckUITests/testKeyboardAndSafetySheets()",
+    "testIdentifierURL" : "test://com.apple.xcode/StoreCapture/CaptureUITests/KeyboardCheckUITests/testKeyboardAndSafetySheets"
+  }
+]

@@ -19,10 +19,11 @@
 //       zoom (the defect the fix is for). Writes, typing, the stand-in, menus, block confirms, deletion confirms and anything
 //       before the zoom are never excused, and a stop (missing record) is never excused, even after the zoom.
 //     passed-no-zoom: completed, every check ok, all "none" (then the fix may be unnecessary; stated, not hidden)
-// Reused results (reused/reused.json, runs.tsv setup "reused", copied by run-keyboard.sh instead of running): only fix runs
-// listed there once, with the recorded exits, every listed file (manifest and result) matching its SHA-256 and the result
-// being one of them; then judged as above and accepted only as a pass. Anything else about a reused run is an
-// infrastructure failure. Old-build (target) runs are never reused.
+// Reused results (reused/reused.json, runs.tsv setup "reused", copied by run-keyboard.sh instead of running): only the runs
+// of the fixed set REUSED_EXPECT, listed there once, with the build pinned (fix 2f047a1 / old build 29b5435), the recorded
+// exits, every listed file (manifest and result) matching its SHA-256 and the result being one of them; then judged as above
+// and accepted only as the category pinned for that run (fix: pass; the 3 old-build runs decided in run 48927811379: their
+// recorded result). Anything else about a reused run is an infrastructure failure. target-ipad-en is never reused.
 // Overall "fix-passed" (exit 0) needs: block check passed, 0 drops logged during the runs, all 8 runs judged, no
 // infra/keyboard-not-shown, all 4 fix runs pass, all 4 target runs expected-fail-zoom or passed-no-zoom.
 'use strict';
@@ -57,10 +58,24 @@ function runTable(runsDir){
   return rows;
 }
 
-// The fixed reused set (same as REUSED_RUNS in run-keyboard.sh). The ledger must list exactly these, each once, with
-// "<digits>" exits, a files map with manifest.json and the result, and the kept copies in reused/attachments-<name>/ must be
-// exactly those files with those SHA-256. Any problem invalidates the whole ledger.
-const REUSED_FIXED=['fix-iphone-ja','fix-iphone-en','fix-ipad-ja','fix-ipad-en'];
+// The fixed reused set (same as REUSED_RUNS in run-keyboard.sh), pinned here in full, not only by name: each run's source
+// Actions run, test commit, app build (fixSha for a fix run, targetSha for an old-build run; app.bundle.js SHA-256 as in that
+// run's report/variants.json), the one category it must be judged again as (fix: pass; the 3 old-build runs of run
+// 48927811379: their recorded result), its exits and the SHA-256 of each kept file. reused/reused.json must state exactly
+// the same for each, each once (so its data cannot be swapped by editing the ledger and its hashes together), and the kept
+// copies in reused/attachments-<name>/ must be exactly those files with those SHA-256. Any problem invalidates the whole
+// ledger.
+const FIX_SHA='2f047a1798398ab7e87c26cab3410b9a9b280612',TARGET_SHA='29b54350c5edcf9cbe0c1314f52b005ed0c62446';
+const REUSED_PIN={
+  'fix-iphone-ja':{'run':'48548034386','testCommit':'5cdb5b4850e3798c5b23781a87a4502ea33b5885','fixSha':'2f047a1798398ab7e87c26cab3410b9a9b280612','appBundleSha256':'0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d','category':'pass','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'8b12e62ad276843df35ab90585e42781a554735c0cf11550e9ac5835bc8b9000','43384D1C-095F-4BBC-8AED-C029CB802753.json':'914348bfbbee27448ed0cce3fba9d28fbda45fcf49c9b526d09b369a5cbc492a'}},
+  'fix-iphone-en':{'run':'48548034386','testCommit':'5cdb5b4850e3798c5b23781a87a4502ea33b5885','fixSha':'2f047a1798398ab7e87c26cab3410b9a9b280612','appBundleSha256':'0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d','category':'pass','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'5f00dbd6912ae6a8c7eafd3a5f7a98d349980b140069fc240f9669e801ebdb15','C96331A2-4384-40D7-B7C5-4E1F3364A4FB.json':'cd16eb0363ad745214c4e7865f6b1bd9defebecb43ef1150c62073224e1cac75'}},
+  'fix-ipad-ja':{'run':'48563565674','testCommit':'796f84a11479c9475217f29ab68069c9a4604d07','fixSha':'2f047a1798398ab7e87c26cab3410b9a9b280612','appBundleSha256':'0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d','category':'pass','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'81e9f5e200bc06165f903d303a2ea442363fa0fe895bc9fef19396f5d8efe13b','492F7C0C-CA87-4EBF-B99A-6B02FA01668C.json':'049a626aa1309c75ebb23084067dbc2d1af8e76b6753138c53ce1b25a3368f74'}},
+  'fix-ipad-en':{'run':'48924058502','testCommit':'4c500efc20db77b10f67bd9e1178a1864cefcce7','fixSha':'2f047a1798398ab7e87c26cab3410b9a9b280612','appBundleSha256':'0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d','category':'pass','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'236dc7beb7adae7f12c7ca41831752739f19ed1675e1a373483b4a546526fe2b','6FAD0F13-BDF2-41C7-961F-5F429B4BA330.json':'274ae8388f42944b778ae345a71b1a1f0575bb1c0d39ee4ad8f25fc6bf1a64b0'}},
+  'target-iphone-ja':{'run':'48927811379','testCommit':'49426fa98039c8beb711ad2bc4d10c98cac2307f','targetSha':'29b54350c5edcf9cbe0c1314f52b005ed0c62446','appBundleSha256':'03f8deb033d9b65d1277ad09a6d106a3438156ff1975d842f8631d670859448d','category':'expected-fail-zoom','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'dd0124940599b9f55b2a6fa550886a826bb1c775078aace4bb7d49789e6e85a7','CC2EED80-2A0B-4C84-8AEA-921E891E73AC.json':'7e3aca50471a7317fc00b96362e2814268119422889453bdb02e9dc6214a164e'}},
+  'target-iphone-en':{'run':'48927811379','testCommit':'49426fa98039c8beb711ad2bc4d10c98cac2307f','targetSha':'29b54350c5edcf9cbe0c1314f52b005ed0c62446','appBundleSha256':'03f8deb033d9b65d1277ad09a6d106a3438156ff1975d842f8631d670859448d','category':'expected-fail-zoom','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'3eb73ddc9d26a773a031dbcfcc2d0c894fc64daa0846341e788a287745db59c0','EEADDDF3-1763-46B7-B858-9B85A189C082.json':'a32cfe9d4c53f69fe4c59d67446b38d2f4c19cc661f73b1104f71e702e13e90a'}},
+  'target-ipad-ja':{'run':'48927811379','testCommit':'49426fa98039c8beb711ad2bc4d10c98cac2307f','targetSha':'29b54350c5edcf9cbe0c1314f52b005ed0c62446','appBundleSha256':'03f8deb033d9b65d1277ad09a6d106a3438156ff1975d842f8631d670859448d','category':'passed-no-zoom','xcodebuildExit':'0','exportExit':'0','files':{'manifest.json':'2026b7baded762ebeea353c040f241eba290728dbe48f114d7b82ccd05251875','71A17092-91D7-4BF6-8965-6E09B2EA597C.json':'0ee7d798adbb6792e18a48d25ff411fde61b51e00605edcd0f24145a3d5d00ef'}}};
+const REUSED_EXPECT=Object.fromEntries(Object.entries(REUSED_PIN).map(([n,p])=>[n,p.category]));
+const REUSED_FIXED=Object.keys(REUSED_EXPECT);
 const REUSED_DIR=path.join(__dirname,'reused');
 function ledger(){
   const t=readText(path.join(REUSED_DIR,'reused.json'));if(t===null)return {error:'reuse ledger missing'};
@@ -71,6 +86,10 @@ function ledger(){
   const dup=names.filter((n,i)=>names.indexOf(n)!==i);if(dup.length)return {error:'reuse ledger lists a run twice: '+dup.join(' ')};
   if(JSON.stringify([...names].sort())!==JSON.stringify([...REUSED_FIXED].sort()))return {error:'reuse ledger does not list exactly '+REUSED_FIXED.join(' ')+': '+names.join(' ')};
   for(const x of j.runs){
+    const p=REUSED_PIN[x.name],keys=Object.keys(p);
+    if(JSON.stringify(Object.keys(x))!==JSON.stringify(['name',...keys]))return {error:x.name+': ledger fields are not '+keys.join(' ')};
+    for(const k of keys)if(JSON.stringify(x[k])!==JSON.stringify(p[k]))return {error:x.name+': '+k+' in the ledger is not the pinned one'};
+    if((x.fixSha??FIX_SHA)!==FIX_SHA||(x.targetSha??TARGET_SHA)!==TARGET_SHA||!!x.fixSha===!!x.targetSha||!!x.fixSha!==x.name.startsWith('fix-'))return {error:x.name+': build is not the pinned one'};
     if(!/^\d+$/.test(String(x.xcodebuildExit??''))||!/^\d+$/.test(String(x.exportExit??'')))return {error:x.name+': exits missing'};
     if(!x.files||typeof x.files!=='object'||Array.isArray(x.files)||!x.files['manifest.json']||Object.keys(x.files).length<2)return {error:x.name+': files missing from the ledger'};
     const dir=path.join(REUSED_DIR,'attachments-'+x.name);let kept;try{kept=fs.readdirSync(dir).sort();}catch{return {error:x.name+': kept copies missing'};}
@@ -85,7 +104,7 @@ function reusedEntry(name){
 }
 function judge(runsDir,r,row){
   const res=judgeRun(runsDir,r,row);
-  if(res.reused&&res.category!=='pass'){res.reasons.push('a reused result is accepted only as a pass of the fix');res.category='infra';}
+  if(res.reused&&res.category!==REUSED_EXPECT[r.name]){res.reasons.push('a reused result is accepted only as its pinned category '+REUSED_EXPECT[r.name]+' (judged now: '+res.category+')');res.category='infra';}
   return res;
 }
 function judgeRun(runsDir,r,row){
@@ -94,7 +113,6 @@ function judgeRun(runsDir,r,row){
   if(!row)return set('not-run','not run (an earlier run stopped the check, or the step did not reach it)');
   let reused=null;
   if(row.setup==='reused'){
-    if(r.variant!=='fix')return set('infra','old-build runs are never reused');
     if(!REUSED_FIXED.includes(r.name))return set('infra','marked reused but not in the fixed reused set');
     reused=reusedEntry(r.name);
     if(!reused)return set('infra','reuse ledger not valid: '+ledger().error);
@@ -105,7 +123,7 @@ function judgeRun(runsDir,r,row){
       let b;try{b=fs.readFileSync(path.join(runsDir,'attachments-'+r.name,f));}catch{return set('infra','reused file missing: '+f);}
       if(crypto.createHash('sha256').update(b).digest('hex')!==h)return set('infra','reused file differs from the record: '+f);
     }
-    res.reused={run:reused.run,testCommit:reused.testCommit,fixSha:reused.fixSha};
+    res.reused={run:reused.run,testCommit:reused.testCommit,build:reused.fixSha||reused.targetSha};
     res.reasons.push(`run ${reused.run} の結果を再利用（試験コード ${String(reused.testCommit).slice(0,7)}、今回は実行していない）`);
   }else if(row.setup!=='ok')return set('infra','setup '+row.setup);
   if(row.ecode!=='0')return set('infra',`attachment export exit ${row.ecode} (xcodebuild exit ${row.code})`);

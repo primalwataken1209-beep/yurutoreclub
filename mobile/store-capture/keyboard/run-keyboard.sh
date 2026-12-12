@@ -3,10 +3,11 @@
 # software keyboard (no hardware keyboard connected). Order: the fix (2f047a1) first, then the target (29b5435):
 #   fix-iphone-ja fix-iphone-en fix-ipad-ja fix-ipad-en target-iphone-ja target-iphone-en target-ipad-ja target-ipad-en
 # Usage: bash run-keyboard.sh <apps dir with <variant>-<lang>/App.app> <.xctestrun> <simulators.json> <out dir>
-# All four fix runs are not run again: fix-iphone-ja, fix-iphone-en (passes of run 48548034386), fix-ipad-ja (run 48563565674)
-# and fix-ipad-en (run 48924058502), fixed below, kept in reused/ with their ledger reused/reused.json, are copied and judged
-# like a run (see evaluate.cjs), so only the 4 old-build runs are executed. A missing or invalid ledger stops the check; it
-# never falls back to running those four.
+# Seven decided runs are not run again: the 4 fix runs (passes of runs 48548034386, 48563565674, 48924058502) and the
+# old-build runs target-iphone-ja, target-iphone-en (expected-fail-zoom) and target-ipad-ja (passed-no-zoom) of run
+# 48927811379, fixed below, kept in reused/ with their ledger reused/reused.json; they are copied and judged like a run and
+# accepted only as their pinned category (see evaluate.cjs), so only target-ipad-en is executed. A missing or invalid ledger
+# stops the check; it never falls back to running those seven.
 # Stops at the first unexpected failure (no retry): a setup step, the attachment export, or a run that evaluate.cjs --one
 # does not accept (fix: anything but "pass"; target: anything but "expected-fail-zoom" or "passed-no-zoom"). The only failure
 # it goes on after is the old build's measured zoom defect. Every run that ran is recorded in <out>/runs.tsv as
@@ -41,10 +42,10 @@ setup() { # setup <udid> <app>; the last line printed names the failed step
   installed=$(xcrun simctl get_app_container "$udid" club.yurutore.app app) || { echo app-container; return 1; }
   diff -rq "$app/public" "$installed/public" > /dev/null || { echo installed-public-differs; return 1; }
 }
-# Fixed set (same as REUSED_FIXED in evaluate.cjs): these four fix runs are taken from reused/ and are never run here. If the
+# Fixed set (same as REUSED_FIXED in evaluate.cjs): these seven runs are taken from reused/ and are never run here. If the
 # ledger or its files are missing, not valid JSON, list a run twice or another set, or do not match their hashes, the check
 # stops (before any run, and again at the run); there is no fallback to running them.
-REUSED_RUNS=" fix-iphone-ja fix-iphone-en fix-ipad-ja fix-ipad-en "
+REUSED_RUNS=" fix-iphone-ja fix-iphone-en fix-ipad-ja fix-ipad-en target-iphone-ja target-iphone-en target-ipad-ja "
 for n in $REUSED_RUNS; do
   node "$here/evaluate.cjs" --reused-exits "$n" > /dev/null || stop "$n" "reuse ledger or its files not valid (no fallback to running it)"
 done

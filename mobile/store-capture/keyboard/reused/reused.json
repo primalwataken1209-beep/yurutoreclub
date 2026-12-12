@@ -1,11 +1,13 @@
 {
-  "about": "Fix-build results reused instead of running them again: fix-iphone-ja and fix-iphone-en, passes in Actions run 48548034386 (test code 5cdb5b4), fix-ipad-ja, a pass in run 48563565674 (test code 796f84a), and fix-ipad-en, a pass in run 48924058502 (test code 4c500ef); app fix 2f047a1, Xcode 26.6, iOS Simulator 26.5. The files here are byte-for-byte copies of those runs' artifacts (result JSON and attachment manifest; screenshots are not copied) and are pinned by SHA-256. run-keyboard.sh skips these runs and copies the files; evaluate.cjs checks the hashes and the recorded exits, judges them again with the current rules, and accepts them only as a pass of the fix build. Old-build (target) runs are never reused. Reuse rests on this: the test-code changes after 5cdb5b4 do not change what these runs did. iPhone: they closed the keyboard with the accessory bar's Done/完了, still used first, and their navigation bar is full width, which the new bar rule still accepts. fix-ipad-en passed with the scroll code it is reused under (11 swipes, no recovery). All four: the changes after them (feed scroll after a non-moving swipe, scroll recovery, the exact tab label rule of 973b9d5) act only after a non-moving swipe or tighten the tab match to the exact tab label each of these runs tapped; none of these runs hit a non-moving swipe.",
+  "about": "Results reused instead of running them again: fix-iphone-ja and fix-iphone-en, passes in Actions run 48548034386 (test code 5cdb5b4), fix-ipad-ja, a pass in run 48563565674 (test code 796f84a), and fix-ipad-en, a pass in run 48924058502 (test code 4c500ef); app fix 2f047a1, Xcode 26.6, iOS Simulator 26.5. The files here are byte-for-byte copies of those runs' artifacts (result JSON and attachment manifest; screenshots are not copied) and are pinned by SHA-256. run-keyboard.sh skips these runs and copies the files; evaluate.cjs checks the hashes and the recorded exits, judges them again with the current rules, and accepts them only as a pass of the fix build. Old-build (target) runs are never reused. Reuse rests on this: the test-code changes after 5cdb5b4 do not change what these runs did. iPhone: they closed the keyboard with the accessory bar's Done/完了, still used first, and their navigation bar is full width, which the new bar rule still accepts. fix-ipad-en passed with the scroll code it is reused under (11 swipes, no recovery). All four: the changes after them (feed scroll after a non-moving swipe, scroll recovery, the exact tab label rule of 973b9d5) act only after a non-moving swipe or tighten the tab match to the exact tab label each of these runs tapped; none of these runs hit a non-moving swipe. Old-build (29b5435) runs target-iphone-ja and target-iphone-en (expected-fail-zoom: zoom measured at feedKeyboard, only the allowed after-zoom checks failed, writes 0) and target-ipad-ja (passed-no-zoom: 42/42, no zoom, writes 0), all from run 48927811379 (test code 49426fa), are reused with that category pinned; target-ipad-en, which stopped there, is not. The change after 49426fa (one more tap of the same menu button when the menu has not appeared 8 s after a tap and nothing else changed) acts only when a menu did not appear; in all 28 menu taps of these 7 runs the menu was there at the first check, 2-4 s after the tap.",
   "runs": [
     {
       "name": "fix-iphone-ja",
       "run": "48548034386",
       "testCommit": "5cdb5b4850e3798c5b23781a87a4502ea33b5885",
       "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "appBundleSha256": "0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d",
+      "category": "pass",
       "xcodebuildExit": "0",
       "exportExit": "0",
       "files": {
@@ -18,6 +20,8 @@
       "run": "48548034386",
       "testCommit": "5cdb5b4850e3798c5b23781a87a4502ea33b5885",
       "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "appBundleSha256": "0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d",
+      "category": "pass",
       "xcodebuildExit": "0",
       "exportExit": "0",
       "files": {
@@ -30,6 +34,8 @@
       "run": "48563565674",
       "testCommit": "796f84a11479c9475217f29ab68069c9a4604d07",
       "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "appBundleSha256": "0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d",
+      "category": "pass",
       "xcodebuildExit": "0",
       "exportExit": "0",
       "files": {
@@ -42,11 +48,55 @@
       "run": "48924058502",
       "testCommit": "4c500efc20db77b10f67bd9e1178a1864cefcce7",
       "fixSha": "2f047a1798398ab7e87c26cab3410b9a9b280612",
+      "appBundleSha256": "0e20b0994c5c3eed005badbbea4b00dceebcf1014724027ffd16eb5c8f7ccb6d",
+      "category": "pass",
       "xcodebuildExit": "0",
       "exportExit": "0",
       "files": {
         "manifest.json": "236dc7beb7adae7f12c7ca41831752739f19ed1675e1a373483b4a546526fe2b",
         "6FAD0F13-BDF2-41C7-961F-5F429B4BA330.json": "274ae8388f42944b778ae345a71b1a1f0575bb1c0d39ee4ad8f25fc6bf1a64b0"
+      }
+    },
+    {
+      "name": "target-iphone-ja",
+      "run": "48927811379",
+      "testCommit": "49426fa98039c8beb711ad2bc4d10c98cac2307f",
+      "targetSha": "29b54350c5edcf9cbe0c1314f52b005ed0c62446",
+      "appBundleSha256": "03f8deb033d9b65d1277ad09a6d106a3438156ff1975d842f8631d670859448d",
+      "category": "expected-fail-zoom",
+      "xcodebuildExit": "0",
+      "exportExit": "0",
+      "files": {
+        "manifest.json": "dd0124940599b9f55b2a6fa550886a826bb1c775078aace4bb7d49789e6e85a7",
+        "CC2EED80-2A0B-4C84-8AEA-921E891E73AC.json": "7e3aca50471a7317fc00b96362e2814268119422889453bdb02e9dc6214a164e"
+      }
+    },
+    {
+      "name": "target-iphone-en",
+      "run": "48927811379",
+      "testCommit": "49426fa98039c8beb711ad2bc4d10c98cac2307f",
+      "targetSha": "29b54350c5edcf9cbe0c1314f52b005ed0c62446",
+      "appBundleSha256": "03f8deb033d9b65d1277ad09a6d106a3438156ff1975d842f8631d670859448d",
+      "category": "expected-fail-zoom",
+      "xcodebuildExit": "0",
+      "exportExit": "0",
+      "files": {
+        "manifest.json": "3eb73ddc9d26a773a031dbcfcc2d0c894fc64daa0846341e788a287745db59c0",
+        "EEADDDF3-1763-46B7-B858-9B85A189C082.json": "a32cfe9d4c53f69fe4c59d67446b38d2f4c19cc661f73b1104f71e702e13e90a"
+      }
+    },
+    {
+      "name": "target-ipad-ja",
+      "run": "48927811379",
+      "testCommit": "49426fa98039c8beb711ad2bc4d10c98cac2307f",
+      "targetSha": "29b54350c5edcf9cbe0c1314f52b005ed0c62446",
+      "appBundleSha256": "03f8deb033d9b65d1277ad09a6d106a3438156ff1975d842f8631d670859448d",
+      "category": "passed-no-zoom",
+      "xcodebuildExit": "0",
+      "exportExit": "0",
+      "files": {
+        "manifest.json": "2026b7baded762ebeea353c040f241eba290728dbe48f114d7b82ccd05251875",
+        "71A17092-91D7-4BF6-8965-6E09B2EA597C.json": "0ee7d798adbb6792e18a48d25ff411fde61b51e00605edcd0f24145a3d5d00ef"
       }
     }
   ]
