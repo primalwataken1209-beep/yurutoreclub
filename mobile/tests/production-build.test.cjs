@@ -43,7 +43,7 @@ function sourceKeySha(){
 }
 function releaseConfigState(rel,keySha){
   assert.equal(rel.appId,'club.yurutore.app');assert.equal(rel.supabaseRef,'eszheiabjwehcbrteqza');
-  assert.equal(rel.displayNameCandidate,'ゆるトレ倶楽部','the brand name stays recorded as the candidate');
+  assert.equal(rel.displayNameCandidate,'ゆるいっぽ倶楽部','the brand name stays recorded as the candidate');
   if(rel.displayName===null&&rel.publishableKeySha256===null)return 'unapproved';
   assert.equal(typeof rel.displayName,'string','display name approved together with the key');
   assert.ok(rel.displayName===rel.displayName.trim()&&rel.displayName.length>=1&&rel.displayName.length<=30,'display name shape');
@@ -54,19 +54,19 @@ function releaseConfigState(rel,keySha){
 }
 test('the repository keeps the staging display name; production replaces it only in a disposable checkout after approval',()=>{
   const plist=fs.readFileSync(path.join(mobile,'ios/App/App/Info.plist'),'utf8');
-  assert.match(plist,/<key>CFBundleDisplayName<\/key>\s*<string>ゆるトレ倶楽部 STG<\/string>/);
+  assert.match(plist,/<key>CFBundleDisplayName<\/key>\s*<string>ゆるいっぽ倶楽部 STG<\/string>/);
   const rel=JSON.parse(fs.readFileSync(path.join(mobile,'release/ios-production.json'),'utf8'));
   assert.ok(['unapproved','approved'].includes(releaseConfigState(rel,sourceKeySha())));
 });
 test('release config states (fixtures): unapproved and fully approved are accepted; half-filled or wrong values are refused',()=>{
   const sha='c'.repeat(64);
-  const base={appId:'club.yurutore.app',supabaseRef:'eszheiabjwehcbrteqza',displayNameCandidate:'ゆるトレ倶楽部'};
+  const base={appId:'club.yurutore.app',supabaseRef:'eszheiabjwehcbrteqza',displayNameCandidate:'ゆるいっぽ倶楽部'};
   assert.equal(releaseConfigState({...base,displayName:null,publishableKeySha256:null},sha),'unapproved');
-  assert.equal(releaseConfigState({...base,displayName:'ゆるトレ倶楽部',publishableKeySha256:sha},sha),'approved');
-  for(const bad of [{displayName:'ゆるトレ倶楽部',publishableKeySha256:null},{displayName:null,publishableKeySha256:sha},
-    {displayName:'ゆるトレ倶楽部 STG',publishableKeySha256:sha},{displayName:' ゆるトレ倶楽部',publishableKeySha256:sha},
-    {displayName:'ゆるトレ倶楽部',publishableKeySha256:'d'.repeat(64)},{displayName:'ゆるトレ倶楽部',publishableKeySha256:sha.toUpperCase()},
-    {displayName:'ゆるトレ倶楽部',publishableKeySha256:'sb_publishable_not_a_hash'},{displayName:'',publishableKeySha256:sha},
-    {displayName:'ゆるトレ倶楽部',publishableKeySha256:sha,appId:'other.app'},{displayName:'ゆるトレ倶楽部',publishableKeySha256:sha,supabaseRef:'knftduojdalnawvkbelt'}])
+  assert.equal(releaseConfigState({...base,displayName:'ゆるいっぽ倶楽部',publishableKeySha256:sha},sha),'approved');
+  for(const bad of [{displayName:'ゆるいっぽ倶楽部',publishableKeySha256:null},{displayName:null,publishableKeySha256:sha},
+    {displayName:'ゆるいっぽ倶楽部 STG',publishableKeySha256:sha},{displayName:' ゆるいっぽ倶楽部',publishableKeySha256:sha},
+    {displayName:'ゆるいっぽ倶楽部',publishableKeySha256:'d'.repeat(64)},{displayName:'ゆるいっぽ倶楽部',publishableKeySha256:sha.toUpperCase()},
+    {displayName:'ゆるいっぽ倶楽部',publishableKeySha256:'sb_publishable_not_a_hash'},{displayName:'',publishableKeySha256:sha},
+    {displayName:'ゆるいっぽ倶楽部',publishableKeySha256:sha,appId:'other.app'},{displayName:'ゆるいっぽ倶楽部',publishableKeySha256:sha,supabaseRef:'knftduojdalnawvkbelt'}])
     assert.throws(()=>releaseConfigState({...base,...bad},sha),undefined,JSON.stringify(bad));
 });

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   ゆるトレ倶楽部 v50 — 公開リーガルページ共通スクリプト
+   ゆるいっぽ倶楽部 v50 — 公開リーガルページ共通スクリプト
 
    役割は2つだけです。
      1. 運営者名 / 問い合わせ先を「1か所」で管理する（下の YT_LEGAL_CONFIG）
@@ -20,9 +20,9 @@
    【v51.1】法人設立前のため、法人名ではなく「運営事務局」表記を使用。
    ─────────────────────────────────────────────────────────────── */
 var YT_LEGAL_CONFIG = {
-  OPERATOR_NAME_JA: 'ゆるトレ倶楽部運営事務局',
-  OPERATOR_NAME_EN: 'Yurutore Club Management Office',
-  OPERATOR_NAME: 'ゆるトレ倶楽部運営事務局',   // 言語が判定できなかったときの保険
+  OPERATOR_NAME_JA: 'ゆるいっぽ倶楽部運営事務局',
+  OPERATOR_NAME_EN: 'YuruIppo Club Management Office',
+  OPERATOR_NAME: 'ゆるいっぽ倶楽部運営事務局',   // 言語が判定できなかったときの保険
   SUPPORT_EMAIL: 'support.yurutoreclub@gmail.com',
   EFFECTIVE_DATE_JA: '2026年9月8日',
   EFFECTIVE_DATE_EN: 'September 8, 2026'

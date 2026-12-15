@@ -27,7 +27,7 @@ import ios_signing_check as signing
 APP = release.APP
 # Version 1.0 builds 1-3 were used by the staging Beta under the same bundle ID; App Store Connect must still be checked.
 MIN_BUILD = 4
-MARKETING_VERSION = '1.0'
+MARKETING_VERSION = '1.0.1'
 SIGNING_SECRETS = signing.SECRET_NAMES
 UPLOAD_SECRETS = ('ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_PRIVATE_KEY_P8')
 
@@ -49,8 +49,21 @@ def validate_request(env, config):
     return dict(request, build=build)
 
 
+def display_names(name):
+    signing.require(name == 'ゆるいっぽ倶楽部', 'Review localized names before renaming')
+    return {'ja': name, 'en': 'YuruIppo Club'}
+
+
+def localize_names(folder, name):
+    for lang, title in display_names(name).items():
+        path = folder / (lang + '.lproj') / 'InfoPlist.strings'
+        expected = f'"CFBundleDisplayName" = "{title} STG";'
+        signing.require(path.read_text(encoding='utf-8').strip() == expected, 'Unexpected localized staging name')
+        path.write_text(f'"CFBundleDisplayName" = "{title}";\n', encoding='utf-8')
+
+
 def check_marketing_version(project_text):
-    """The project carries exactly one marketing version value, 1.0 (Debug and Release may both state it)."""
+    """The project carries exactly one marketing version value, 1.0.1 (Debug and Release may both state it)."""
     values = set(re.findall(r'MARKETING_VERSION = ([^;]+);', project_text))
     signing.require(values == {MARKETING_VERSION}, 'Marketing version must be ' + MARKETING_VERSION)
 
@@ -171,6 +184,10 @@ def sign_export_verify(mobile, request, config, secret_values, child_env, root, 
     exported = plistlib.loads((app / 'Info.plist').read_bytes())
     release.check_exported_info(exported, name, build)
     check_exported_version(exported)
+    for lang, title in display_names(name).items():
+        strings = app / (lang + '.lproj') / 'InfoPlist.strings'
+        localized = plistlib.loads(signing.run(['/usr/bin/plutil', '-convert', 'xml1', '-o', '-', str(strings)], child_env))
+        signing.require(localized.get('CFBundleDisplayName') == title, 'Wrong localized name')
     # The exported app must carry the production manifest (9 types), never the staging one (12 types).
     release.check_privacy_manifest(plistlib.loads((app / 'PrivacyInfo.xcprivacy').read_bytes()), release.PRODUCTION_PRIVACY_TYPES)
     release.check_production_assets(app / 'public', email_only, key_sha)
@@ -207,6 +224,7 @@ def main(argv=None, env=None):
     check_marketing_version((mobile / 'ios/App/App.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
     plist = mobile / 'ios/App/App/Info.plist'
     plist.write_text(release.patch_display_name(plist.read_text(encoding='utf-8'), request['display_name']), encoding='utf-8')
+    localize_names(plist.parent, request['display_name'])
     release.select_production_privacy(mobile)   # the production manifest replaces the staging one in this disposable checkout
     # Secrets are read only now, after every check that does not need them.
     upload_values = {name: env.pop(name, '') for name in UPLOAD_SECRETS}

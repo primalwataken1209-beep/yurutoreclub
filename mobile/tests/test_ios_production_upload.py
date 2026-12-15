@@ -18,12 +18,12 @@ WORKFLOW = ROOT / '.github' / 'workflows' / 'ios-production-upload.yml'
 STAGING_WORKFLOW = ROOT / '.github' / 'workflows' / 'ios-testflight-upload.yml'
 SHA = 'a' * 40
 KEY_SHA = 'b' * 64
-CONFIG = {'appId': release.APP, 'supabaseRef': release.PRODUCTION_REF, 'displayName': 'ゆるトレ倶楽部', 'publishableKeySha256': KEY_SHA}
+CONFIG = {'appId': release.APP, 'supabaseRef': release.PRODUCTION_REF, 'displayName': 'ゆるいっぽ倶楽部', 'publishableKeySha256': KEY_SHA}
 
 
 def good_env(**over):
     env = dict(YT_PRODUCTION_APPROVAL=release.APPROVAL, YT_REVIEWED_SHA=SHA, GITHUB_SHA=SHA, GITHUB_REF=release.RELEASE_BRANCH,
-               YT_APPROVED_DISPLAY_NAME='ゆるトレ倶楽部', YT_IOS_EMAIL_ONLY='true', GITHUB_ACTIONS='true',
+               YT_APPROVED_DISPLAY_NAME='ゆるいっぽ倶楽部', YT_IOS_EMAIL_ONLY='true', GITHUB_ACTIONS='true',
                YT_MANUAL_RELEASE_CONFIRMED='true', YT_DISTRIBUTION_REVIEWED='true', IOS_BUILD_NUMBER='4', ASC_KEY_ID='ABCDEFGHIJ',
                ASC_ISSUER_ID='00000000-0000-0000-0000-000000000001')
     env.update(over)
@@ -127,7 +127,7 @@ class RequestTests(unittest.TestCase):
                 prod.validate_request(good_env(**{key: bad}), CONFIG)
 
     def test_unapproved_config_is_refused_before_anything(self):
-        for over in ({'displayName': None}, {'publishableKeySha256': None}, {'displayName': 'ゆるトレ倶楽部 STG'}):
+        for over in ({'displayName': None}, {'publishableKeySha256': None}, {'displayName': 'ゆるいっぽ倶楽部 STG'}):
             with self.subTest(over=over), tempfile.TemporaryDirectory() as d:
                 p = Path(d) / 'c.json'
                 p.write_text(json.dumps({**CONFIG, **over}), encoding='utf-8')
@@ -207,15 +207,37 @@ class UploadTests(unittest.TestCase):
 
 
 class VersionTests(unittest.TestCase):
-    def test_repository_project_is_version_1_0(self):
+    def test_localized_names_from_repository(self):
+        with tempfile.TemporaryDirectory() as d:
+            names = {'en': 'YuruIppo Club', 'ja': CONFIG['displayName']}
+            for lang in names:
+                rel = Path(lang + '.lproj') / 'InfoPlist.strings'
+                dst = Path(d) / rel
+                dst.parent.mkdir()
+                dst.write_bytes((ROOT / 'mobile/ios/App/App' / rel).read_bytes())
+            prod.localize_names(Path(d), names['ja'])
+            for lang, expected in names.items():
+                value = (Path(d) / (lang + '.lproj') / 'InfoPlist.strings').read_text(encoding='utf-8')
+                self.assertEqual(value.strip(), f'"CFBundleDisplayName" = "{expected}";')
+
+    def test_reject_unexpected_localization(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'ja.lproj'
+            folder.mkdir()
+            (folder / 'InfoPlist.strings').write_text('unexpected', encoding='utf-8')
+            with self.assertRaises(ValueError):
+                prod.localize_names(Path(d), CONFIG['displayName'])
+
+
+    def test_repository_project_is_version_1_0_1(self):
         prod.check_marketing_version((ROOT / 'mobile/ios/App/App.xcodeproj/project.pbxproj').read_text(encoding='utf-8'))
 
     def test_other_or_mixed_versions_refuse(self):
-        for text in ('MARKETING_VERSION = 1.1;', 'MARKETING_VERSION = 1.0;\nMARKETING_VERSION = 1.0.1;', 'no version'):
+        for text in ('MARKETING_VERSION = 1.0;', 'MARKETING_VERSION = 1.1;', 'MARKETING_VERSION = 1.0;\nMARKETING_VERSION = 1.0.1;', 'no version'):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 prod.check_marketing_version(text)
-        prod.check_exported_version({'CFBundleShortVersionString': '1.0'})
-        for v in ('1.0.0', '1.1', None):
+        prod.check_exported_version({'CFBundleShortVersionString': '1.0.1'})
+        for v in ('1.0', '1.0.0', '1.1', None):
             with self.subTest(v=v), self.assertRaises(ValueError):
                 prod.check_exported_version({'CFBundleShortVersionString': v})
 
@@ -343,8 +365,12 @@ class CleanupTests(unittest.TestCase):
         (mobile / 'ios/App/App').mkdir(parents=True)
         (mobile / release.PRIVACY_IN_PROJECT).write_bytes(STAGING_MANIFEST.read_bytes())
         (mobile / 'ios/App/App.xcodeproj').mkdir(parents=True)
-        (mobile / 'ios/App/App.xcodeproj/project.pbxproj').write_text('MARKETING_VERSION = 1.0;\n', encoding='utf-8')
-        (mobile / 'ios/App/App/Info.plist').write_text('<key>CFBundleDisplayName</key>\n<string>ゆるトレ倶楽部 STG</string>\n', encoding='utf-8')
+        (mobile / 'ios/App/App.xcodeproj/project.pbxproj').write_text('MARKETING_VERSION = 1.0.1;\n', encoding='utf-8')
+        (mobile / 'ios/App/App/Info.plist').write_text('<key>CFBundleDisplayName</key>\n<string>ゆるいっぽ倶楽部 STG</string>\n', encoding='utf-8')
+        for lang, title in prod.display_names(CONFIG['displayName']).items():
+            folder = mobile / 'ios/App/App' / (lang + '.lproj')
+            folder.mkdir(exist_ok=True)
+            (folder / 'InfoPlist.strings').write_text(f'"CFBundleDisplayName" = "{title} STG";\n', encoding='utf-8')
         runner = Path(d) / 'runner'
         runner.mkdir()
         env = good_env(RUNNER_TEMP=str(runner), GITHUB_STEP_SUMMARY=str(Path(d) / 'summary'),
@@ -379,7 +405,7 @@ class CleanupTests(unittest.TestCase):
             for name in prod.SIGNING_SECRETS + prod.UPLOAD_SECRETS:
                 self.assertNotIn(name, env, name + ' left in the environment')
                 self.assertNotIn(name, seen['child_env'], name + ' passed to tools')
-            self.assertIn('ゆるトレ倶楽部', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
+            self.assertIn('ゆるいっぽ倶楽部', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
             self.assertNotIn('STG', (mobile / 'ios/App/App/Info.plist').read_text(encoding='utf-8'))
             self.assertEqual((mobile / release.PRIVACY_IN_PROJECT).read_bytes(), PRODUCTION_MANIFEST.read_bytes(),
                              'the production manifest is in place before signing')

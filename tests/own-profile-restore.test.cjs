@@ -54,17 +54,17 @@ test('row read but no nickname (or no row): the default name is inserted only if
   for(const row of [{nickname:'',hitokoto:null,intro:null,avatar_url:null,fav_acts:[],pace:null,region:null,is_public:true},undefined]){
     const s=await setup(t,{rows:{[ME]:row}});
     const u=s.user();
-    assert.equal(u.name,'ゆるトレ仲間');assert.equal(u.ytGuess,'absent');noPersonal(s,u);
+    assert.equal(u.name,'ゆるいっぽ仲間');assert.equal(u.ytGuess,'absent');noPersonal(s,u);
     const r=await s.w.snsEnsureProfile(ME,u);assert.equal(r.error,null);
     const sent=s.upserts.pop();
-    assert.equal(sent.row.nickname,'ゆるトレ仲間');
+    assert.equal(sent.row.nickname,'ゆるいっぽ仲間');
     assert.deepEqual(sent.options,{onConflict:'id',ignoreDuplicates:true},'insert-only: a row created meanwhile is not overwritten');
   }
 });
 test('read error: nothing is created or overwritten, and the next start reads again',async t=>{
   const s=await setup(t,{readError:{message:'network down'}});
   const u=s.user();
-  assert.equal(u.name,'ゆるトレ仲間');assert.equal(u.ytGuess,true);noPersonal(s,u);
+  assert.equal(u.name,'ゆるいっぽ仲間');assert.equal(u.ytGuess,true);noPersonal(s,u);
   const r=await s.w.snsEnsureProfile(ME,u);
   assert.equal(r.error,null);assert.equal(s.upserts.length,0,'no write while the own row is unknown');
   const again=await setup(t,{rows:{[ME]:{nickname:'ゆるパンダ'}},seed:s.entries()});
@@ -73,7 +73,7 @@ test('read error: nothing is created or overwritten, and the next start reads ag
 test('Google sign-in on a new device: Google name and picture are not used as defaults on the device',async t=>{
   const s=await setup(t,{meta:GOOGLE,readError:{message:'offline'}});
   const u=s.user();
-  assert.equal(u.name,'ゆるトレ仲間');assert.equal(u.avatarUrl,null);noPersonal(s,u);
+  assert.equal(u.name,'ゆるいっぽ仲間');assert.equal(u.avatarUrl,null);noPersonal(s,u);
   // The server row the sign-up trigger made is the user's server profile and is shown as it is.
   const g=await setup(t,{meta:GOOGLE,rows:{[ME]:{nickname:'ぱんだ',avatar_url:null}}});
   assert.equal(g.user().name,'ぱんだ');assert.equal(g.user().avatarUrl,null);
@@ -99,9 +99,9 @@ test('switching accounts while the first read is pending: the late answer never 
   // B's own read fails, so B is still waiting for its profile when A's answer arrives.
   const s=await setup(t,{rows:{[ME]:{nickname:'Aさん'}},failIds:[OTHER],read:id=>id===ME?held:null});
   await s.switchTo(OTHER);
-  assert.equal(s.user(OTHER).name,'ゆるトレ仲間');assert.equal(s.user(OTHER).ytGuess,true);
+  assert.equal(s.user(OTHER).name,'ゆるいっぽ仲間');assert.equal(s.user(OTHER).ytGuess,true);
   release();await settle();
-  assert.equal(s.user(OTHER).name,'ゆるトレ仲間');assert.doesNotMatch(JSON.stringify(s.user(OTHER)),/Aさん/);
+  assert.equal(s.user(OTHER).name,'ゆるいっぽ仲間');assert.doesNotMatch(JSON.stringify(s.user(OTHER)),/Aさん/);
   assert.equal(s.upserts.filter(x=>x.row.id===OTHER).length,0);
 });
 // A device whose profile is still a default (onboarding not finished, or the last read failed) can hold older local values.
@@ -134,9 +134,9 @@ test('A then B then A: an older answer for A never replaces the newer one',async
   await s.switchTo(OTHER);
   s.rows[ME]={nickname:'',hitokoto:'new A'};   // A's row changed on another device meanwhile
   await s.switchTo(ME);
-  assert.equal(s.user().name,'ゆるトレ仲間');assert.equal(s.user().bio,'new A');
+  assert.equal(s.user().name,'ゆるいっぽ仲間');assert.equal(s.user().bio,'new A');
   release();await settle();
-  assert.equal(s.user().name,'ゆるトレ仲間','the first, older answer is dropped');assert.equal(s.user().bio,'new A');
+  assert.equal(s.user().name,'ゆるいっぽ仲間','the first, older answer is dropped');assert.equal(s.user().bio,'new A');
   assert.doesNotMatch(JSON.stringify(s.user(OTHER)),/A old|new A/);
 });
 test('a device that already has a profile does not read the server profile again',async t=>{
