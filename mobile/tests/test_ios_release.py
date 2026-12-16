@@ -52,7 +52,7 @@ class ReleaseConfigTests(unittest.TestCase):
         # approval commit (both valid: load_config accepts it). A half-filled config makes load_config raise, failing this test.
         repo = json.loads(release.CONFIG.read_text(encoding='utf-8'))
         # The brand name is only a candidate: it would pass the name rules, but the guard stays closed while displayName is null.
-        self.assertEqual(release.approved_display_name(repo['displayNameCandidate']), 'ゆるトレ倶楽部')
+        self.assertEqual(release.approved_display_name(repo['displayNameCandidate']), 'ゆるいっぽ倶楽部')
         if repo['displayName'] is None and repo['publishableKeySha256'] is None:
             with self.assertRaises(ValueError):
                 release.load_config()
@@ -66,7 +66,7 @@ class ReleaseConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / 'c.json'
             f.write_text(json.dumps(dict(appId=release.APP, supabaseRef=release.PRODUCTION_REF, displayName=None,
-                                         displayNameCandidate='ゆるトレ倶楽部', publishableKeySha256=None)), encoding='utf-8')
+                                         displayNameCandidate='ゆるいっぽ倶楽部', publishableKeySha256=None)), encoding='utf-8')
             with self.assertRaises(ValueError):
                 release.load_config(f)
             with mock.patch.object(release, 'CONFIG', f), mock.patch.dict(os.environ, env(), clear=True), \
@@ -75,7 +75,7 @@ class ReleaseConfigTests(unittest.TestCase):
 
     def test_display_name_rules(self):
         self.assertEqual(release.approved_display_name(NAME), NAME)
-        for bad in [None, '', ' x', 'x ', 'a' * 31, 'ゆるトレ倶楽部 STG', 'App stg', 'App Staging', 'a<b', 'a"b', 'a\nb', 7]:
+        for bad in [None, '', ' x', 'x ', 'a' * 31, 'ゆるいっぽ倶楽部 STG', 'App stg', 'App Staging', 'a<b', 'a"b', 'a\nb', 7]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 release.approved_display_name(bad)
 
@@ -203,8 +203,8 @@ class DisplayNameTests(unittest.TestCase):
         self.assertIn('<key>ITSAppUsesNonExemptEncryption</key>', out)
 
     def test_patch_refuses_unexpected_input(self):
-        for text, name in [(self.plist, 'App STG'), (self.plist.replace('ゆるトレ倶楽部 STG', 'Other'), NAME),
-                           (self.plist + '<key>CFBundleDisplayName</key><string>ゆるトレ倶楽部 STG</string>', NAME),
+        for text, name in [(self.plist, 'App STG'), (self.plist.replace('ゆるいっぽ倶楽部 STG', 'Other'), NAME),
+                           (self.plist + '<key>CFBundleDisplayName</key><string>ゆるいっぽ倶楽部 STG</string>', NAME),
                            (self.plist.replace('<key>CFBundleDisplayName</key>', '<key>X</key>'), NAME)]:
             with self.subTest(name=name), self.assertRaises(ValueError):
                 release.patch_display_name(text, name)
@@ -212,7 +212,7 @@ class DisplayNameTests(unittest.TestCase):
     def test_exported_info(self):
         good = dict(CFBundleIdentifier=release.APP, CFBundleVersion='4', CFBundleDisplayName=NAME, ITSAppUsesNonExemptEncryption=False)
         release.check_exported_info(good, NAME, '4')
-        for kw in [dict(CFBundleDisplayName='ゆるトレ倶楽部 STG'), dict(CFBundleDisplayName='Other'), dict(CFBundleVersion='3'),
+        for kw in [dict(CFBundleDisplayName='ゆるいっぽ倶楽部 STG'), dict(CFBundleDisplayName='Other'), dict(CFBundleVersion='3'),
                    dict(CFBundleIdentifier='other.app'), dict(ITSAppUsesNonExemptEncryption=None)]:
             with self.subTest(kw=kw), self.assertRaises(ValueError):
                 release.check_exported_info(dict(good, **kw), NAME, '4')

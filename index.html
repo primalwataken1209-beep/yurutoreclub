@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>ゆるトレ倶楽部</title>
-<!-- ゆるトレ倶楽部 v44 — ログアウト後にiPhone/Androidが2台同時表示される問題の修正 -->
+<title>ゆるいっぽ倶楽部</title>
+<!-- ゆるいっぽ倶楽部 v44 — ログアウト後にiPhone/Androidが2台同時表示される問題の修正 -->
 <!-- デバイスプレビューは開発環境(localhost)＋?preview=1 のときだけ。本番では絶対に表示されない -->
 <meta name="app-build" content="v44"/>
 
@@ -245,7 +245,7 @@ label.lbl{font-size:12px;font-weight:700;color:#4a8878;margin-bottom:5px;display
 @keyframes pandaPop{0%{opacity:0;transform:scale(.65) rotate(-8deg)}70%{transform:scale(1.08) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes pandaFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(8deg)}}
 
-/* === ゆるトレパンダ表情パーツ v2 === */
+/* === ゆるいっぽパンダ表情パーツ v2 === */
 .panda-mascot{position:relative;width:72px;height:78px;display:inline-block;animation:pandaPop .32s ease;filter:drop-shadow(0 5px 8px rgba(58,45,35,.10));--eyeY:18px;--eyeRotL:12deg;--eyeRotR:-12deg;--mouthW:12px;--mouthH:7px;--mouthBorder:3px;--pawL:10px;--pawR:10px;--pawY:42px;--pawRotL:-25deg;--pawRotR:25deg;}
 .panda-sm{width:54px;height:58px;transform:scale(.86);transform-origin:center;}
 .panda-xs{width:40px;height:43px;transform:scale(.64);transform-origin:center;}
@@ -546,7 +546,7 @@ label.lbl{font-size:12px;font-weight:700;color:#4a8878;margin-bottom:5px;display
   box-shadow:0 4px 14px rgba(20,80,68,0.08);
 }
 
-/* ゆるトレ語録リアクション */
+/* ゆるいっぽ語録リアクション */
 .reaction-panel{margin-top:10px;padding:10px;border-radius:16px;background:linear-gradient(135deg,#fffdf7,#f4fffb);border:1.5px solid #e3f2ec;}
 .reaction-title{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#6a8f84;margin-bottom:8px;letter-spacing:.03em;}
 .reaction-title span{background:#ffefc7;color:#b77a00;border-radius:999px;padding:2px 7px;font-size:10px;}
@@ -2027,7 +2027,7 @@ ja:{
     ret7:'久しぶりでも大丈夫。戻ってきた時点で勝ち！',
     ret3:'少し空いても、再開できる人がいちばん強いよ',
     retStreak7:'7日以上継続中！今日は軽めでも流れは切れないよ',
-    retStreak3:'いい流れきてる！でも無理しないのがゆるトレ流',
+    retStreak3:'いい流れきてる！でも無理しないのがゆるいっぽ流',
     retDefault:'今日は「やる気が出たら」でOK。開いた時点で一歩前進！',
     lv4:'ゆる仙人', lv4next:'もう“続ける人”側にいるよ',
     lv3:'ゆる達人', lv3next:'次は14日継続でゆる仙人！',
@@ -2071,7 +2071,7 @@ ja:{
     needLoginPost:'投稿するにはログインしてね🐼', needLoginReact:'リアクションするにはログインしてね🐼',
     needLoginComment:'コメントするにはログインしてね🐼', needLoginFollow:'フォローするにはログインしてね🐼',
     needText:'ひとことか運動の種類を選んでね🐼', needComment:'コメントを入力してね🐼', noSelfFollow:'自分はフォローできないよ🐼',
-    friend:'ゆるトレ仲間', guestOnly:'体験版だから、いまは自分の記録だけに残したよ🐼',
+    friend:'ゆるいっぽ仲間', guestOnly:'体験版だから、いまは自分の記録だけに残したよ🐼',
     reactions:'ゆるリアクション', commentsBtn:'💬 応援コメント',
     postedTL:'タイムラインに投稿したよ ✨',
     /* 【v51.2】SNS投稿写真 */
@@ -2200,12 +2200,12 @@ ja:{
     blockListLoad:'よみこみ中…'
   },
   lang:{label:'言語 / Language', ja:'日本語', en:'English', switchAria:'言語を切り替える'},
-  brand:{name:'ゆるトレ倶楽部', badge:'🐼 ゆるトレ倶楽部', panjiro:'パンジロー'},
+  brand:{name:'ゆるいっぽ倶楽部', badge:'🐼 ゆるいっぽ倶楽部', panjiro:'パンジロー'},
   welcome:{
     lead:'ピザもラーメンも楽しみながら、褒められてゆるく続ける運動アプリ。',
-    srTitle:'今日もちょっと動いた。それで十分。パンジローと、ゆるトレ倶楽部。',
+    srTitle:'今日もちょっと動いた。それで十分。パンジローと、ゆるいっぽ倶楽部。',
     ctaStart:'無料ではじめる', ctaTrial:'まずは体験してみる', ctaLogin:'ログイン・新規登録はこちら',
-    toRegister:'登録へ進む', imgAlt:'ゆるトレパンダ',
+    toRegister:'登録へ進む', imgAlt:'ゆるいっぽパンダ',
     s1tag:'STEP 1', s1title:'今日の気分を選ぶ', s1text:'元気でも、疲れててもOK。まずは気分をポチッ。パンダが今日のペースを一緒に考えるよ。',
     s2tag:'STEP 2', s2title:'ゆるミッションに挑戦', s2text:'1日3分からで大丈夫。できたらパンダポイントとごほうびが育つよ。',
     s3tag:'STEP 3', s3title:'パンダルームを楽しむ', s3text:'運動・会話・写真・タイムカプセルで家具や思い出が増えていくよ。'
@@ -2224,7 +2224,7 @@ ja:{
     google:'Googleでログイン', trial:'メール設定はあとで、体験版で始める', toRegisterScreen:'登録画面へ'
   },
   onboard:{
-    c1title:'今日もちょっと動いた。それで十分。\nパンジローと、ゆるトレ倶楽部。',
+    c1title:'今日もちょっと動いた。それで十分。\nパンジローと、ゆるいっぽ倶楽部。',
     c1text:'頑張りすぎなくていい。褒められながら、ちょっとだけ健康になろう。', c1btn:'はじめる',
     c2title:'疲れた日も、\n食べすぎた日も大丈夫。',
     c2text:'パンダ相談室が、今日の気分に合わせてやさしく声をかけるよ。', c2btn:'次へ',
@@ -2298,7 +2298,7 @@ ja:{
     oneline:'ひとこと（任意）', onelinePh:'未記入でもOK',
     favActs:'好きな運動（複数OK・任意）', pace:'活動ペース（任意）', area:'居住地域（任意・都道府県まで）',
     publicOn:'プロフィールを公開する', publicSub:'オフにすると、他の人にはニックネームだけ表示されるよ',
-    edit:'編集', keepGoing:'🐼 ゆるトレ継続中',
+    edit:'編集', keepGoing:'🐼 ゆるいっぽ継続中',
     statDays:'継続日数', statCount:'運動回数', statCheer:'応援した数',
     recent:'📝 最近の記録', logout:'ログアウト', photoChange:'📷 写真を変更', photoDelete:'画像を削除する',
     charsLeft:'あと{n}文字', publicAria:'公開設定', saving:'保存中…', save:'保存',
@@ -2362,7 +2362,7 @@ en:{
     needLoginPost:'Log in to post 🐼', needLoginReact:'Log in to react 🐼',
     needLoginComment:'Log in to comment 🐼', needLoginFollow:'Log in to follow 🐼',
     needText:'Add a few words or pick an activity 🐼', needComment:'Write a comment first 🐼', noSelfFollow:"You can't follow yourself 🐼",
-    friend:'Yurutore friend', guestOnly:'You are in trial mode, so this stayed in your own logs 🐼',
+    friend:'YuruIppo friend', guestOnly:'You are in trial mode, so this stayed in your own logs 🐼',
     reactions:'Gentle reactions', commentsBtn:'💬 Comments',
     postedTL:'Shared to the timeline ✨',
     /* v51.2: photos in posts */
@@ -2490,10 +2490,10 @@ en:{
     blockListLoad:'Loading…'
   },
   lang:{label:'Language', ja:'日本語', en:'English', switchAria:'Switch language'},
-  brand:{name:'Yurutore Club', badge:'🐼 Yurutore Club', panjiro:'Panjiro'},
+  brand:{name:'YuruIppo Club', badge:'🐼 YuruIppo Club', panjiro:'Panjiro'},
   welcome:{
     lead:'Pizza, ramen and all. A gentle fitness app that cheers you on instead of pushing you.',
-    srTitle:"You moved today. That's enough. Panjiro and the Yurutore Club.",
+    srTitle:"You moved today. That's enough. Panjiro and the YuruIppo Club.",
     ctaStart:'Start for free', ctaTrial:'Just look around first', ctaLogin:'Log in or sign up',
     toRegister:'Continue to sign up', imgAlt:'Panjiro the panda',
     s1tag:'STEP 1', s1title:'Pick how you feel', s1text:"Great day or rough day, both are fine. Just tap a mood and Panjiro will find today's pace with you.",
@@ -2514,7 +2514,7 @@ en:{
     google:'Continue with Google', trial:'Skip email, just try it out', toRegisterScreen:'Go to sign up'
   },
   onboard:{
-    c1title:"You moved today. That's enough.\nPanjiro and the Yurutore Club.",
+    c1title:"You moved today. That's enough.\nPanjiro and the YuruIppo Club.",
     c1text:'No need to push. Get a little healthier while someone cheers you on.', c1btn:'Start',
     c2title:'Tired days and\nate-too-much days are fine.',
     c2text:'The Panda Room listens and says something kind, whatever mood you are in.', c2btn:'Next',
@@ -2721,7 +2721,7 @@ const MOODS=[
    label_en:'Good!',tone_en:'Feeling it',message_en:'Nice energy today. Use a little of it 🐼✨',goal_en:'Add 3 minutes to whatever you do'},
   {id:'tired',emoji:'😵',panda:'tired',label:'疲れた…',tone:'ゆるっといこ',message:'無理しなくて大丈夫〜。開いただけで、もうえらいよ〜',goal:'肩回し30秒か深呼吸だけ',cat:'stretch',
    label_en:'Tired…',tone_en:'Take it easy',message_en:'No need to push. You showed up, and that already counts 🐼',goal_en:'30 seconds of shoulder rolls, or just breathe'},
-  {id:'sleepy',emoji:'😴',panda:'sleepy',label:'眠い…',tone:'軽めでOK',message:'ねむねむモード…。今日は軽めでOK〜。寝る準備もゆるトレだよ💤',goal:'寝る前ストレッチ1分',cat:'stretch',
+  {id:'sleepy',emoji:'😴',panda:'sleepy',label:'眠い…',tone:'軽めでOK',message:'ねむねむモード…。今日は軽めでOK〜。寝る準備もゆるいっぽだよ💤',goal:'寝る前ストレッチ1分',cat:'stretch',
    label_en:'Sleepy…',tone_en:'Light is fine',message_en:'Sleepy mode. Light is perfect today. Getting ready for bed counts too 💤',goal_en:'One minute of stretching before bed'},
   {id:'ate',emoji:'🍜',panda:'food',label:'食べすぎた！',tone:'チャラでOK',message:'おいしいものは正義〜。3分歩けば今日は大勝利🍜',goal:'食後に3分だけ歩く',cat:'walk',
    label_en:'Ate too much!',tone_en:'All square',message_en:'Tasty things are never wrong. A 3-minute walk and today is a win 🍜',goal_en:'A 3-minute walk after eating'},
@@ -2741,7 +2741,7 @@ function pandaEmotion({moodId,streak=0,visits=1,todayDone=false,isComeback=false
   const band=timeBand();
   if(todayDone)return{variant:'done',title:'ごきげんパンダ',tag:'記録完了！',line:'気持ちよかった〜！今日の記録ありがとう。ゆるパンダ、かなり喜んでるよ〜',tip:'今日はもう合格。追加するならストレッチ1分だけでOK',bg:'linear-gradient(135deg,#fff7d8,#e9fff5)',border:'#f0d98c'};
   if(isComeback)return{variant:'comeback',title:'おかえりパンダ',tag:'待ってたよ〜',line:'少し空いても大丈夫。また来てくれたのが一番うれしいよ。',tip:'今日は30秒だけで十分。戻れた自分を褒めよう',bg:'linear-gradient(135deg,#fff1ed,#fff8e8)',border:'#ffc9b5'};
-  if(moodId==='sleepy'||band==='late')return{variant:'sleepy',title:'ねむねむパンダ',tag:'回復優先',line:'ねむねむモード…。今日は軽めでOK〜。寝る準備も立派なゆるトレだよ。',tip:'おすすめは寝る前ストレッチ1分だけ',bg:'linear-gradient(135deg,#eef4ff,#fff7fb)',border:'#cbd8ff'};
+  if(moodId==='sleepy'||band==='late')return{variant:'sleepy',title:'ねむねむパンダ',tag:'回復優先',line:'ねむねむモード…。今日は軽めでOK〜。寝る準備も立派なゆるいっぽだよ。',tip:'おすすめは寝る前ストレッチ1分だけ',bg:'linear-gradient(135deg,#eef4ff,#fff7fb)',border:'#cbd8ff'};
   if(moodId==='tired')return{variant:'tired',title:'よりそいパンダ',tag:'ゆるっといこ',line:'疲れてるのに開いたの、ほんと偉い。無理しなくて大丈夫〜',tip:'肩回し・深呼吸・水を飲むだけでも勝ち',bg:'linear-gradient(135deg,#f2fff9,#fffdf4)',border:'#cfeee0'};
   if(moodId==='ate')return{variant:'food',title:'もぐもぐパンダ',tag:'罪悪感ゼロ',line:'おいしいものは正義〜。動いたらチャラだよ〜！',tip:'食後に3分だけ歩くか、記録だけ残そう',bg:'linear-gradient(135deg,#fff7e8,#fff1f1)',border:'#ffd79d'};
   if(streak>=7)return{variant:'crown',title:'常連パンダ',tag:'かなり継続中',line:'このペース、もう習慣の入口にいるよ。無理せず続けるのが強い！',tip:'今日は流れを切らない程度に軽くでOK',bg:'linear-gradient(135deg,#eafff6,#f2fff0)',border:'#b7ead2'};
@@ -2816,7 +2816,7 @@ const DAILY_SUPPORT={
     {goal:'フォームを意識する',word:'今日は丁寧ランニングDAY✨'},
     {goal:'景色を楽しむ',word:'タイムより景色派でもいい🐼'},
     {goal:'少し汗をかく',word:'今日もちゃんと動けてえらい！'},
-    {goal:'明日も走れる程度にする',word:'燃え尽きないのが“ゆるトレ流”🏃'},
+    {goal:'明日も走れる程度にする',word:'燃え尽きないのが“ゆるいっぽ流”🏃'},
   ],
   gym:[
     {goal:'行けたら100点',word:'ジム来ただけで強い！'},
@@ -2864,7 +2864,7 @@ const DAILY_SUPPORT={
     {goal:'ファミチキを食べる',word:'タンパク質だから実質トレーニング🐼'},
     {goal:'ゲームで夜更かしする🎮',word:'ラスボス前で寝れない！'},
     {goal:'何もしない',word:'逆に高度な技かもしれない…'},
-    {goal:'好き勝手に生きる',word:'ゆるトレは自由でOK🐼'},
+    {goal:'好き勝手に生きる',word:'ゆるいっぽは自由でOK🐼'},
   ],
 };
 
@@ -2895,7 +2895,7 @@ const DAILY_365_MESSAGES = [
   "雨の日は室内ストレッチでOK☔ 🐼",
   "梅雨は気分も重くて普通だよ 🐼",
   "湿気に負けず深呼吸だけ 🐼",
-  "暑い日は涼しい場所でゆるトレ☀️ 🐼",
+  "暑い日は涼しい場所でゆるいっぽ☀️ 🐼",
   "夏は水分補給も運動の仲間 🐼",
   "汗をかく前に休んでもOK 🐼",
   "真夏は無理しないのが正解 🐼",
@@ -3073,46 +3073,46 @@ const DAILY_365_MESSAGES = [
   "ごほうび先行でもOK。無理しないでね",
   "自分のペースがいちばん。無理しないでね",
   "ゆるパンダは今日も味方。無理しないでね",
-  "今日は1分だけでも勝ち。ゆるトレ的には満点",
-  "昨日より一歩で十分。ゆるトレ的には満点",
-  "開いただけでえらい。ゆるトレ的には満点",
-  "深呼吸できたら合格。ゆるトレ的には満点",
-  "歩けたら天才、歩けなくても大丈夫。ゆるトレ的には満点",
-  "体を伸ばせたら優勝。ゆるトレ的には満点",
-  "ゆるく続ける人が最強。ゆるトレ的には満点",
-  "休むのも立派な作戦。ゆるトレ的には満点",
-  "食べた分、幸せも増えた。ゆるトレ的には満点",
-  "ラーメンは明日の元気。ゆるトレ的には満点",
-  "ピザの日も人生には必要。ゆるトレ的には満点",
-  "水を一口飲んだら健康ポイント。ゆるトレ的には満点",
-  "肩を回したらもう前進。ゆるトレ的には満点",
-  "今日は自分に甘くてOK。ゆるトレ的には満点",
-  "三日坊主でも四日目に戻れば勝ち。ゆるトレ的には満点",
-  "サボっても帰ってきたら大優勝。ゆるトレ的には満点",
-  "5分歩けば伝説。ゆるトレ的には満点",
-  "布団から出ただけでえらい。ゆるトレ的には満点",
-  "完璧じゃなくて続くほうが強い。ゆるトレ的には満点",
-  "ゆっくりでも前進。ゆるトレ的には満点",
-  "小さな運動が未来を変える。ゆるトレ的には満点",
-  "今日の自分を責めない。ゆるトレ的には満点",
-  "軽めに動く日も大切。ゆるトレ的には満点",
-  "食後の3分散歩で実質勝利。ゆるトレ的には満点",
-  "気分が乗らない日こそ30秒。ゆるトレ的には満点",
-  "夜は整えるだけでOK。ゆるトレ的には満点",
-  "朝に伸びたら一日が始まる。ゆるトレ的には満点",
-  "疲れた日は回復のプロ。ゆるトレ的には満点",
-  "スマホ置いて首を回そう。ゆるトレ的には満点",
-  "階段1回でこっそり勝利。ゆるトレ的には満点",
-  "コンビニまで歩いたら英雄。ゆるトレ的には満点",
-  "ストレッチだけでも十分。ゆるトレ的には満点",
-  "ジムに行けたら拍手。ゆるトレ的には満点",
-  "家トレ1回で花丸。ゆるトレ的には満点",
-  "ランニングはゆっくりでOK。ゆるトレ的には満点",
-  "今日は心のウォーミングアップ。ゆるトレ的には満点",
-  "笑えたらそれも健康。ゆるトレ的には満点",
-  "ごほうび先行でもOK。ゆるトレ的には満点",
-  "自分のペースがいちばん。ゆるトレ的には満点",
-  "ゆるパンダは今日も味方。ゆるトレ的には満点",
+  "今日は1分だけでも勝ち。ゆるいっぽ的には満点",
+  "昨日より一歩で十分。ゆるいっぽ的には満点",
+  "開いただけでえらい。ゆるいっぽ的には満点",
+  "深呼吸できたら合格。ゆるいっぽ的には満点",
+  "歩けたら天才、歩けなくても大丈夫。ゆるいっぽ的には満点",
+  "体を伸ばせたら優勝。ゆるいっぽ的には満点",
+  "ゆるく続ける人が最強。ゆるいっぽ的には満点",
+  "休むのも立派な作戦。ゆるいっぽ的には満点",
+  "食べた分、幸せも増えた。ゆるいっぽ的には満点",
+  "ラーメンは明日の元気。ゆるいっぽ的には満点",
+  "ピザの日も人生には必要。ゆるいっぽ的には満点",
+  "水を一口飲んだら健康ポイント。ゆるいっぽ的には満点",
+  "肩を回したらもう前進。ゆるいっぽ的には満点",
+  "今日は自分に甘くてOK。ゆるいっぽ的には満点",
+  "三日坊主でも四日目に戻れば勝ち。ゆるいっぽ的には満点",
+  "サボっても帰ってきたら大優勝。ゆるいっぽ的には満点",
+  "5分歩けば伝説。ゆるいっぽ的には満点",
+  "布団から出ただけでえらい。ゆるいっぽ的には満点",
+  "完璧じゃなくて続くほうが強い。ゆるいっぽ的には満点",
+  "ゆっくりでも前進。ゆるいっぽ的には満点",
+  "小さな運動が未来を変える。ゆるいっぽ的には満点",
+  "今日の自分を責めない。ゆるいっぽ的には満点",
+  "軽めに動く日も大切。ゆるいっぽ的には満点",
+  "食後の3分散歩で実質勝利。ゆるいっぽ的には満点",
+  "気分が乗らない日こそ30秒。ゆるいっぽ的には満点",
+  "夜は整えるだけでOK。ゆるいっぽ的には満点",
+  "朝に伸びたら一日が始まる。ゆるいっぽ的には満点",
+  "疲れた日は回復のプロ。ゆるいっぽ的には満点",
+  "スマホ置いて首を回そう。ゆるいっぽ的には満点",
+  "階段1回でこっそり勝利。ゆるいっぽ的には満点",
+  "コンビニまで歩いたら英雄。ゆるいっぽ的には満点",
+  "ストレッチだけでも十分。ゆるいっぽ的には満点",
+  "ジムに行けたら拍手。ゆるいっぽ的には満点",
+  "家トレ1回で花丸。ゆるいっぽ的には満点",
+  "ランニングはゆっくりでOK。ゆるいっぽ的には満点",
+  "今日は心のウォーミングアップ。ゆるいっぽ的には満点",
+  "笑えたらそれも健康。ゆるいっぽ的には満点",
+  "ごほうび先行でもOK。ゆるいっぽ的には満点",
+  "自分のペースがいちばん。ゆるいっぽ的には満点",
+  "ゆるパンダは今日も味方。ゆるいっぽ的には満点",
   "今日は1分だけでも勝ち。ちゃんと積み上がってる",
   "昨日より一歩で十分。ちゃんと積み上がってる",
   "開いただけでえらい。ちゃんと積み上がってる",
@@ -4030,7 +4030,7 @@ const PRAISE_MESSAGES={
     '歩いた分だけ、ちゃんとリフレッシュできてるよ！',
     'ナイスおさんぽ！パンダも後ろでついて行ってた🐼',
     '今日も“0じゃない”のが本当に偉い！',
-    '景色見ながら歩くの、最高のゆるトレだね🌿',
+    '景色見ながら歩くの、最高のゆるいっぽだね🌿',
     '疲れる前に終われたのもセンスある！',
     '今日の君、ちゃんと健康ポイント積んでる✨',
   ],
@@ -4091,7 +4091,7 @@ const PRAISE_MESSAGES={
     'ゲームしながらでもアプリ開いたの偉い🎮',
     'Netflix止まらない日、あるよね📺',
     '今日は布団が離してくれなかったか〜🐼',
-    'アイス食べながら見るゆるトレ、最高🍨',
+    'アイス食べながら見るゆるいっぽ、最高🍨',
     '戻ってきてくれただけでパンダ大歓喜🐼🎉',
   ],
 };
@@ -4173,7 +4173,7 @@ const PJ_BY_ACT={
   stretch:{id:'act_stretch',anim:'stretch',pose:'normal',tag:'ストレッチ',props:{top:'🧘'},lines:['のび〜〜〜🐼'],lines_en:['Streeeetch 🐼'],alt:[['体ほぐしただけでも','大成功！']],alt_en:[['Stretching counts too.','Nicely done.']]},
   gym:    {id:'act_gym',    anim:'lift',   pose:'normal',tag:'ジム',      props:{l:'🏋️',r:'💪'},lines:['筋肉さん、','おつかれさまです！'],lines_en:['Dear muscles,','thank you for today.'],alt:[['ガチ勢……じゃなくて、','ゆる勢発見！']],alt_en:[['Not a hardcore type…','an easygoing one. Perfect.']]},
   home:   {id:'act_home',   anim:'tiny',   pose:'normal',tag:'自宅トレ',  props:{r:'🏠'},lines:['家でやったの！？','それ一番えらいやつ！'],lines_en:['At home?','That one is the hardest.'],alt:[['おうちでこっそり、','一番むずかしいのに！']],alt_en:[['Quietly, at home.','Seriously impressive.']]},
-  other:  {id:'act_other',  anim:'guts',   pose:'happy', tag:'ゆるトレ',  props:{top:'✨'},lines:['何したかより、','動いたことが大事！'],lines_en:['What you did matters less','than that you moved.'],alt:[['それも立派な','ゆるトレだよ〜']],alt_en:[['That is proper','Yurutore too 🐼']]},
+  other:  {id:'act_other',  anim:'guts',   pose:'happy', tag:'ゆるいっぽ',  props:{top:'✨'},lines:['何したかより、','動いたことが大事！'],lines_en:['What you did matters less','than that you moved.'],alt:[['それも立派な','ゆるいっぽだよ〜']],alt_en:[['That is proper','YuruIppo too 🐼']]},
 };
 
 /* 時間帯リアクション（4種） */
@@ -4334,8 +4334,8 @@ const YURU_REACTIONS=[
     label_en:'So proud!',      line_en:'So proud of you! Panda saw that little step 🐼'},
   {key:'ramen',emoji:'🍜',label:'飯テロ',line:'これは飯テロ認定！おいしく食べたら明日ちょい活で優勝🍜',
     label_en:'Food flex',      line_en:'Official food flex! Enjoy it, then a little move tomorrow = a win 🍜'},
-  {key:'zero',emoji:'🔥',label:'実質ゼロ',line:'動いたから実質ゼロ！ゆるトレ的には完全勝利🔥',
-    label_en:'Basically zero', line_en:"You moved, so it basically cancels out! That's a Yurutore win 🔥"},
+  {key:'zero',emoji:'🔥',label:'実質ゼロ',line:'動いたから実質ゼロ！ゆるいっぽ的には完全勝利🔥',
+    label_en:'Basically zero', line_en:"You moved, so it basically cancels out! That's a YuruIppo win 🔥"},
   {key:'night',emoji:'🌙',label:'深夜部',line:'深夜部、入部確認！無理せずゆるくいこ〜🌙',
     label_en:'Night crew',     line_en:"Welcome to the Night Crew! Keep it easy and don't overdo it 🌙"},
   {key:'yuru',emoji:'😴',label:'ゆるくいこ〜',line:'今日はゆるくて大正解。休む勇気もトレーニング😴',
@@ -5526,7 +5526,7 @@ function rewardInfo(state,streak){
   if(streak>=100)return {rank:'legend',emoji:'👑',title:'王冠パンダ',title_en:'Crown Panjiro',label:'100日級の常連さん',label_en:'A 100-day regular',next:'次は365日の思い出づくり',color:'#f2c94c'};
   if(streak>=30)return {rank:'scarf',emoji:'🧣',title:'マフラーパンダ',title_en:'Scarf Panjiro',label:'30日継続のごほうび',label_en:'A reward for 30 days',next:'次は100日で王冠パンダ',color:'#ff8aa0'};
   if(streak>=7)return {rank:'cheek',emoji:'🌸',title:'ほっぺピンクパンダ',title_en:'Pink-cheeked Panjiro',label:'7日継続のごほうび',label_en:'A reward for 7 days',next:'次は30日でマフラー追加',color:'#ff9bb2'};
-  if(total>=1)return {rank:'normal',emoji:'🐼',title:'ゆるトレパンダ',title_en:'Yurutore Panjiro',label:'はじめの一歩達成',label_en:'First step done',next:'7日続くと、ほっぺがピンクに',color:'#4DB89E'};
+  if(total>=1)return {rank:'normal',emoji:'🐼',title:'ゆるいっぽパンダ',title_en:'YuruIppo Panjiro',label:'はじめの一歩達成',label_en:'First step done',next:'7日続くと、ほっぺがピンクに',color:'#4DB89E'};
   return {rank:'baby',emoji:'🥚',title:'たまごパンダ',title_en:'Egg Panjiro',label:'これから育つよ',label_en:'Growing from here',next:'最初の記録でパンダ誕生',color:'#9bb8b0'};
 }
 function plantInfo(streak,total){
@@ -6988,16 +6988,16 @@ const PANDA_CHAT_REPLIES = {
     "今日は休む才能を発揮する日〜。ストレッチは明日の自分に丸投げOK",
     "今日は休む才能を発揮する日〜。今日は充電日でいこう",
     "今日は休む才能を発揮する日〜。パンダも隣でゴロゴロするね",
-    "肩の力を抜いたら、それだけでゆるトレ成功。深呼吸3回だけしよ🐼",
-    "肩の力を抜いたら、それだけでゆるトレ成功。水を一口飲んで優勝☕",
-    "肩の力を抜いたら、それだけでゆるトレ成功。首をゆっくり回したら花丸",
-    "肩の力を抜いたら、それだけでゆるトレ成功。目を10秒閉じよ〜",
-    "肩の力を抜いたら、それだけでゆるトレ成功。肩をくるっと1回で十分",
-    "肩の力を抜いたら、それだけでゆるトレ成功。お風呂でリセットしよ",
-    "肩の力を抜いたら、それだけでゆるトレ成功。早めに寝る作戦、最強",
-    "肩の力を抜いたら、それだけでゆるトレ成功。ストレッチは明日の自分に丸投げOK",
-    "肩の力を抜いたら、それだけでゆるトレ成功。今日は充電日でいこう",
-    "肩の力を抜いたら、それだけでゆるトレ成功。パンダも隣でゴロゴロするね",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。深呼吸3回だけしよ🐼",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。水を一口飲んで優勝☕",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。首をゆっくり回したら花丸",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。目を10秒閉じよ〜",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。肩をくるっと1回で十分",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。お風呂でリセットしよ",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。早めに寝る作戦、最強",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。ストレッチは明日の自分に丸投げOK",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。今日は充電日でいこう",
+    "肩の力を抜いたら、それだけでゆるいっぽ成功。パンダも隣でゴロゴロするね",
     "無理しない選択、かなりえらい。深呼吸3回だけしよ🐼",
     "無理しない選択、かなりえらい。水を一口飲んで優勝☕",
     "無理しない選択、かなりえらい。首をゆっくり回したら花丸",
@@ -7077,7 +7077,7 @@ const PANDA_CHAT_REPLIES = {
     "今日も来てくれて本当にえらい。今日はごほうびの顔していい",
     "今日も来てくれて本当にえらい。胸を張って水飲も〜",
     "今日も来てくれて本当にえらい。小さくガッツポーズしよ",
-    "今日も来てくれて本当にえらい。ゆるトレ界のスターだよ✨",
+    "今日も来てくれて本当にえらい。ゆるいっぽ界のスターだよ✨",
     "今日も来てくれて本当にえらい。未来の自分が喜んでる",
     "今日も来てくれて本当にえらい。その調子でゆるくいこ",
     "今日も来てくれて本当にえらい。えらすぎ警報発令中🐼",
@@ -7087,7 +7087,7 @@ const PANDA_CHAT_REPLIES = {
     "ケンタロさん、ちゃんと前に進んでるよ。今日はごほうびの顔していい",
     "ケンタロさん、ちゃんと前に進んでるよ。胸を張って水飲も〜",
     "ケンタロさん、ちゃんと前に進んでるよ。小さくガッツポーズしよ",
-    "ケンタロさん、ちゃんと前に進んでるよ。ゆるトレ界のスターだよ✨",
+    "ケンタロさん、ちゃんと前に進んでるよ。ゆるいっぽ界のスターだよ✨",
     "ケンタロさん、ちゃんと前に進んでるよ。未来の自分が喜んでる",
     "ケンタロさん、ちゃんと前に進んでるよ。その調子でゆるくいこ",
     "ケンタロさん、ちゃんと前に進んでるよ。えらすぎ警報発令中🐼",
@@ -7097,7 +7097,7 @@ const PANDA_CHAT_REPLIES = {
     "続ける才能より戻る才能がすごい。今日はごほうびの顔していい",
     "続ける才能より戻る才能がすごい。胸を張って水飲も〜",
     "続ける才能より戻る才能がすごい。小さくガッツポーズしよ",
-    "続ける才能より戻る才能がすごい。ゆるトレ界のスターだよ✨",
+    "続ける才能より戻る才能がすごい。ゆるいっぽ界のスターだよ✨",
     "続ける才能より戻る才能がすごい。未来の自分が喜んでる",
     "続ける才能より戻る才能がすごい。その調子でゆるくいこ",
     "続ける才能より戻る才能がすごい。えらすぎ警報発令中🐼",
@@ -7107,7 +7107,7 @@ const PANDA_CHAT_REPLIES = {
     "小さな行動を積める人は強い。今日はごほうびの顔していい",
     "小さな行動を積める人は強い。胸を張って水飲も〜",
     "小さな行動を積める人は強い。小さくガッツポーズしよ",
-    "小さな行動を積める人は強い。ゆるトレ界のスターだよ✨",
+    "小さな行動を積める人は強い。ゆるいっぽ界のスターだよ✨",
     "小さな行動を積める人は強い。未来の自分が喜んでる",
     "小さな行動を積める人は強い。その調子でゆるくいこ",
     "小さな行動を積める人は強い。えらすぎ警報発令中🐼",
@@ -7117,7 +7117,7 @@ const PANDA_CHAT_REPLIES = {
     "自分を責めずに来たのえらい。今日はごほうびの顔していい",
     "自分を責めずに来たのえらい。胸を張って水飲も〜",
     "自分を責めずに来たのえらい。小さくガッツポーズしよ",
-    "自分を責めずに来たのえらい。ゆるトレ界のスターだよ✨",
+    "自分を責めずに来たのえらい。ゆるいっぽ界のスターだよ✨",
     "自分を責めずに来たのえらい。未来の自分が喜んでる",
     "自分を責めずに来たのえらい。その調子でゆるくいこ",
     "自分を責めずに来たのえらい。えらすぎ警報発令中🐼",
@@ -8162,7 +8162,7 @@ function room30Eligibility(state,streak){
     {id:'small_cabinet',icon:'🗄️',name:'小さな木製収納棚',name_en:'Little wooden cabinet',src:'room30_small_cabinet.webp',z:5,cond:'ミッション5回',memory:'部屋を整えた記憶だよ',cond_en:"5 missions",memory_en:"From the day you tidied up",hs:{l:38.0,t:60.0,w:7.5,h:12.0},ok:st.missionDone>=5},
     {id:'ramen_shelf',icon:'🍜',name:'ラーメン棚',name_en:'Ramen shelf',src:'room30_ramen_shelf.webp',z:6,cond:'食事メモ1回',memory:'食べる楽しみの棚だよ🍜',cond_en:"1 food note",memory_en:"The shelf of tasty things 🍜",hs:{l:63.0,t:22.76,w:10.5,h:10.24},ok:st.foodCount>=1},
     {id:'sofa',icon:'🛋️',name:'グリーンソファ',name_en:'Green sofa',src:'room30_sofa.webp',z:9,cond:'ミッション30回',memory:'一緒にくつろいだ時間だよ',cond_en:"30 missions",memory_en:"All the time we spent lounging",hs:{l:1.5,t:61.39,w:15.5,h:14.61},ok:st.missionDone>=30},
-    {id:'neon',icon:'💗',name:'ゆるトレネオン',name_en:'Yurutore neon sign',src:'room30_neon.webp',z:8,cond:'パンダポイント100',memory:'ここが帰る場所の目印🐼',cond_en:"100 panda points",memory_en:"A sign that this is home 🐼",hs:{l:63.0,t:10.68,w:13.0,h:9.32},ok:(state.pandaPoints||0)>=100},
+    {id:'neon',icon:'💗',name:'ゆるいっぽネオン',name_en:'YuruIppo neon sign',src:'room30_neon.webp',z:8,cond:'パンダポイント100',memory:'ここが帰る場所の目印🐼',cond_en:"100 panda points",memory_en:"A sign that this is home 🐼",hs:{l:63.0,t:10.68,w:13.0,h:9.32},ok:(state.pandaPoints||0)>=100},
     {id:'dumbbell',icon:'🏋️',name:'ダンベル',name_en:'Dumbbells',src:'room30_dumbbell.webp',z:16,cond:'ジム/筋トレ/ストレッチ1回',memory:'軽く動いた記憶だよ',cond_en:"1 gym / strength / stretch",memory_en:"From a gentle bit of movement",hs:{l:52.5,t:87.0,w:8.0,h:6.0},ok:st.gymCount>=1},
     {id:'soccer_ball',icon:'⚽',name:'サッカーボール',name_en:'Football',src:'room30_soccer_ball.webp',z:17,cond:'ウォーキング/ラン5回',memory:'一緒に遊べそうだね⚽',cond_en:"5 walks or runs",memory_en:"Looks like fun to play with ⚽",hs:{l:66.0,t:86.25,w:4.5,h:6.75},ok:st.walkCount>=5},
     {id:'pizza_corner',icon:'🍕',name:'ピザ置き場',name_en:'Pizza corner',src:'room30_pizza_corner.webp',z:18,cond:'食事メモ3回',memory:'たまのごほうび時間🍕',cond_en:"3 food notes",memory_en:"For the occasional treat 🍕",hs:{l:27.0,t:63.31,w:6.5,h:5.69},ok:st.foodCount>=3},
@@ -9866,7 +9866,7 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
     {key:'sofa',icon:'🛋️',name:'ソファ',desc:'くつろぎの場所。今日はここで一息つこう〜'},
     {key:'ramen',icon:'🍜',name:'ラーメン棚',desc:'飯テロの証！今日もおいしそう〜'},
     {key:'plant',icon:'🪴',name:'観葉植物',desc:'みんなの応援ですくすく成長中♪'},
-    {key:'neon',icon:'💗',name:'ネオン看板',desc:'ゆるトレ倶楽部のシンボルだよ！'},
+    {key:'neon',icon:'💗',name:'ネオン看板',desc:'ゆるいっぽ倶楽部のシンボルだよ！'},
     {key:'bed',icon:'🛏️',name:'ベッド',desc:'夜はここでゆっくり休もう〜'}
   ];
   const pickItem=(it)=>{setSelected(it);speak(`${it.icon} ${tl(it,'name')}：${tl(it,'desc')}`)};
@@ -10474,7 +10474,7 @@ function ReportSheet({onClose,onSubmit,postMode}){
    ・既存の「タイムラインに投稿する」「ホームへ戻る」導線はそのまま維持 */
 function PraiseScreen({praise,state,onHome,onTL,onRoom}){
   const act=ACTS.find(a=>a.id===praise.aid);
-  const rx=praise.reaction||{id:'jump',anim:'jump',pose:'happy',tag:'ゆるトレ',lines:['やったーーー！！🐼'],lines_en:['Yayyy! 🐼']};
+  const rx=praise.reaction||{id:'jump',anim:'jump',pose:'happy',tag:'ゆるいっぽ',lines:['やったーーー！！🐼'],lines_en:['Yayyy! 🐼']};
   const [phase,setPhase]=useState(0);
   const [imgStep,setImgStep]=useState(0); // 0=指定ポーズ 1=normalへ 2=絵文字へ
   const timersRef=useRef([]);
@@ -11914,7 +11914,7 @@ const getDeviceOS=()=>{
 const APP_BUILD='v44';
 try{
   window.__YURUTORE_BUILD__=APP_BUILD;
-  console.log('[ゆるトレ倶楽部] build '+APP_BUILD+' / device-preview: production disabled');
+  console.log('[ゆるいっぽ倶楽部] build '+APP_BUILD+' / device-preview: production disabled');
 }catch(e){}
 
 function buildStampOn(){
@@ -11963,7 +11963,7 @@ function Root(){
   },[deviceOS,preview]);
 
   /* ═══ 【v43.1】本番はアプリ1画面だけ ═══
-     v43までは、PCからのアクセスだけ「ゆるトレ倶楽部 — デバイスプレビュー」という
+     v43までは、PCからのアクセスだけ「ゆるいっぽ倶楽部 — デバイスプレビュー」という
      iPhone/Androidを2つ並べた確認用ページを表示していた。
      これは開発時の確認用で、本番ユーザー向けの画面ではない。
      しかもアプリ本体(AppLogic)が2つ同時に動くため、
@@ -11974,7 +11974,7 @@ function Root(){
   if(preview){
     return(
       <div>
-        <div className="page-title">ゆるトレ倶楽部 — デバイスプレビュー（開発環境限定 ?preview=1）</div>
+        <div className="page-title">ゆるいっぽ倶楽部 — デバイスプレビュー（開発環境限定 ?preview=1）</div>
         <div className="devices-row">
           <div className="device-col"><div className="device-label">iPhone (iOS)</div><IOSDevice/></div>
           <div className="device-col"><div className="device-label">Android</div><AndroidDevice/></div>
