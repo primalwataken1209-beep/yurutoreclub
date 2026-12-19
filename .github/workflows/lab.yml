@@ -1,0 +1,15 @@
+name: Transfer Lab unsigned
+on:
+  push:
+    branches: [qa/transfer-lab]
+permissions:
+  contents: read
+jobs:
+  unsigned:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash unsigned.sh
