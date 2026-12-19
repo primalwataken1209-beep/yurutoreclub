@@ -2,6 +2,7 @@ name: Transfer Lab unsigned
 on:
   push:
     branches: [qa/transfer-lab]
+    paths-ignore: ['.github/workflows/**', '*.py']
 permissions:
   contents: read
 jobs:
@@ -13,3 +14,4 @@ jobs:
         with:
           persist-credentials: false
       - run: bash unsigned.sh
+

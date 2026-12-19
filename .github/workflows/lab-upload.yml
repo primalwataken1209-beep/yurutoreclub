@@ -1,0 +1,43 @@
+name: Transfer Lab TestFlight 1.0 (1)
+on:
+  push:
+    branches: [qa/transfer-lab]
+    paths: ['.github/workflows/lab-upload.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-signing
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.repository == 'primalwataken1209-beep/yurutoreclub' && github.ref == 'refs/heads/qa/transfer-lab' && github.event.before == '67e582b376f845e63d54781186b532f4360961e3' && github.run_attempt == 1
+    environment: ios-signing
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify approved lab source and prepare dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 67e582b376f845e63d54781186b532f4360961e3
+          git diff --exit-code HEAD^ HEAD -- ios package.json package-lock.json audit.cjs
+          node audit.cjs
+          npm ci --ignore-scripts --no-audit --no-fund
+          xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
+          git diff --exit-code -- ios
+      - name: Sign, verify and upload only Transfer Lab
+        env:
+          IOS_BUILD_NUMBER: "1"
+          YT_REVIEWED_SHA: ${{ github.sha }}
+          YT_DISTRIBUTION_REVIEWED: "true"
+          YT_UPLOAD_APPROVAL: UPLOAD_LAB_ONLY
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_TRANSFERLAB_PROFILE_BASE64: ${{ secrets.IOS_TRANSFERLAB_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_P8: ${{ secrets.ASC_PRIVATE_KEY_P8 }}
+        run: python3 ios_testflight_upload.py --upload
