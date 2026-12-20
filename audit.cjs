@@ -12,9 +12,9 @@ for(const file of ['App/public/bridge.js','App/public/lab.js','App/public/native
  const source=r(file).replace(/^\s*\/\/.*$/gm,'');
  assert.doesNotMatch(source,/club\.yurutore\.app|supabase\.co|https?:\/\/[^\s]+\.com|\bfetch\s*\(|XMLHttpRequest|WebSocket|URLSession|UIPasteboard|SecItem/);
 }
-console.log('Lab configuration checks passed');
-assert.equal((project.match(/LabVaultPlugin.swift in Sources/g)||[]).length,2);
-assert.equal((project.match(/LabVault.swift in Sources/g)||[]).length,2);
+
+
+
 assert.equal((project.match(/-DTRANSFER_LAB/g)||[]).length,2);
 assert.match(r('App/SceneDelegate.swift'),/registerPluginInstance\(LabVaultPlugin\(\)\)/);
 assert.match(r('App/LabVault.swift'),/kSecAttrAccessibleWhenUnlockedThisDeviceOnly/);
@@ -23,3 +23,39 @@ assert.doesNotMatch(r('App/public/index.html'),/src="native-storage/);
 assert.match(r('App/public/bridge.js'),/navigator.locks.request/);
 
 assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
+
+// Check the actual App target graph; Xcode comments are not file paths.
+function verifySources(input) {
+ const clean=input.replace(/\/\*[\s\S]*?\*\//g,'');
+ const nodes=new Map();
+ for(const [,id,body] of clean.matchAll(/^\s*([A-F0-9]{24})\s*=\s*\{\s*(isa\s*=\s*[^{}]+?)\};/gm)){
+  assert.ok(!nodes.has(id),'duplicate object '+id);
+  nodes.set(id,body);
+ }
+ function one(pattern){
+  const hits=[...nodes].filter(([,b])=>pattern.test(b));
+  assert.equal(hits.length,1,String(pattern));return hits[0];
+ }
+ function list(body,field){
+  return body.split(field+' = (')[1].split(');')[0].split(',').map(s=>s.trim()).filter(Boolean);
+ }
+ const [,target]=one(/isa = PBXNativeTarget;[\s\S]*?name = App;/);
+ const [phase,body]=one(/isa = PBXSourcesBuildPhase;/);
+ assert.ok(list(target,'buildPhases').includes(phase));
+ const [,group]=one(/isa = PBXGroup;[\s\S]*?path = App;/);
+ const children=list(group,'children');
+ const actual=list(body,'files').map(id=>{
+  const build=nodes.get(id)||'';
+  assert.match(build,/isa = PBXBuildFile;/);
+  const ref=build.match(/fileRef = ([A-F0-9]{24})\s*;/)?.[1];
+  assert.equal(children.filter(x=>x===ref).length,1,'missing or duplicate App reference');
+  const file=nodes.get(ref)||'';
+  assert.match(file,/isa = PBXFileReference;.*lastKnownFileType = sourcecode.swift;.*sourceTree = "<group>";/);
+  const name=file.match(/path = (\w+\.swift);/)?.[1];
+  assert.ok(fs.readdirSync('ios/App/App').includes(name),'missing Swift source '+name);
+  return name;
+ });
+ assert.deepEqual(actual.sort(),['AppDelegate.swift','LabVault.swift','LabVaultPlugin.swift','SceneDelegate.swift']);
+}
+verifySources(project);
+console.log('Lab configuration checks passed');
