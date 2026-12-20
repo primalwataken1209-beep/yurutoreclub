@@ -1,0 +1,40 @@
+#if TRANSFER_LAB
+import Foundation
+import Capacitor
+@objc(LabVaultPlugin)
+public final class LabVaultPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "LabVaultPlugin"
+    public let jsName = "LabVault"
+    public let pluginMethods = ["exists","createAndSeal","open","drop"].map {
+        CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)
+    }
+    private let queue = DispatchQueue(label: "club.yuruippo.transferlab.vault")
+    private func perform(_ call: CAPPluginCall, _ fn: @escaping () throws -> JSObject) {
+        guard Bundle.main.bundleIdentifier == "club.yuruippo.transferlab",
+              let url = webView?.url, url.scheme == "capacitor", url.host == "localhost" else {
+            call.reject("blocked"); return
+        }
+        queue.async {
+            do { call.resolve(try fn()) } catch { call.reject("blocked") }
+        }
+    }
+    @objc func exists(_ call: CAPPluginCall) {
+        perform(call) { ["present": try LabVault.exists()] }
+    }
+    @objc func createAndSeal(_ call: CAPPluginCall) {
+        guard let text = call.getString("text") else { call.reject("blocked"); return }
+        perform(call) { ["blob": try LabVault.createAndSeal(Data(text.utf8)).base64EncodedString()] }
+    }
+    @objc func open(_ call: CAPPluginCall) {
+        guard let blob = call.getString("blob"), blob.utf8.count <= 22369660,
+              let bytes = Data(base64Encoded: blob) else { call.reject("blocked"); return }
+        perform(call) {
+            guard let text = String(data: try LabVault.open(bytes), encoding: .utf8) else { throw LabVaultError.blocked }
+            return ["text":text]
+        }
+    }
+    @objc func drop(_ call: CAPPluginCall) {
+        perform(call) { try LabVault.drop(); return ["done":true] }
+    }
+}
+#endif

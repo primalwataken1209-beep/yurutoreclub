@@ -1,0 +1,16 @@
+name: Transfer Lab vault unsigned
+on:
+  push:
+    branches: [qa/lab-vault-1220]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.run_attempt == 1
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash unsigned.sh
