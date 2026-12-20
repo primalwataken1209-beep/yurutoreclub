@@ -56,6 +56,18 @@ function verifySources(input) {
  assert.deepEqual(actual.sort(),['AppDelegate.swift','LabVault.swift','LabVaultPlugin.swift','SceneDelegate.swift']);
 }
 verifySources(project);
+function verifyVault(swift, js) {
+ const names=['exists','createAndSeal','open','drop'];
+ assert.match(swift,/public let jsName = "LabVault"/);
+ assert.match(js,/nativePromise\('LabVault',n,o\)/);
+ const list=swift.match(/public let pluginMethods:\s*\[CAPPluginMethod\]\s*=\s*\[([^\]]*)\]/);
+ assert.ok(list,'Explicit nonoptional Capacitor method array required');
+ const entries=names.map(n=>'CAPPluginMethod(name:"'+n+'",returnType:CAPPluginReturnPromise)');
+ assert.equal(list[1].replace(/\s/g,''),entries.join(','));
+ assert.deepEqual([...swift.matchAll(/@objc func (\w+)\(_ call: CAPPluginCall\)/g)].map(m=>m[1]),names);
+ assert.deepEqual([...js.matchAll(/\bcall\('(\w+)'/g)].map(m=>m[1]),names);
+}
+verifyVault(r('App/LabVaultPlugin.swift'),r('App/public/bridge.js'));
 
 assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
 console.log('Lab configuration checks passed');

@@ -5,9 +5,12 @@ import Capacitor
 public final class LabVaultPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LabVaultPlugin"
     public let jsName = "LabVault"
-    public let pluginMethods = ["exists","createAndSeal","open","drop"].map {
-        CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise)
-    }
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "exists", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "createAndSeal", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "drop", returnType: CAPPluginReturnPromise)
+    ]
     private let queue = DispatchQueue(label: "club.yuruippo.transferlab.vault")
     private func perform(_ call: CAPPluginCall, _ fn: @escaping () throws -> JSObject) {
         guard Bundle.main.bundleIdentifier == "club.yuruippo.transferlab",
