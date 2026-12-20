@@ -22,8 +22,6 @@ assert.match(r('App/LabVaultPlugin.swift'),/club\.yuruippo\.transferlab/);
 assert.doesNotMatch(r('App/public/index.html'),/src="native-storage/);
 assert.match(r('App/public/bridge.js'),/navigator.locks.request/);
 
-assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
-
 // Check the actual App target graph; Xcode comments are not file paths.
 function verifySources(input) {
  const clean=input.replace(/\/\*[\s\S]*?\*\//g,'');
@@ -58,4 +56,6 @@ function verifySources(input) {
  assert.deepEqual(actual.sort(),['AppDelegate.swift','LabVault.swift','LabVaultPlugin.swift','SceneDelegate.swift']);
 }
 verifySources(project);
+
+assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
 console.log('Lab configuration checks passed');
