@@ -87,7 +87,7 @@ def main(verified_ipa_callback=None):
     build = os.environ['IOS_BUILD_NUMBER']
     require(re.fullmatch(r'[1-9][0-9]{0,8}', build) is not None, 'Invalid build number')
 
-    require(build=='1' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','Only first build attempt')
+    require(build=='2' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','Only first build attempt')
     secret_values = {name: os.environ.pop(name) for name in SECRET_NAMES}
     require(all(secret_values.values()), 'Signing secrets missing')
     child_env = dict(os.environ)

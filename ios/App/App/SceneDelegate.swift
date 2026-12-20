@@ -5,7 +5,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let ws = scene as? UIWindowScene, Bundle.main.bundleIdentifier == "club.yuruippo.transferlab" else { return }
         window = UIWindow(windowScene: ws)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = LabController()
         window?.makeKeyAndVisible()
     }
+}
+final class LabController: CAPBridgeViewController {
+ override func capacitorDidLoad() { super.capacitorDidLoad(); bridge?.registerPluginInstance(LabVaultPlugin()) }
 }
