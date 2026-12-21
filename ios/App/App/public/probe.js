@@ -1,6 +1,6 @@
 'use strict';
 const origin="https://knftduojdalnawvkbelt.supabase.co";
-const key='lab-auth-verified-v1';
+const key='lab-resume-v1';
 const sample='synthetic-walk-1-furniture-6';
 function check(ok){if(!ok)throw Error('blocked')}
 async function probe({locks,client,expected,vault,storage}){
@@ -16,15 +16,16 @@ async function probe({locks,client,expected,vault,storage}){
   check(!verified.error&&verified.data.user?.id===expected);
   await same();
   const before=storage.getItem(key),has=(await vault.exists()).present;
-  check(typeof has==='boolean'&&has===(before!==null));
+  check(typeof has==='boolean'&&(has||before===null));
   const plain=JSON.stringify([origin,expected,sample]);
   await same();
-  if(!has){
-   const {blob}=await vault.createAndSeal({text:plain});
+  if(before===null){
+   const {blob}=await (has?vault.resumeSeal:vault.createAndSeal)({text:plain});
    check(typeof blob==='string'&&blob.length>0&&!blob.includes(expected)&&!blob.includes(sample));
    await same();
    check((await vault.open({blob})).text===plain);
    await same();check(storage.getItem(key)===null);
+   if(!has)return 'interrupted'; // Simulate termination before the first journal write.
    storage.setItem(key,blob);check(storage.getItem(key)===blob);
    return 'restart';
   }

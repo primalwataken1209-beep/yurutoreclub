@@ -1,7 +1,7 @@
-name: Transfer Lab verified identity unsigned
+name: Transfer Lab resume proof unsigned
 on:
   push:
-    branches: [qa/verified-auth-1221]
+    branches: [qa/rename-vault-1221]
 permissions:
   contents: read
 jobs:

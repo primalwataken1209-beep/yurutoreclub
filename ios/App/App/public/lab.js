@@ -33,7 +33,7 @@ async function inspectIdentity(config,credentials,signal){
   async getUser(){
    const res=await client.auth.getUser();alive();
    check(!res.error&&res.data.user?.id===id&&res.data.user.email_confirmed_at&&
-    res.data.user.email?.toLowerCase()===email&&!res.data.user.is_anonymous);
+    res.data.user.email?.toLowerCase()===email&&res.data.user.is_anonymous===false);
    return res;
   }
  };
@@ -57,8 +57,8 @@ async function inspectIdentity(config,credentials,signal){
    check(input.password&&input.email&&window.Capacitor?.isNativePlatform()&&window.Capacitor.getPlatform()==='ios');
    getVault();check(navigator.locks?.request);
    const result=await inspectIdentity(window.proofConfig,input,controller.signal);
-   check(!controller.signal.aborted&&['matched','restart'].includes(result));
-   msg.textContent=result==='matched'?'本人照合・復旧一致':'保存完了。アプリを終了し、同じ検証アカウントで再度ログインしてください。';
+   check(!controller.signal.aborted&&['matched','restart','interrupted'].includes(result));
+   msg.textContent=result==='interrupted'?'中断試験の準備完了。アプリを終了し、同じ検証アカウントで再度ログインしてください。':result==='matched'?'本人照合・復旧一致':'保存完了。アプリを終了し、同じ検証アカウントで再度ログインしてください。';
   }catch{msg.textContent='確認を停止しました。再インストールせず、担当者へお知らせください。'}
   finally{input.password='';clearTimeout(timer);stop()}
  };

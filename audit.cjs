@@ -16,7 +16,7 @@ for(const file of ['App/public/bridge.js','App/public/lab.js','App/public/probe.
 
 
 assert.equal((project.match(/-DTRANSFER_LAB/g)||[]).length,2);
-assert.match(r('App/SceneDelegate.swift'),/registerPluginInstance\(AuthProofVaultPlugin\(\)\)/);
+assert.match(r('App/SceneDelegate.swift'),/registerPluginInstance\(RenameVaultPlugin\(\)\)/);
 assert.match(r('App/AuthProofVault.swift'),/kSecAttrAccessibleWhenUnlockedThisDeviceOnly/);
 assert.match(r('App/AuthProofVaultPlugin.swift'),/club\.yuruippo\.transferlab/);
 assert.doesNotMatch(r('App/public/index.html'),/src="native-storage/);
@@ -57,9 +57,9 @@ function verifySources(input) {
 }
 verifySources(project);
 function verifyVault(swift, js) {
- const names=['exists','createAndSeal','open'];
- assert.match(swift,/public let jsName = "AuthProofVault"/);
- assert.match(js,/nativePromise\('AuthProofVault',n,o\)/);
+ const names=['exists','createAndSeal','resumeSeal','open'];
+ assert.match(swift,/public let jsName = "RenameVault"/);
+ assert.match(js,/nativePromise\('RenameVault',n,o\)/);
  const list=swift.match(/public let pluginMethods:\s*\[CAPPluginMethod\]\s*=\s*\[([^\]]*)\]/);
  assert.ok(list,'Explicit nonoptional Capacitor method array required');
  const entries=names.map(n=>'CAPPluginMethod(name:"'+n+'",returnType:CAPPluginReturnPromise)');
@@ -72,22 +72,30 @@ verifyVault(r('App/AuthProofVaultPlugin.swift'),r('App/public/bridge.js'));
 assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
 
 const vault=r('App/AuthProofVault.swift'),plugin=r('App/AuthProofVaultPlugin.swift');
-assert.equal((project.match(/-DAUTH_PROOF/g)||[]).length,2);
-assert.match(vault,/club\.yuruippo\.transferlab\.auth-verified\.v1/);
-assert.match(vault,/auth-verified-key-v1/);
+assert.equal((project.match(/-DRENAME_TRANSFER_QA/g)||[]).length,2);
+assert.match(vault,/club\.yuruippo\.transferlab\.resume\.v1/);
+assert.match(vault,/resume-proof-only/);
 assert.doesNotMatch(vault+plugin,/SecItemDelete|SecItemUpdate|LabVault|synthetic-journal-key|transfer-journal/);
 assert.doesNotMatch(r('App/public/index.html'),/<form|https?:/i);
 assert.match(r('App/public/index.html'),/probe\.js.*bridge\.js.*lab\.js/);
 for(const f of ['lab.js','bridge.js','probe.js']){
  assert.doesNotMatch(r('App/public/'+f),/qa-synthetic-v1|removeItem|\.clear\(|sendBeacon|\.drop\(/);
 }
-assert.equal((project.match(/CURRENT_PROJECT_VERSION = 3;/g)||[]).length,2);
+assert.equal((project.match(/CURRENT_PROJECT_VERSION = 4;/g)||[]).length,2);
 assert.equal(r('App/public/binding.js').trim(),'window.proofConfig=null;');
 assert.match(r('App/public/index.html'),/supabase\.js.*binding\.js.*probe\.js/);
 assert.match(r('App/public/lab.js'),/persistSession:false/);
 assert.doesNotMatch(r('App/public/lab.js'),/console\.|@gmail|sb_secret_|service_role/);
 assert.equal(require('crypto').createHash('sha256').update(r('App/public/supabase.js')).digest('hex'),'ee3be8de192b97cb1d73d1e95d6b82bb1f6b658c0f97c4ef757fc331996ed3d3');
-assert.match(vault,/lab-auth-verified-v1/);
-assert.match(r('App/public/probe.js'),/lab-auth-verified-v1/);
+assert.match(vault,/lab-resume-v1/);
+assert.match(r('App/public/probe.js'),/lab-resume-v1/);
 assert.doesNotMatch(vault,/lab-auth-proof-v1|auth-proof-key-v1|transferlab\.auth-proof\.v1/);
 console.log('Lab configuration checks passed');
+
+assert.match(vault,/raw.count == 64/);
+assert.match(vault,/raw.suffix\(32\) == Data\(SHA256.hash\(data: text\)\)/);
+assert.doesNotMatch(vault+plugin,/auth-verified|SecItemDelete|SecItemUpdate/);
+assert.equal((vault.match(/SecItemAdd\(/g)||[]).length,1);
+assert.match(plugin,/RenameVault.resumeSeal/);
+assert.match(r('App/public/lab.js'),/is_anonymous===false/);
+assert.match(r('App/public/probe.js'),/if\(!has\)return 'interrupted'/);
