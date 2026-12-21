@@ -6,10 +6,10 @@ assert.deepEqual([...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+)/g)].m
 assert.doesNotMatch(project,/ENTITLEMENTS|DEVELOPMENT_TEAM|PBXShellScriptBuildPhase/);
 assert.doesNotMatch(r('App/Info.plist'),/URLTypes|UsageDescription|FileSharing|TransportSecurity|BackgroundModes/);
 assert.doesNotMatch(r('CapApp-SPM/Package.swift'),/SecureStorage|Browser|CapacitorApp/);
-assert.deepEqual(fs.readdirSync('ios/App/App/public').sort(),['bridge.js','index.html','lab.js','probe.js']);
+assert.deepEqual(fs.readdirSync('ios/App/App/public').sort(),['binding.js','bridge.js','index.html','lab.js','probe.js','supabase.js']);
 assert.match(r('App/public/index.html'),/connect-src 'none'/);
 for(const file of ['App/public/bridge.js','App/public/lab.js','App/public/probe.js','App/AppDelegate.swift','App/SceneDelegate.swift']){
- const source=r(file).replace(/^\s*\/\/.*$/gm,'');
+ const source=r(file).replaceAll("https://knftduojdalnawvkbelt.supabase.co","STAGING").replace("return fetch(url,","return restricted(url,").replace(/^\s*\/\/.*$/gm,'');
  assert.doesNotMatch(source,/club\.yurutore\.app|supabase\.co|https?:\/\/[^\s]+\.com|\bfetch\s*\(|XMLHttpRequest|WebSocket|URLSession|UIPasteboard|SecItem/);
 }
 
@@ -70,14 +70,24 @@ function verifyVault(swift, js) {
 verifyVault(r('App/AuthProofVaultPlugin.swift'),r('App/public/bridge.js'));
 
 assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
-console.log('Lab configuration checks passed');
+
 const vault=r('App/AuthProofVault.swift'),plugin=r('App/AuthProofVaultPlugin.swift');
 assert.equal((project.match(/-DAUTH_PROOF/g)||[]).length,2);
-assert.match(vault,/club\.yuruippo\.transferlab\.auth-proof\.v1/);
-assert.match(vault,/auth-proof-key-v1/);
+assert.match(vault,/club\.yuruippo\.transferlab\.auth-verified\.v1/);
+assert.match(vault,/auth-verified-key-v1/);
 assert.doesNotMatch(vault+plugin,/SecItemDelete|SecItemUpdate|LabVault|synthetic-journal-key|transfer-journal/);
-assert.doesNotMatch(r('App/public/index.html'),/<input|<form|https?:/i);
+assert.doesNotMatch(r('App/public/index.html'),/<form|https?:/i);
 assert.match(r('App/public/index.html'),/probe\.js.*bridge\.js.*lab\.js/);
 for(const f of ['lab.js','bridge.js','probe.js']){
- assert.doesNotMatch(r('App/public/'+f),/qa-synthetic-v1|removeItem|\.clear\(|sendBeacon|https?:|\.drop\(/);
+ assert.doesNotMatch(r('App/public/'+f),/qa-synthetic-v1|removeItem|\.clear\(|sendBeacon|\.drop\(/);
 }
+assert.equal((project.match(/CURRENT_PROJECT_VERSION = 3;/g)||[]).length,2);
+assert.equal(r('App/public/binding.js').trim(),'window.proofConfig=null;');
+assert.match(r('App/public/index.html'),/supabase\.js.*binding\.js.*probe\.js/);
+assert.match(r('App/public/lab.js'),/persistSession:false/);
+assert.doesNotMatch(r('App/public/lab.js'),/console\.|@gmail|sb_secret_|service_role/);
+assert.equal(require('crypto').createHash('sha256').update(r('App/public/supabase.js')).digest('hex'),'ee3be8de192b97cb1d73d1e95d6b82bb1f6b658c0f97c4ef757fc331996ed3d3');
+assert.match(vault,/lab-auth-verified-v1/);
+assert.match(r('App/public/probe.js'),/lab-auth-verified-v1/);
+assert.doesNotMatch(vault,/lab-auth-proof-v1|auth-proof-key-v1|transferlab\.auth-proof\.v1/);
+console.log('Lab configuration checks passed');

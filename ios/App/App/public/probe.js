@@ -1,6 +1,6 @@
 'use strict';
-const origin='offline-proof';
-const key='lab-auth-proof-v1';
+const origin="https://knftduojdalnawvkbelt.supabase.co";
+const key='lab-auth-verified-v1';
 const sample='synthetic-walk-1-furniture-6';
 function check(ok){if(!ok)throw Error('blocked')}
 async function probe({locks,client,expected,vault,storage}){
@@ -22,6 +22,7 @@ async function probe({locks,client,expected,vault,storage}){
   if(!has){
    const {blob}=await vault.createAndSeal({text:plain});
    check(typeof blob==='string'&&blob.length>0&&!blob.includes(expected)&&!blob.includes(sample));
+   await same();
    check((await vault.open({blob})).text===plain);
    await same();check(storage.getItem(key)===null);
    storage.setItem(key,blob);check(storage.getItem(key)===blob);

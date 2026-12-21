@@ -13,11 +13,11 @@ enum AuthProofVaultError: Error {
 
 enum AuthProofVault {
     // セッション用の保存領域(yt-session_)とは別の専用サービス。ログアウト処理では消えない。
-    private static let service = "club.yuruippo.transferlab.auth-proof.v1"
-    private static let account = "auth-proof-key-v1"
+    private static let service = "club.yuruippo.transferlab.auth-verified.v1"
+    private static let account = "auth-verified-key-v1"
     // 用途・検証環境・合成ユーザーに固定。privacy.cjs の tag と同じ内容。
     private static let aad = Data(
-        #"["lab-auth-proof-v1","knftduojdalnawvkbelt","auth-proof"]"#.utf8)
+        #"["lab-auth-verified-v1","knftduojdalnawvkbelt","auth-proof"]"#.utf8)
     private static let maxPlaintext = 16 * 1024 * 1024
     private static let overhead = 12 + 16 // nonce + tag
     private static let lock = NSLock()
