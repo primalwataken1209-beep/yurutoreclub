@@ -1,0 +1,75 @@
+name: Transfer Lab TestFlight 1.0 (5)
+on:
+  push:
+    branches: [qa/intent-upload-1221]
+permissions:
+  contents: read
+concurrency:
+  group: ios-signing
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.repository == 'primalwataken1209-beep/yurutoreclub' && github.ref == 'refs/heads/qa/intent-upload-1221' && github.event.created == true && github.run_attempt == 1
+    environment: ios-signing
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify source and prepare isolated build
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 980335c7db8070f5680e0310511c0afb8c78c645
+          test "$(git rev-parse HEAD:ios)" = 5c448f8cb694995110cb84640ac29759ce8fc63a
+          git diff --quiet HEAD^ HEAD -- . ':!private-bind.cjs' ':!ios_signing_check.py' ':!ios_testflight_upload.py' ':!.github/workflows/lab-upload.yml'
+          mkdir -m 700 "$RUNNER_TEMP/auth5"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/auth5"
+          cd "$RUNNER_TEMP/auth5"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node prepare-sdk.cjs
+          node audit.cjs
+          node --test proof.test.cjs
+          xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
+          # Set aside only Xcode's local package metadata during comparison.
+          meta=ios/App/CapApp-SPM/.swiftpm
+          test ! -L "$meta" && test ! -L "$GITHUB_WORKSPACE/$meta" || exit 1
+          test ! -e "$GITHUB_WORKSPACE/$meta"
+          if test -d "$meta"; then
+            scratch=$(mktemp -d "$RUNNER_TEMP/spm.XXXXXXXX")
+            mv "$meta" "$scratch/generated"
+            trap 'mv "$scratch/generated" "$meta"' EXIT
+          fi
+          diff -qr -x supabase.js -x project.xcworkspace "$GITHUB_WORKSPACE/ios" ios
+      - name: Bind verified staging account
+        env:
+          TRANSFER_AUTH_5: ${{ secrets.TRANSFER_AUTH_5 }}
+          APPROVED_SHA: ${{ vars.TRANSFER_APPROVED_SHA_5 }}
+        run: |
+          set -eu
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/auth5"
+          node private-bind.cjs
+      - name: Sign and upload
+        env:
+          IOS_BUILD_NUMBER: "5"
+          YT_REVIEWED_SHA: ${{ vars.TRANSFER_APPROVED_SHA_5 }}
+          YT_DISTRIBUTION_REVIEWED: "true"
+          YT_UPLOAD_APPROVAL: UPLOAD_LAB_ONLY
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_TRANSFERLAB_PROFILE_BASE64: ${{ secrets.IOS_TRANSFERLAB_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_P8: ${{ secrets.ASC_PRIVATE_KEY_P8 }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/auth5"
+          python3 ios_testflight_upload.py --upload
+      - name: Clear temporary binding
+        if: always()
+        run: rm -f "$RUNNER_TEMP/auth5/ios/App/App/public/binding.js"
