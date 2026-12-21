@@ -1,7 +1,7 @@
-name: Transfer Lab vault unsigned
+name: Transfer Lab offline identity unsigned
 on:
   push:
-    branches: [qa/lab-vault-1220]
+    branches: [qa/auth-proof-1221]
 permissions:
   contents: read
 jobs:

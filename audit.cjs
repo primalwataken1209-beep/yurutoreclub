@@ -6,9 +6,9 @@ assert.deepEqual([...project.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+)/g)].m
 assert.doesNotMatch(project,/ENTITLEMENTS|DEVELOPMENT_TEAM|PBXShellScriptBuildPhase/);
 assert.doesNotMatch(r('App/Info.plist'),/URLTypes|UsageDescription|FileSharing|TransportSecurity|BackgroundModes/);
 assert.doesNotMatch(r('CapApp-SPM/Package.swift'),/SecureStorage|Browser|CapacitorApp/);
-assert.deepEqual(fs.readdirSync('ios/App/App/public').sort(),['bridge.js','index.html','lab.js','native-storage.js']);
+assert.deepEqual(fs.readdirSync('ios/App/App/public').sort(),['bridge.js','index.html','lab.js','probe.js']);
 assert.match(r('App/public/index.html'),/connect-src 'none'/);
-for(const file of ['App/public/bridge.js','App/public/lab.js','App/public/native-storage.js','App/AppDelegate.swift','App/SceneDelegate.swift']){
+for(const file of ['App/public/bridge.js','App/public/lab.js','App/public/probe.js','App/AppDelegate.swift','App/SceneDelegate.swift']){
  const source=r(file).replace(/^\s*\/\/.*$/gm,'');
  assert.doesNotMatch(source,/club\.yurutore\.app|supabase\.co|https?:\/\/[^\s]+\.com|\bfetch\s*\(|XMLHttpRequest|WebSocket|URLSession|UIPasteboard|SecItem/);
 }
@@ -16,11 +16,11 @@ for(const file of ['App/public/bridge.js','App/public/lab.js','App/public/native
 
 
 assert.equal((project.match(/-DTRANSFER_LAB/g)||[]).length,2);
-assert.match(r('App/SceneDelegate.swift'),/registerPluginInstance\(LabVaultPlugin\(\)\)/);
-assert.match(r('App/LabVault.swift'),/kSecAttrAccessibleWhenUnlockedThisDeviceOnly/);
-assert.match(r('App/LabVaultPlugin.swift'),/club\.yuruippo\.transferlab/);
+assert.match(r('App/SceneDelegate.swift'),/registerPluginInstance\(AuthProofVaultPlugin\(\)\)/);
+assert.match(r('App/AuthProofVault.swift'),/kSecAttrAccessibleWhenUnlockedThisDeviceOnly/);
+assert.match(r('App/AuthProofVaultPlugin.swift'),/club\.yuruippo\.transferlab/);
 assert.doesNotMatch(r('App/public/index.html'),/src="native-storage/);
-assert.match(r('App/public/bridge.js'),/navigator.locks.request/);
+assert.match(r('App/public/probe.js'),/locks.request/);
 
 // Check the actual App target graph; Xcode comments are not file paths.
 function verifySources(input) {
@@ -53,13 +53,13 @@ function verifySources(input) {
   assert.ok(fs.readdirSync('ios/App/App').includes(name),'missing Swift source '+name);
   return name;
  });
- assert.deepEqual(actual.sort(),['AppDelegate.swift','LabVault.swift','LabVaultPlugin.swift','SceneDelegate.swift']);
+ assert.deepEqual(actual.sort(),['AppDelegate.swift','AuthProofVault.swift','AuthProofVaultPlugin.swift','SceneDelegate.swift']);
 }
 verifySources(project);
 function verifyVault(swift, js) {
- const names=['exists','createAndSeal','open','drop'];
- assert.match(swift,/public let jsName = "LabVault"/);
- assert.match(js,/nativePromise\('LabVault',n,o\)/);
+ const names=['exists','createAndSeal','open'];
+ assert.match(swift,/public let jsName = "AuthProofVault"/);
+ assert.match(js,/nativePromise\('AuthProofVault',n,o\)/);
  const list=swift.match(/public let pluginMethods:\s*\[CAPPluginMethod\]\s*=\s*\[([^\]]*)\]/);
  assert.ok(list,'Explicit nonoptional Capacitor method array required');
  const entries=names.map(n=>'CAPPluginMethod(name:"'+n+'",returnType:CAPPluginReturnPromise)');
@@ -67,7 +67,17 @@ function verifyVault(swift, js) {
  assert.deepEqual([...swift.matchAll(/@objc func (\w+)\(_ call: CAPPluginCall\)/g)].map(m=>m[1]),names);
  assert.deepEqual([...js.matchAll(/\bcall\('(\w+)'/g)].map(m=>m[1]),names);
 }
-verifyVault(r('App/LabVaultPlugin.swift'),r('App/public/bridge.js'));
+verifyVault(r('App/AuthProofVaultPlugin.swift'),r('App/public/bridge.js'));
 
 assert.doesNotMatch(r('App/Info.plist'),/UISceneStoryboardFile|UIMainStoryboardFile/);
 console.log('Lab configuration checks passed');
+const vault=r('App/AuthProofVault.swift'),plugin=r('App/AuthProofVaultPlugin.swift');
+assert.equal((project.match(/-DAUTH_PROOF/g)||[]).length,2);
+assert.match(vault,/club\.yuruippo\.transferlab\.auth-proof\.v1/);
+assert.match(vault,/auth-proof-key-v1/);
+assert.doesNotMatch(vault+plugin,/SecItemDelete|SecItemUpdate|LabVault|synthetic-journal-key|transfer-journal/);
+assert.doesNotMatch(r('App/public/index.html'),/<input|<form|https?:/i);
+assert.match(r('App/public/index.html'),/probe\.js.*bridge\.js.*lab\.js/);
+for(const f of ['lab.js','bridge.js','probe.js']){
+ assert.doesNotMatch(r('App/public/'+f),/qa-synthetic-v1|removeItem|\.clear\(|sendBeacon|https?:|\.drop\(/);
+}

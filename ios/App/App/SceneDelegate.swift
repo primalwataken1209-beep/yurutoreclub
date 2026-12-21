@@ -10,5 +10,5 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 final class LabController: CAPBridgeViewController {
- override func capacitorDidLoad() { super.capacitorDidLoad(); bridge?.registerPluginInstance(LabVaultPlugin()) }
+ override func capacitorDidLoad() { super.capacitorDidLoad(); bridge?.registerPluginInstance(AuthProofVaultPlugin()) }
 }
