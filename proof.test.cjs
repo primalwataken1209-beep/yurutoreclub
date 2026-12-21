@@ -10,7 +10,7 @@ const config={key:'sb_publishable_'+'x'.repeat(32),project:origin,emailTag:tag('
 function unit(old=true){
  const disk=new Map([['lab-auth-proof-v1','unchanged'],['qa-synthetic-v1','unchanged'],['lab-auth-verified-v1','retained']]);
  if(old)disk.set('lab-resume-v1','untouched');
- let k,file='';
+ let k,keyText,file='';
  return async function run(mode){
  const bundle=mode==='inactive'?files:bind(files,config);
  const dom=new JSDOM(bundle['index.html'],{url:'capacitor://localhost',pretendToBeVisual:true,runScripts:'outside-only'});const w=dom.window;
@@ -40,7 +40,8 @@ function unit(old=true){
   if(n==='exists')return {present:!!k};
   if(n==='snapshot')return {value:mode==='readback'&&file?'damaged':file};
   if(n==='replace'){
-   if(mode==='quota'||mode==='conflict'||file!==o.before||!!k!==(JSON.parse(o.value).phase!=='done'))throw Error('blocked');
+   const phase=JSON.parse(o.value).phase;
+   if(mode==='quota'||mode==='conflict'||(mode==='commit-fail'&&phase==='committed')||file!==o.before||!!k!==['committed','deleting'].includes(phase))throw Error('blocked');
    file=o.value;
    if(mode==='lost-ack')throw Error('interrupt');
    return {value:file};
@@ -54,7 +55,10 @@ function unit(old=true){
    return {done:true};
   }
   if(n==='createAndSeal'){
-   a.equal(k,undefined);k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+   if(o.before!==file||JSON.parse(file).phase!=='preparing')throw Error('intent');
+   if(k&&(mode==='other-key'||o.text!==keyText))throw Error('mismatch');
+   keyText=o.text;
+   if(!k)k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
    const iv=crypto.getRandomValues(new Uint8Array(12));
    if(mode==='after-seal')w.dispatchEvent(new w.Event('pagehide'));
    const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,Buffer.from(o.text));
@@ -120,12 +124,20 @@ for(const mode of ['before-drop','after-drop','false-drop','expire','mismatch','
   a.ok(!recovered.vault.includes('createAndSeal'));
  });
 }
-for(const mode of ['quota','readback','after-seal','lost-ack'])test('initial '+mode,async()=>{
- const run=unit(),bad=await run(mode);a.match(bad.msg,/停止/);a.ok(bad.key);
+for(const mode of ['quota','readback','after-seal','lost-ack','commit-fail'])test('initial '+mode,async()=>{
+ const run=unit(),bad=await run(mode);a.match(bad.msg,/停止/);
+ a.equal(bad.key,['after-seal','commit-fail'].includes(mode));
+ if(mode!=='quota')a.equal(JSON.parse(bad.file).phase,'preparing');
  a.ok(!bad.vault.includes('finish'));
- const next=await run('ok');
- if(['quota','after-seal'].includes(mode)){a.match(next.msg,/停止/);a.ok(next.key)}
- else a.match(next.msg,/復旧一致/);
+ const next=await run('ok');a.match(next.msg,/合成記録/);
+ a.equal(JSON.parse(next.file).phase,'committed');
+ const done=await run('ok');a.match(done.msg,/復旧一致/);a.equal(done.key,false);
+});
+for(const mode of ['other-key','changed','tamper','unavailable','locked'])test('intent rejects '+mode,async()=>{
+ const run=unit(),cut=await run('after-seal'),bad=await run(mode);
+ a.match(bad.msg,/停止/);a.equal(bad.key,true);
+ a.ok(!bad.vault.includes('finish')&&!bad.vault.includes('replace'));
+ if(mode!=='tamper')a.equal(bad.file,cut.file);
 });
 for(const mode of ['erase-file','tamper','orphan'])test('inconsistent '+mode,async()=>{
  const run=unit();await run('ok');const bad=await run(mode);a.match(bad.msg,/停止/);

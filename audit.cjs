@@ -90,6 +90,9 @@ assert.equal(require('crypto').createHash('sha256').update(r('App/public/supabas
 assert.match(vault,/lab-cleanup-v5/);
 assert.match(r('App/public/probe.js'),/lab-cleanup-v5/);
 assert.doesNotMatch(vault,/lab-auth-proof-v1|auth-proof-key-v1|transferlab\.auth-proof\.v1/);
+assert.match(vault,/try readFile\(\) == before/);
+assert.match(vault,/guard !has, phase == "preparing"/);
+assert.match(plugin,/createAndSeal\(Data\(text.utf8\), before\)/);
 console.log('Lab configuration checks passed');
 
 assert.match(vault,/raw.count == 64/);

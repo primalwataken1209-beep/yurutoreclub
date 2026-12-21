@@ -18,11 +18,21 @@ enum RenameVault {
     private static let lock = NSLock()
 
     /// 新しい鍵を作って暗号化する。鍵が既にあれば上書きせず停止。戻り値は nonce + 暗号文 + tag。
-    static func createAndSeal(_ plaintext: Data) throws -> Data {
+    static func createAndSeal(_ plaintext: Data, _ before: String) throws -> Data {
         lock.lock()
         defer { lock.unlock() }
-        guard !plaintext.isEmpty, plaintext.count <= maxPlaintext, try !keyExists() else {
+        guard !plaintext.isEmpty, plaintext.count <= maxPlaintext, try readFile() == before,
+              let intent = try JSONSerialization.jsonObject(with: Data(before.utf8)) as? [String: Any],
+              intent["phase"] as? String == "preparing", intent["blob"] is NSNull else {
             throw RenameVaultError.blocked
+        }
+        // Interrupted after creation: reuse only this device's matching lab key.
+        if try keyExists() {
+            let raw = try record()
+            guard raw.suffix(32) == Data(SHA256.hash(data: plaintext)),
+                  let retry = try AES.GCM.seal(plaintext, using: SymmetricKey(data: raw.prefix(32)), authenticating: aad).combined,
+                  try decrypt(retry) == plaintext else { throw RenameVaultError.blocked }
+            return retry
         }
         let key = SymmetricKey(size: .bits256)
         guard let sealed = try? AES.GCM.seal(plaintext, using: key, authenticating: aad).combined else {
@@ -124,11 +134,15 @@ enum RenameVault {
               let phase = next["phase"] as? String else { throw RenameVaultError.blocked }
         let has = try keyExists()
         if expected.isEmpty {
-            guard has, phase == "committed" else { throw RenameVaultError.blocked }
+            guard !has, phase == "preparing", next["blob"] is NSNull else { throw RenameVaultError.blocked }
         } else {
             guard let old = try JSONSerialization.jsonObject(with: Data(expected.utf8)) as? [String: Any],
                   let prior = old["phase"] as? String else { throw RenameVaultError.blocked }
-            if has {
+            if prior == "preparing" {
+                guard has, phase == "committed", let blob = next["blob"] as? String,
+                      let bytes = Data(base64Encoded: blob), try !decrypt(bytes).isEmpty
+                else { throw RenameVaultError.blocked }
+            } else if has {
                 guard prior == "committed", phase == "deleting",
                       let blob = old["blob"] as? String, blob == (next["blob"] as? String)
                 else { throw RenameVaultError.blocked }

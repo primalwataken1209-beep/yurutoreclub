@@ -34,8 +34,13 @@ async function probe({locks,client,expected,vault}){
   }
   if(before===''){
    check(!has);
-   await same();
-   const {blob}=await vault.createAndSeal({text});
+   const first=await receipt('preparing',null);
+   await persist(first);
+   before=first;
+  }
+  if(before===await receipt('preparing',null)){
+   await verify();
+   const {blob}=await vault.createAndSeal({text,before});
    await same();
    check(typeof blob==='string'&&blob.length>0&&(await vault.open({blob})).text===text);
    await persist(await receipt('committed',blob));

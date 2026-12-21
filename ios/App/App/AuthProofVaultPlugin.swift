@@ -27,8 +27,8 @@ public final class RenameVaultPlugin: CAPPlugin, CAPBridgedPlugin {
         perform(call) { ["present": try RenameVault.exists()] }
     }
     @objc func createAndSeal(_ call: CAPPluginCall) {
-        guard let text = call.getString("text") else { call.reject("blocked"); return }
-        perform(call) { ["blob": try RenameVault.createAndSeal(Data(text.utf8)).base64EncodedString()] }
+        guard let text = call.getString("text"), let before = call.getString("before") else { call.reject("blocked"); return }
+        perform(call) { ["blob": try RenameVault.createAndSeal(Data(text.utf8), before).base64EncodedString()] }
     }
     @objc func snapshot(_ call: CAPPluginCall) {
         perform(call) { ["value": try RenameVault.snapshot()] }

@@ -1,7 +1,7 @@
 name: Transfer Lab cleanup proof unsigned
 on:
   push:
-    branches: [qa/recovery-proof-1221]
+    branches: [qa/cleanup-prep-1221]
 permissions:
   contents: read
 jobs:
