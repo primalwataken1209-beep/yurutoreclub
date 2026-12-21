@@ -12,7 +12,7 @@ test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = club.yuruip
 test ! -e "$app/_CodeSignature"
 test ! -e "$app/embedded.mobileprovision"
 test "$(find "$app/public" -type f | wc -l | tr -d " ")" = 6
-test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 4
+test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 5
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.0
 for name in binding.js supabase.js bridge.js lab.js probe.js index.html; do cmp "$app/public/$name" "ios/App/App/public/$name"; done
 echo "Unsigned simulation build passed"

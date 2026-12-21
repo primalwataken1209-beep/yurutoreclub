@@ -6,7 +6,7 @@ function getVault(){
  return Object.freeze({
    exists:()=>call('exists'),
    createAndSeal:o=>call('createAndSeal',o),
-   resumeSeal:o=>call('resumeSeal',o),
+   snapshot:()=>call('snapshot'), replace:o=>call('replace',o), finish:o=>call('finish',o),
    open:o=>call('open',o)
  });
 }

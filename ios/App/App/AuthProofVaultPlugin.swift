@@ -8,7 +8,9 @@ public final class RenameVaultPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "exists", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "createAndSeal", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "resumeSeal", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "snapshot", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "replace", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)
     ]
     private let queue = DispatchQueue(label: "club.yuruippo.transferlab.vault")
@@ -28,9 +30,16 @@ public final class RenameVaultPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let text = call.getString("text") else { call.reject("blocked"); return }
         perform(call) { ["blob": try RenameVault.createAndSeal(Data(text.utf8)).base64EncodedString()] }
     }
-    @objc func resumeSeal(_ call: CAPPluginCall) {
-        guard let text = call.getString("text") else { call.reject("blocked"); return }
-        perform(call) { ["blob": try RenameVault.resumeSeal(Data(text.utf8)).base64EncodedString()] }
+    @objc func snapshot(_ call: CAPPluginCall) {
+        perform(call) { ["value": try RenameVault.snapshot()] }
+    }
+    @objc func replace(_ call: CAPPluginCall) {
+        guard let before = call.getString("before"), let value = call.getString("value") else { call.reject("blocked"); return }
+        perform(call) { ["value": try RenameVault.replace(before, value)] }
+    }
+    @objc func finish(_ call: CAPPluginCall) {
+        guard let before = call.getString("before"), let text = call.getString("text") else { call.reject("blocked"); return }
+        perform(call) { ["done": try RenameVault.finish(before, text)] }
     }
     @objc func open(_ call: CAPPluginCall) {
         guard let blob = call.getString("blob"), blob.utf8.count <= 22369660,

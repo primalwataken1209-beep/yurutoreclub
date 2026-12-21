@@ -37,7 +37,7 @@ async function inspectIdentity(config,credentials,signal){
    return res;
   }
  };
- return await probe({locks:navigator.locks,client:{auth,supabaseUrl:client.supabaseUrl},expected:id,vault:getVault(),storage:localStorage});
+ return await probe({locks:navigator.locks,client:{auth,supabaseUrl:client.supabaseUrl},expected:id,vault:getVault()});
 }
 (()=>{
  const by=id=>document.getElementById(id),button=by('start'),msg=by('msg');
@@ -57,8 +57,8 @@ async function inspectIdentity(config,credentials,signal){
    check(input.password&&input.email&&window.Capacitor?.isNativePlatform()&&window.Capacitor.getPlatform()==='ios');
    getVault();check(navigator.locks?.request);
    const result=await inspectIdentity(window.proofConfig,input,controller.signal);
-   check(!controller.signal.aborted&&['matched','restart','interrupted'].includes(result));
-   msg.textContent=result==='interrupted'?'中断試験の準備完了。アプリを終了し、同じ検証アカウントで再度ログインしてください。':result==='matched'?'本人照合・復旧一致':'保存完了。アプリを終了し、同じ検証アカウントで再度ログインしてください。';
+   check(!controller.signal.aborted&&['matched','interrupted'].includes(result));
+   msg.textContent=result==='interrupted'?'合成記録を保存しました。アプリを終了し、同じ検証アカウントで再度ログインしてください。':'本人照合・復旧一致。記録2件・家具6点、検証鍵なし。';
   }catch{msg.textContent='確認を停止しました。再インストールせず、担当者へお知らせください。'}
   finally{input.password='';clearTimeout(timer);stop()}
  };

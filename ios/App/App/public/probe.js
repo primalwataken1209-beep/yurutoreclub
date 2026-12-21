@@ -1,36 +1,66 @@
 'use strict';
-const origin="https://knftduojdalnawvkbelt.supabase.co";
-const key='lab-resume-v1';
-const sample='synthetic-walk-1-furniture-6';
 function check(ok){if(!ok)throw Error('blocked')}
-async function probe({locks,client,expected,vault,storage}){
- check(locks?.request&&client.supabaseUrl===origin&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(expected));
- return locks.request('transfer-lab-auth-v1',{mode:'exclusive',ifAvailable:true},async lock=>{
+async function probe({locks,client,expected,vault}){
+ check(locks?.request&&client.supabaseUrl===endpoint&&/^[0-9a-f-]{36}$/.test(expected));
+ return locks.request('transfer-lab-cleanup-v5',{mode:'exclusive',ifAvailable:true},async lock=>{
   check(lock);
   async function same(){
-   const local=await client.auth.getSession();
-   check(!local.error&&local.data.session?.user.id===expected);
+   const s=await client.auth.getSession();
+   check(!s.error&&s.data.session?.user.id===expected);
   }
-  await same();
-  const verified=await client.auth.getUser();
-  check(!verified.error&&verified.data.user?.id===expected);
-  await same();
-  const before=storage.getItem(key),has=(await vault.exists()).present;
-  check(typeof has==='boolean'&&(has||before===null));
-  const plain=JSON.stringify([origin,expected,sample]);
-  await same();
-  if(before===null){
-   const {blob}=await (has?vault.resumeSeal:vault.createAndSeal)({text:plain});
-   check(typeof blob==='string'&&blob.length>0&&!blob.includes(expected)&&!blob.includes(sample));
+  async function verify(){
    await same();
-   check((await vault.open({blob})).text===plain);
-   await same();check(storage.getItem(key)===null);
-   if(!has)return 'interrupted'; // Simulate termination before the first journal write.
-   storage.setItem(key,blob);check(storage.getItem(key)===blob);
-   return 'restart';
+   const u=await client.auth.getUser();
+   check(!u.error&&u.data.user.id===expected);
+   await same();
   }
-  check((await vault.open({blob:before})).text===plain);
-  await same();check(storage.getItem(key)===before);
+  await verify();
+  const has=(await vault.exists()).present;await same();
+  let before=(await vault.snapshot()).value;await same();
+  check(typeof has==='boolean'&&typeof before==='string');
+  const sample={records:['walk','stretch'],furniture:[1,2,3,4,5,6]};
+  const owner=await binding('uid',expected);
+  const text=JSON.stringify(['lab-cleanup-v5',owner,sample]);
+  async function receipt(phase,blob){
+   const tag=await binding('completion-v5',JSON.stringify([text,phase,blob]));
+   return JSON.stringify({phase,sample,blob,tag});
+  }
+  async function persist(value){
+   await verify();
+   check((await vault.replace({before,value})).value===value);
+   await same();
+   check((await vault.snapshot()).value===value);
+   await same();
+  }
+  if(before===''){
+   check(!has);
+   await same();
+   const {blob}=await vault.createAndSeal({text});
+   await same();
+   check(typeof blob==='string'&&blob.length>0&&(await vault.open({blob})).text===text);
+   await persist(await receipt('committed',blob));
+   return 'interrupted';
+  }
+  const {phase,blob}=JSON.parse(before);
+  check(before===await receipt(phase,blob));
+  if(phase==='done'){
+   check(!has&&blob===null);
+   await same();return 'matched';
+  }
+  check((phase==='deleting'||(phase==='committed'&&has))&&typeof blob==='string'&&blob.length>0);
+  if(has){
+   check((await vault.open({blob})).text===text);
+   if(phase==='committed'){
+    const next=await receipt('deleting',blob);
+    await persist(next);
+    before=next;
+   }
+   await verify();
+   check((await vault.finish({before,text})).done===true);
+   await same();
+   check((await vault.exists()).present===false);
+  }
+  await persist(await receipt('done',null));
   return 'matched';
  });
 }

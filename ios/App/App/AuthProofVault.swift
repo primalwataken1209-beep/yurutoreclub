@@ -10,9 +10,9 @@ enum RenameVaultError: Error {
 
 enum RenameVault {
     // セッション用の保存領域(yt-session_)とは別の専用サービス。ログアウト処理では消えない。
-    private static let service = "club.yuruippo.transferlab.resume.v1"
-    private static let account = "resume-proof-only"
-    private static let aad = Data("lab-resume-v1".utf8)
+    private static let service = "club.yuruippo.transferlab.cleanup.v5"
+    private static let account = "cleanup-proof-v5"
+    private static let aad = Data("lab-cleanup-v5".utf8)
     private static let maxPlaintext = 16 * 1024 * 1024
     private static let overhead = 12 + 16 // nonce + tag
     private static let lock = NSLock()
@@ -91,16 +91,73 @@ enum RenameVault {
         return text
     }
 
-    // Only retry a matching journal. Never overwrite an existing key.
-    static func resumeSeal(_ text: Data) throws -> Data {
+
+    private static func location() throws -> URL {
+        let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                              appropriateFor: nil, create: true)
+        return dir.appendingPathComponent("transfer-cleanup-5.json")
+    }
+
+    private static func readFile() throws -> String {
+        let url = try location()
+        do {
+            let data = try Data(contentsOf: url)
+            guard !data.isEmpty, data.count <= 8192, let value = String(data: data, encoding: .utf8)
+            else { throw RenameVaultError.blocked }
+            return value
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return ""
+        }
+    }
+
+    static func snapshot() throws -> String {
         lock.lock()
         defer { lock.unlock() }
-        guard !text.isEmpty, text.count <= maxPlaintext, try keyExists() else { throw RenameVaultError.blocked }
-        let raw = try record()
-        guard raw.suffix(32) == Data(SHA256.hash(data: text)),
-              let blob = try AES.GCM.seal(text, using: SymmetricKey(data: raw.prefix(32)), authenticating: aad).combined,
-              try decrypt(blob) == text else { throw RenameVaultError.blocked }
-        return blob
+        return try readFile()
+    }
+
+    static func replace(_ expected: String, _ value: String) throws -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !value.isEmpty, value.utf8.count <= 8192, try readFile() == expected,
+              let next = try JSONSerialization.jsonObject(with: Data(value.utf8)) as? [String: Any],
+              let phase = next["phase"] as? String else { throw RenameVaultError.blocked }
+        let has = try keyExists()
+        if expected.isEmpty {
+            guard has, phase == "committed" else { throw RenameVaultError.blocked }
+        } else {
+            guard let old = try JSONSerialization.jsonObject(with: Data(expected.utf8)) as? [String: Any],
+                  let prior = old["phase"] as? String else { throw RenameVaultError.blocked }
+            if has {
+                guard prior == "committed", phase == "deleting",
+                      let blob = old["blob"] as? String, blob == (next["blob"] as? String)
+                else { throw RenameVaultError.blocked }
+            } else {
+                guard prior == "deleting", phase == "done", next["blob"] is NSNull
+                else { throw RenameVaultError.blocked }
+            }
+        }
+        var url = try location()
+        try Data(value.utf8).write(to: url, options: [.atomic, .completeFileProtection])
+        var flags = URLResourceValues()
+        flags.isExcludedFromBackup = true
+        try url.setResourceValues(flags)
+        guard try readFile() == value else { throw RenameVaultError.blocked }
+        return value
+    }
+
+    static func finish(_ expected: String, _ text: String) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !expected.isEmpty, try readFile() == expected,
+              let payload = try JSONSerialization.jsonObject(with: Data(expected.utf8)) as? [String: Any],
+              payload["phase"] as? String == "deleting",
+              let encoded = payload["blob"] as? String, let sealed = Data(base64Encoded: encoded),
+              try decrypt(sealed) == Data(text.utf8) else { throw RenameVaultError.blocked }
+        let query = identity(synchronizable: kCFBooleanFalse as Any)
+        guard SecItemDelete(query as CFDictionary) == errSecSuccess, try !keyExists()
+        else { throw RenameVaultError.blocked }
+        return true
     }
 
     private static func record() throws -> Data {

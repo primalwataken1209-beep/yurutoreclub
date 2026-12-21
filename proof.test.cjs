@@ -7,19 +7,23 @@ const files=Object.fromEntries(fs.readdirSync(dir).map(n=>[n,fs.readFileSync(dir
 const tag=(t,s)=>require('node:crypto').createHash('sha256').update([origin,t,s].join('|')).digest('hex');
 const id='00000000-0000-4000-8000-0000000000ad',email='synthetic@example.invalid';
 const config={key:'sb_publishable_'+'x'.repeat(32),project:origin,emailTag:tag('email',email),uidTag:tag('uid',id)};
-function unit(){
+function unit(old=true){
  const disk=new Map([['lab-auth-proof-v1','unchanged'],['qa-synthetic-v1','unchanged'],['lab-auth-verified-v1','retained']]);
- let k,digest;
+ if(old)disk.set('lab-resume-v1','untouched');
+ let k,file='';
  return async function run(mode){
  const bundle=mode==='inactive'?files:bind(files,config);
  const dom=new JSDOM(bundle['index.html'],{url:'capacitor://localhost',pretendToBeVisual:true,runScripts:'outside-only'});const w=dom.window;
  const calls=[],vault=[];
- if(mode==='lost-key')k=undefined;
+ if(mode==='unexpected-loss')k=undefined;
+ if(mode==='erase-file')file='';
+ if(mode==='tamper')file=file.replace('walk','run');
+ if(mode==='orphan')file='{"blob":"unmarked"}';
  const snapshots=[...disk];
  try{
  Object.assign(w,{TextEncoder,TextDecoder,Response,Request,Headers,AbortController,fetch:async(url,o)=>{
   calls.push([url,o.credentials,o.redirect]);
-  const login=o.method==='POST';
+  const login=o.method==='POST';if(mode==='expire'&&calls.length===3)throw Error('expired');
   if(mode==='suspend')w.dispatchEvent(new w.Event('pagehide'));
   if(mode==='unavailable')return new Response('{"message":"offline"}',{status:400});
   const user={is_anonymous:mode==='guest',id:mode==='different'||(!login&&mode==='changed')?'other':id,email,email_confirmed_at:mode==='unconfirmed'?null:'synthetic'};
@@ -34,14 +38,23 @@ function unit(){
   if(mode==='during-key')w.dispatchEvent(new w.Event('pagehide'));
   if(mode==='locked')throw Error('locked');
   if(n==='exists')return {present:!!k};
-  if(n==='createAndSeal'||n==='resumeSeal'){
-   const h=require('crypto').createHash('sha256').update(o.text).digest('hex');
-   if(n==='resumeSeal'){
-    if(mode==='conflict'||digest!==h)throw Error('blocked');
-   }else{
-    digest=h;
+  if(n==='snapshot')return {value:mode==='readback'&&file?'damaged':file};
+  if(n==='replace'){
+   if(mode==='quota'||mode==='conflict'||file!==o.before||!!k!==(JSON.parse(o.value).phase!=='done'))throw Error('blocked');
+   file=o.value;
+   if(mode==='lost-ack')throw Error('interrupt');
+   return {value:file};
+  }
+  if(n==='finish'){
+   if(file!==o.before||JSON.parse(file).phase!=='deleting'||mode==='before-drop')throw Error('blocked');
+   const b=Buffer.from(JSON.parse(file).blob,'base64');
+   a.equal(Buffer.from(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12))).toString(),o.text);
+   if(mode!=='false-drop')k=undefined;
+   if(mode==='after-drop')throw Error('cut');
+   return {done:true};
+  }
+  if(n==='createAndSeal'){
    a.equal(k,undefined);k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-   }
    const iv=crypto.getRandomValues(new Uint8Array(12));
    if(mode==='after-seal')w.dispatchEvent(new w.Event('pagehide'));
    const enc=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,Buffer.from(o.text));
@@ -66,16 +79,11 @@ function unit(){
  a.equal(disk.get('lab-auth-proof-v1'),'unchanged');a.equal(disk.get('qa-synthetic-v1'),'unchanged');a.equal(disk.get('lab-auth-verified-v1'),'retained');
  a.doesNotMatch(JSON.stringify([...disk]),/synthetic-pass|@example|test-only|00000000-/);
  a.ok(calls.every(([url,c,r])=>url.startsWith(origin+'/auth/v1/')&&c==='omit'&&r==='error'));
- return {msg:get('msg').textContent,calls,vault};
+ a.deepEqual([...disk],snapshots);a.doesNotMatch(file,/synthetic-pass|@example|test-only|00000000-/);
+ return {msg:get('msg').textContent,calls,vault,file,key:!!k};
  }finally{w.close()}
  };
 }
-test('real SDK, simulated transport, encrypted cold restart',async()=>{
- const run=unit(),x=await run('ok');a.match(x.msg,/中断試験/);a.equal(x.calls.length,2);a.deepEqual(x.vault,['exists','createAndSeal','open']);
- const bad=await run('changed');a.deepEqual(bad.vault,[]);
- const retry=await run('ok');a.match(retry.msg,/保存完了/);a.deepEqual(retry.vault,['exists','resumeSeal','open']);
- const z=await run('ok');a.match(z.msg,/復旧一致/);a.deepEqual(z.vault,['exists','open']);a.equal(z.calls.length,2);
-});
 test('disabled bundle',()=>unit()('inactive'));
 for(const mode of ['guest','busy','during-key','wrongemail','different','unconfirmed','changed','suspend','unavailable','locked'])test(mode,async()=>{
  const x=await unit()(mode);a.match(x.msg,/停止/);a.deepEqual(x.vault,['during-key','locked'].includes(mode)?['exists']:[]);
@@ -89,13 +97,42 @@ test('binding rejects extra values, wrong projects and duplicate configuration',
    a.throws(()=>bind(files,{...config,...patch}));
  a.throws(()=>bind(bound,config));
 });
-for(const mode of ['after-seal','quota','conflict'])test('key without record '+mode,async()=>{
- const run=unit();if(mode!=='after-seal')a.match((await run('ok')).msg,/中断試験/);const x=await run(mode);a.match(x.msg,/停止/);
- a.deepEqual(x.vault,mode==='after-seal'?['exists','createAndSeal']:mode==='conflict'?['exists','resumeSeal']:['exists','resumeSeal','open']);
- const y=await run('ok');a.match(y.msg,/保存完了/);a.deepEqual(y.vault,['exists','resumeSeal','open']);
+
+for(const old of [true,false])test('cold restart and repeat, previous version '+old,async()=>{
+ const run=unit(old),one=await run('ok');
+ a.match(one.msg,/合成記録/);a.ok(one.key);a.equal(JSON.parse(one.file).phase,'committed');
+ const two=await run('ok');a.match(two.msg,/復旧一致/);a.ok(!two.key);
+ a.equal(two.vault.filter(n=>n==='finish').length,1);
+ const final=JSON.parse(two.file);a.equal(final.phase,'done');a.equal(final.blob,null);
+ a.deepEqual(final.sample,{records:['walk','stretch'],furniture:[1,2,3,4,5,6]});
+ const repeat=await run('ok');a.match(repeat.msg,/復旧一致/);a.equal(repeat.file,two.file);
+ a.deepEqual(repeat.vault,['exists','snapshot']);
 });
-for(const mode of ['lost-key','mismatch'])test('record recovery '+mode,async()=>{
- const run=unit();a.match((await run('ok')).msg,/中断試験/);a.match((await run('ok')).msg,/保存完了/);
- const x=await run(mode);a.match(x.msg,/停止/);
- a.deepEqual(x.vault,mode==='lost-key'?['exists']:['exists','open']);
+for(const mode of ['before-drop','after-drop','false-drop','expire','mismatch','changed','different','unavailable','conflict','locked','busy','lost-ack']){
+ test('restart after '+mode,async()=>{
+  const run=unit(),one=await run('ok'),bad=await run(mode);
+  a.match(bad.msg,/停止/);a.equal(bad.key,mode!=='after-drop');
+  if(['before-drop','after-drop','false-drop','lost-ack'].includes(mode))a.equal(JSON.parse(bad.file).phase,'deleting');
+  else a.equal(one.file,bad.file);
+  if(!['before-drop','after-drop','false-drop','conflict','lost-ack'].includes(mode))a.ok(!bad.vault.includes('finish'));
+  const recovered=await run('ok');a.match(recovered.msg,/復旧一致/);
+  a.equal(recovered.vault.includes('finish'),bad.key);a.ok(!recovered.key);
+  a.ok(!recovered.vault.includes('createAndSeal'));
+ });
+}
+for(const mode of ['quota','readback','after-seal','lost-ack'])test('initial '+mode,async()=>{
+ const run=unit(),bad=await run(mode);a.match(bad.msg,/停止/);a.ok(bad.key);
+ a.ok(!bad.vault.includes('finish'));
+ const next=await run('ok');
+ if(['quota','after-seal'].includes(mode)){a.match(next.msg,/停止/);a.ok(next.key)}
+ else a.match(next.msg,/復旧一致/);
+});
+for(const mode of ['erase-file','tamper','orphan'])test('inconsistent '+mode,async()=>{
+ const run=unit();await run('ok');const bad=await run(mode);a.match(bad.msg,/停止/);
+ a.ok(bad.key);a.deepEqual(bad.vault,['exists','snapshot']);
+});
+
+test('missing key before authorized cleanup must block',async()=>{
+ const run=unit(),one=await run('ok'),bad=await run('unexpected-loss');
+ a.match(bad.msg,/停止/);a.equal(one.file,bad.file);a.deepEqual(bad.vault,['exists','snapshot']);
 });

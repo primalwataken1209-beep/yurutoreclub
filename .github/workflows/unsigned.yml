@@ -1,12 +1,12 @@
-name: Transfer Lab resume proof unsigned
+name: Transfer Lab cleanup proof unsigned
 on:
   push:
-    branches: [qa/rename-vault-1221]
+    branches: [qa/recovery-proof-1221]
 permissions:
   contents: read
 jobs:
   simulator:
-    if: github.run_attempt == 1
+    if: github.event.created == true && github.run_attempt == 1
     runs-on: macos-15
     timeout-minutes: 18
     steps:
