@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   upload:
-    if: github.repository == 'primalwataken1209-beep/yurutoreclub' && github.ref == 'refs/heads/qa/auth-upload-1221' && github.event.created == true && github.run_attempt == 1
+    if: github.repository == 'primalwataken1209-beep/yurutoreclub' && github.ref == 'refs/heads/qa/auth-upload-1221' && github.event.before == 'd346ae0b55d29feb46ff851e138a357f027632de' && github.run_attempt == 1
     environment: ios-signing
     runs-on: macos-26
     timeout-minutes: 40
@@ -24,9 +24,9 @@ jobs:
       - name: Verify source and prepare isolated build
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 081fa3d24046296d4f026478eade7b6f9bd1165e
+          test "$(git rev-parse HEAD^)" = d346ae0b55d29feb46ff851e138a357f027632de
           test "$(git rev-parse HEAD:ios)" = fb80b6bf69dac7c93934c3f81f469f71d90dbf22
-          git diff --quiet HEAD^ HEAD -- . ':!private-bind.cjs' ':!ios_signing_check.py' ':!ios_testflight_upload.py' ':!.github/workflows/lab-upload.yml'
+          git diff --quiet HEAD^ HEAD -- . ':!.github/workflows/lab-upload.yml'
           mkdir -m 700 "$RUNNER_TEMP/auth3"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/auth3"
           cd "$RUNNER_TEMP/auth3"
@@ -35,6 +35,15 @@ jobs:
           node audit.cjs
           node --test proof.test.cjs
           xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
+          # Set aside only Xcode's local package metadata during comparison.
+          meta=ios/App/CapApp-SPM/.swiftpm
+          test ! -L "$meta" && test ! -L "$GITHUB_WORKSPACE/$meta" || exit 1
+          test ! -e "$GITHUB_WORKSPACE/$meta"
+          if test -d "$meta"; then
+            scratch=$(mktemp -d "$RUNNER_TEMP/spm.XXXXXXXX")
+            mv "$meta" "$scratch/generated"
+            trap 'mv "$scratch/generated" "$meta"' EXIT
+          fi
           diff -qr -x supabase.js -x project.xcworkspace "$GITHUB_WORKSPACE/ios" ios
       - name: Bind verified staging account
         env:
