@@ -1,0 +1,19 @@
+name: Transfer Lab retry 6 unsigned
+on:
+  push:
+    branches: [qa/retry6-1223]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event.created == true && github.run_attempt == 1
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bash unsigned.sh

@@ -1,0 +1,11 @@
+{
+  "appId": "club.yuruippo.transferlab",
+  "appName": "Transfer Lab",
+  "webDir": "public",
+  "server": {
+    "allowNavigation": []
+  },
+  "packageClassList": [
+    "FilesystemPlugin"
+  ]
+}
