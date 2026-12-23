@@ -1,13 +1,13 @@
 name: Transfer Lab retry 6 unsigned
 on:
   push:
-    branches: [qa/retry6-1223]
+    branches: [qa/intel6-1223]
 permissions:
   contents: read
 jobs:
   simulator:
     if: github.event.created == true && github.run_attempt == 1
-    runs-on: macos-26
+    runs-on: macos-26-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 18
