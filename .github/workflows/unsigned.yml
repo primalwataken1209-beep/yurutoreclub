@@ -7,7 +7,9 @@ permissions:
 jobs:
   simulator:
     if: github.event.created == true && github.run_attempt == 1
-    runs-on: macos-15
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: xcodebuild -version
       - run: bash unsigned.sh
