@@ -12,6 +12,12 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 18
     steps:
+      - name: Verify Intel and Xcode
+        run: |
+          set -eu
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          test "$(xcodebuild -version)" = "$(printf 'Xcode 26.6\nBuild version 17F113')"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -20,3 +26,14 @@ jobs:
           node-version: 24
       - run: xcodebuild -version
       - run: bash unsigned.sh
+      - name: Verify unsigned device build
+        run: |
+          set -euo pipefail
+          out=$(mktemp -d)
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$out" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          app="$out/Build/Products/Release-iphoneos/App.app"
+          exe=$(plutil -extract CFBundleExecutable raw "$app/Info.plist")
+          test "$(xcrun lipo -archs "$app/$exe")" = arm64
+          test ! -e "$app/_CodeSignature"
+          test ! -e "$app/embedded.mobileprovision"
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 6
