@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ゆるいっぽ倶楽部 ROOM QA 1</string>
+    <string name="title_activity_main">ゆるいっぽ倶楽部 ROOM QA 1</string>
+    <string name="package_name">club.yurutore.roomqa</string>
+    <string name="custom_url_scheme">club.yurutore.roomqa</string>
+</resources>

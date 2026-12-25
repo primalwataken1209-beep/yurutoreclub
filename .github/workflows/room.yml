@@ -1,0 +1,50 @@
+name: Room QA unsigned pair
+on:
+  push:
+    branches: [qa/room-update-1226]
+permissions:
+  contents: read
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Prepare both offline versions
+        run: |
+          set -eu
+          for n in 1 2; do
+            (cd step$n && npm ci --ignore-scripts --no-audit --no-fund)
+            python3 check.py "$n"
+          done
+      - name: Compile unsigned iOS simulator apps
+        if: runner.os == 'macOS'
+        run: |
+          set -eu
+          for n in 1 2; do
+            D="$RUNNER_TEMP/dd$n"
+            (cd step$n/ios/App && xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$D" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build)
+            python3 check.py "$n" "$D/Build/Products/Release-iphonesimulator/App.app"
+          done
+      - name: Compile unsigned Android release bundles
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          for n in 1 2; do
+            (cd step$n/android && bash gradlew --no-daemon :app:bundleRelease)
+            python3 check.py "$n" "step$n/android/app/build/outputs/bundle/release/app-release.aab"
+          done

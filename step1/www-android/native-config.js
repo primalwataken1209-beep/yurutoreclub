@@ -1,0 +1,1 @@
+window.YT_NATIVE_CONFIG=Object.freeze({"target":"staging","supabaseUrl":"https://offline.invalid","redirectUrl":"club.yurutore.roomqa://auth/callback","oauthProviders":[],"allowedMail":[],"allowedExternalOrigins":[]});
