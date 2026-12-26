@@ -6,13 +6,7 @@ permissions:
   contents: read
 jobs:
   compile:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -26,27 +20,17 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
-      - name: Prepare both offline versions
+      - name: Inspect offline Android pair without publishing binaries
         run: |
-          set -eu
+          set -euo pipefail
+          umask 077
           for n in 1 2; do
-            (cd step$n && npm ci --ignore-scripts --no-audit --no-fund)
+            echo "Preparing pair member $n"
+            (cd step$n && npm ci --ignore-scripts --no-audit --no-fund) >"$RUNNER_TEMP/npm$n.log" 2>&1
             python3 check.py "$n"
-          done
-      - name: Compile unsigned iOS simulator apps
-        if: runner.os == 'macOS'
-        run: |
-          set -eu
-          for n in 1 2; do
-            D="$RUNNER_TEMP/dd$n"
-            (cd step$n/ios/App && xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$D" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build)
-            python3 check.py "$n" "$D/Build/Products/Release-iphonesimulator/App.app"
-          done
-      - name: Compile unsigned Android release bundles
-        if: runner.os == 'Linux'
-        run: |
-          set -eu
-          for n in 1 2; do
-            (cd step$n/android && bash gradlew --no-daemon :app:bundleRelease)
-            python3 check.py "$n" "step$n/android/app/build/outputs/bundle/release/app-release.aab"
+            log="$RUNNER_TEMP/deps$n.log"
+            (cd step$n/android && bash gradlew --no-daemon --console=plain :app:bundleRelease :app:dependencies --configuration releaseRuntimeClasspath) >"$log" 2>&1
+            aab="step$n/android/app/build/outputs/bundle/release/app-release.aab"
+            python3 check.py "$n" "$aab"
+            python3 inspect_room.py "$n" "$aab" "$log"
           done
