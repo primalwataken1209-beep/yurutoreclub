@@ -12923,7 +12923,7 @@ function panda42PickAction({
   return keys[keys.length - 1];
 }
 const PANDA42_EAT_PIZZA_PCT = 25;
-const PANDA42_BEER_PCT = 12;
+const PANDA42_BEER_PCT=0;
 const PANDA42_BEER_BANDS = ['night'];
 const PANDA42_BEER_BASE = ['sofa', 'eat'];
 function panda42BlockRoll(salt, userId, now, bandId) {
@@ -12955,8 +12955,7 @@ function roomActionOverride() {
 }
 const PANDA42_VARIANT_POSE = {
   ramen: 'eat',
-  pizza: 'pizza',
-  beer: 'beer'
+  pizza: 'pizza'
 };
 function roomVariantOverride() {
   try {
@@ -14409,32 +14408,60 @@ function PandaRoom({
     return h >= 12 && h < 16 ? "rest" : "reading";
   }
   function visit(d) {
-    const h = d.getHours();
-    if (h >= 2 && h < 18) return false;
-    const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - (h < 2 ? 1 : 0)) / 86400000);
-    function mix(n) {
-      n = Math.imul(n ^ n >>> 16, 0x7feb352d);
-      n = Math.imul(n ^ n >>> 15, 0x846ca68b);
-      return (n ^ n >>> 16) >>> 0;
-    }
-    return mix(day) % 3 === 0 && Math.floor(d.getMinutes() / 15) === mix(day * 24 + (h < 2 ? h + 24 : h)) % 4;
+  const h = d.getHours();
+  if (h < 18 || h >= 22) return false;
+  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  // Two evenings per month
+  return [7, 22].includes(d.getDate()) && (h - 18) * 4 + Math.floor(d.getMinutes() / 15) === Math.imul(day >>> 0, 2654435761) >>> 28;
+}
+const meals = ["pizza", "sushi", "noodles"],
+  isJP = /[ぁ-ヿ]/.test(t("room.title")),
+  mealLabels = isJP ? ["ピザ", "寿司", "ラーメン"] : ["Pizza", "Sushi", "Ramen"];
+const [selectedMeal, setMeal] = useState("");
+const meal = meals.includes(selectedMeal) ? selectedMeal : "";
+const [failedSlot, markFailed] = useState(null),
+  visitSlot = Math.floor(nowT.getTime() / 900000);
+const noVisit = failedSlot === visitSlot,
+  hideVisit = () => markFailed(visitSlot);
+const groupNames = ["slice", "bowl", "roll", "lift"];
+const [toastSlot, showToast] = useState(null);
+const eligible = !noVisit && !meal && visit(nowT);
+useEffect(() => {
+  if (!eligible || !navigator.locks || document.hidden) {
+    showToast(null);
+    return;
   }
-  const meals = ["pizza", "sushi", "noodles", "beer", "wine", "sake"],
-    isJP = /[ぁ-ヿ]/.test(t("room.title")),
-    mealLabels = isJP ? ["ピザ", "寿司", "ラーメン", "ビール", "ワイン", "日本酒"] : ["Pizza", "Sushi", "Ramen", "Beer", "Wine", "Sake"];
-  const [selectedMeal, setMeal] = useState("");
-  const evening = nowT.getHours() >= 18 || nowT.getHours() < 2;
-  const meal = evening || meals.indexOf(selectedMeal) < 3 ? selectedMeal : "";
-  useEffect(() => {
-    if (!evening) setMeal(id => meals.indexOf(id) >= 3 ? "" : id);
-  }, [evening]);
-  const [failedSlot, markFailed] = useState(null);
-  const visitSlot = Math.floor(nowT.getTime() / 900000);
-  const noVisit = failedSlot === visitSlot;
-  const hideVisit = () => markFailed(visitSlot);
-  const groupNames = ["slice", "bowl", "roll", "lift"];
-  const visitor = !noVisit && !meal ? fourTime(nowT) || (visit(nowT) ? "duo" : guests(nowT)) : "";
-  const groupRow = groupNames.indexOf(visitor),
+  let off = false,
+    timer;
+  const stop = () => {
+    off = true;
+    clearTimeout(timer);
+    showToast(null);
+  };
+  const hide = () => {
+    if (document.hidden) stop();
+  };
+  window.addEventListener("pagehide", stop);
+  document.addEventListener("visibilitychange", hide);
+  const key = "room.qa.lastToast";
+  navigator.locks.request(key, () => {
+    const now = Date.now();
+    if (off || document.hidden || Math.floor(now / 900000) !== visitSlot || !visit(new Date(now))) return;
+    if (!(Number(localStorage.getItem(key)) < visitSlot)) return;
+    localStorage.setItem(key, String(visitSlot));
+    if (localStorage.getItem(key) !== String(visitSlot)) return;
+    showToast(visitSlot);
+    timer = setTimeout(stop, Math.min(9000, 900000 - now % 900000));
+  }).catch(stop);
+  return () => {
+    off = true;
+    clearTimeout(timer);
+    window.removeEventListener("pagehide", stop);
+    document.removeEventListener("visibilitychange", hide);
+  };
+}, [eligible, visitSlot]);
+const visitor = !noVisit && !meal ? fourTime(nowT) || (eligible && toastSlot === visitSlot ? "duo" : guests(nowT)) : "";
+const groupRow = groupNames.indexOf(visitor),
     group = groupRow >= 0;
   const together = !!visitor;
   const pj47Force = pj47PoseOverride();
@@ -14948,14 +14975,14 @@ function PandaRoom({
       textAlign: "center",
       paddingTop: 6
     }
-  }, group ? (isJP ? ["4人でピザを分けっこ。", "みんなで、つるつるラーメン。", "今日はみんなでお寿司！", "せーの！ 4人でゆるっと筋トレ。"] : ["Sharing a pizza.", "Noodles for four.", "Sushi with friends!", "A few easy reps together."])[groupRow] : visitor === "reading" ? isJP ? "パンシローの読書に、泥棒ネコも夢中。" : "Panshiro and the little thief cat share a story." : visitor === "rest" ? isJP ? "パンシローと泥棒ネコ、ふたりでひと休み。" : "Panshiro and the little thief cat take a break." : isJP ? "今夜は、同級生のワニさんと乾杯。" : "A toast with an old classmate, Wani!"), React.createElement("details", {
+  }, group ? (isJP ? ["4人でピザを分けっこ。", "みんなで、つるつるラーメン。", "今日はみんなでお寿司！", "せーの！ 4人でゆるっと筋トレ。"] : ["Sharing a pizza.", "Noodles for four.", "Sushi with friends!", "A few easy reps together."])[groupRow] : visitor === "reading" ? isJP ? "パンシローの読書に、泥棒ネコも夢中。" : "Panshiro and the little thief cat share a story." : visitor === "rest" ? isJP ? "パンシローと泥棒ネコ、ふたりでひと休み。" : "Panshiro and the little thief cat take a break." : isJP ? "今夜は、同級生のワニさんとのんびり。" : "Relaxing with my old classmate Wani."), React.createElement("details", {
     className: "dining",
     onToggle: e => {
       if (e.currentTarget.open) e.currentTarget.scrollIntoView({
         block: "center"
       });
     }
-  }, React.createElement("summary", null, isJP ? "パンジローの食卓" : "At the table with Panjiro"), React.createElement("div", null, meals.slice(0, evening ? 6 : 3).map((id, i) => React.createElement("button", {
+  }, React.createElement("summary", null, isJP ? "パンジローの食卓" : "At the table with Panjiro"), React.createElement("div", null, meals.map((id, i) => React.createElement("button", {
     type: "button",
     key: id,
     "data-meal": id,
