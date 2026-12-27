@@ -7,10 +7,12 @@ const {launch,staging,settle}=require('./app-harness.cjs');
 // The whole built app on a simulated Android shell, started as a trial user.
 async function app(t,fsys,config){
   const s=await launch(t,{fsys,config});
-  await s.click('まずは体験してみる');await s.click('まずは体験してみる');
-  await s.click('🚶 ウォーキング');await s.click('週1〜2回');await s.click('次へ進む');
-  s.fill('input[placeholder="例：ゆるパンダ"]','保存テスト');await s.click('はじめる');
+  await s.click('まずは体験してみる');
+  assert.ok(!s.button('まずは体験してみる'));
   assert.ok(s.button('お部屋に遊びに行く'),'trial home reached');
+  // Inject write failures only after the new guest has a committed baseline.
+  for(let i=0;i<40&&!saved(fsys)?.onboard;i++)await settle(100);
+  assert.ok(saved(fsys)?.onboard,'initial guest committed');
   const record=async()=>{s.w.document.querySelector('.fab').click();await settle();await s.click('ランニング');await s.click('報告する ✓');};
   return {...s,record};
 }
@@ -174,4 +176,24 @@ test('a failed device save is pending, not praised, and the automatic retry save
   await s.record();
   for(let i=0;i<30&&!s.w.document.querySelector('.pj-stage');i++)await settle(100);
   assert.ok(s.w.document.querySelector('.pj-stage'));assert.equal(saved(fsys).reports.length,2);
+});
+test('one tap trial survives restart with the same guest and one saved record',async t=>{
+  const fsys=fakeFilesystem(),first=await app(t,fsys);
+  await first.record();
+  assert.ok(await praised(first));
+  const before=saved(fsys);
+  assert.equal(before.auth,'guest');
+  assert.equal(before.onboard,true);
+  assert.ok(before.user.name.trim());
+  assert.equal(before.user.email,'');
+  assert.equal(before.reports.length,1);
+  first.w.close();
+  const again=await launch(t,{fsys});
+  if(again.button('まずは体験してみる'))await again.click('まずは体験してみる');
+  assert.ok(again.w.document.querySelector('.fab'));
+  const after=appState(again);
+  assert.equal(after.user.name,before.user.name);
+  assert.deepEqual(after.reports,before.reports);
+  assert.deepEqual(again.errors,[]);
+  assert.deepEqual(again.remote,[]);
 });

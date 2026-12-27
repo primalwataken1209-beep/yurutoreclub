@@ -6,13 +6,25 @@ function fourTime(d){
  if(((seed>>>8)%4)!==Math.floor(d.getMinutes()/15))return "";
  return work?"lift":["slice","bowl","roll"][(seed>>>16)%3]
 }
+function loadRoomImage(image,src){
+ return new Promise((resolve,reject)=>{
+  if(typeof image.decode==="function"){
+   image.src=src;
+   resolve(image.decode());
+  }else{
+   image.onload=()=>image.naturalWidth>0?resolve():reject(new Error("Empty room image"));
+   image.onerror=reject;
+   image.src=src;
+  }
+ });
+}
 function FourFriends({row,motion,fail}){
  const ref=useRef(null),[active,setActive]=useState(false),[ready,setReady]=useState(false);
  useEffect(()=>{let live=true,seen=true;
  const update=()=>setActive(seen&&!document.hidden);
  const obs=typeof IntersectionObserver==="function"?new IntersectionObserver(([e])=>{seen=e.isIntersecting;update()}):null;
  obs?.observe(ref.current);document.addEventListener("visibilitychange",update);update();
- Promise.all(["a","b"].map(k=>{let i=new Image();i.src="images/group-"+k+".png";return i.decode()})).then(()=>{if(live)setReady(true)},()=>{if(live)fail(true)});
+ Promise.all(["a","b"].map(k=>{return loadRoomImage(new Image(),"images/group-"+k+".png")})).then(()=>{if(live)setReady(true)},()=>{if(live)fail(true)});
  return()=>{live=false;obs?.disconnect();document.removeEventListener("visibilitychange",update)}
  },[]);
  return <div ref={ref} className={"fourCrew "+(active&&motion?"moving ":"")+(row===3?"lift":"eat")} data-row={row}>
@@ -7908,8 +7920,7 @@ React.useLayoutEffect(()=>{
  const resume=()=>{observer.unobserve(room);observer.observe(room)};
  window.addEventListener("pagehide",hide);window.addEventListener("pageshow",resume);
  document.addEventListener("visibilitychange",check);
- image.src="images/toast.png";
- image.decode().then(()=>{if(live){ready=true;check()}}).catch(()=>{if(live)stop()});
+ loadRoomImage(image,"images/toast.png").then(()=>{if(live){ready=true;check()}}).catch(()=>{if(live)stop()});
  return ()=>{live=false;clearTimeout(timer);observer.disconnect();window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",check);showToast(null)};
 },[eligible,visitSlot,paused]);
 const visitor=!noVisit&&!meal?fourTime(nowT)||(eligible&&toastSlot===visitSlot?"duo":guests(nowT)):"";
