@@ -1138,3 +1138,73 @@ body.is-real-device .room-v3-stage{height:clamp(174px,50vh,245px);min-height:0;w
 .room-v3-stage[data-cast] .fourCrew .pal:nth-child(2){width:26%}
 .room-v3-stage[data-cast] .fourCrew .pal:nth-child(3){width:19.5%}
 .room-v3-stage[data-cast] .fourCrew .pal:nth-child(4){width:18.7%}
+
+/* ROOM QA motion preview: anchored feet, independent pose holds */
+.fourCrew.moving .pal{animation:none}
+.fourCrew.moving[data-row="0"] .pal:nth-child(1) i{animation:beat00i 17s steps(1,end) infinite}
+@keyframes beat00i{0%,100%{opacity:1}10.0000%{opacity:0}28.2353%{opacity:1}52.9412%{opacity:0}69.4118%{opacity:1}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(1) b{animation:beat00b 17s steps(1,end) infinite}
+@keyframes beat00b{0%,100%{opacity:0}10.0000%{opacity:1}28.2353%{opacity:0}52.9412%{opacity:1}69.4118%{opacity:0}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(2) i{animation:beat01i 18s steps(1,end) infinite}
+@keyframes beat01i{0%,100%{opacity:1}5.0000%{opacity:0}22.2222%{opacity:1}38.8889%{opacity:0}58.8889%{opacity:1}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(2) b{animation:beat01b 18s steps(1,end) infinite}
+@keyframes beat01b{0%,100%{opacity:0}5.0000%{opacity:1}22.2222%{opacity:0}38.8889%{opacity:1}58.8889%{opacity:0}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(3) i{animation:beat02i 19s steps(1,end) infinite}
+@keyframes beat02i{0%,100%{opacity:1}12.6316%{opacity:0}31.5789%{opacity:1}43.6842%{opacity:0}64.2105%{opacity:1}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(3) b{animation:beat02b 19s steps(1,end) infinite}
+@keyframes beat02b{0%,100%{opacity:0}12.6316%{opacity:1}31.5789%{opacity:0}43.6842%{opacity:1}64.2105%{opacity:0}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(4) i{animation:beat03i 20s steps(1,end) infinite}
+@keyframes beat03i{0%,100%{opacity:1}2.2500%{opacity:0}26.0000%{opacity:1}55.0000%{opacity:0}67.5000%{opacity:1}}
+.fourCrew.moving[data-row="0"] .pal:nth-child(4) b{animation:beat03b 20s steps(1,end) infinite}
+@keyframes beat03b{0%,100%{opacity:0}2.2500%{opacity:1}26.0000%{opacity:0}55.0000%{opacity:1}67.5000%{opacity:0}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(1) i{animation:beat10i 18s steps(1,end) infinite}
+@keyframes beat10i{0%,100%{opacity:1}14.4444%{opacity:0}30.5556%{opacity:1}54.4444%{opacity:0}69.4444%{opacity:1}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(1) b{animation:beat10b 18s steps(1,end) infinite}
+@keyframes beat10b{0%,100%{opacity:0}14.4444%{opacity:1}30.5556%{opacity:0}54.4444%{opacity:1}69.4444%{opacity:0}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(2) i{animation:beat11i 19s steps(1,end) infinite}
+@keyframes beat11i{0%,100%{opacity:1}10.5263%{opacity:0}31.0526%{opacity:1}45.2632%{opacity:0}62.1053%{opacity:1}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(2) b{animation:beat11b 19s steps(1,end) infinite}
+@keyframes beat11b{0%,100%{opacity:0}10.5263%{opacity:1}31.0526%{opacity:0}45.2632%{opacity:1}62.1053%{opacity:0}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(3) i{animation:beat12i 20s steps(1,end) infinite}
+@keyframes beat12i{0%,100%{opacity:1}15.5000%{opacity:0}33.0000%{opacity:1}50.0000%{opacity:0}65.0000%{opacity:1}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(3) b{animation:beat12b 20s steps(1,end) infinite}
+@keyframes beat12b{0%,100%{opacity:0}15.5000%{opacity:1}33.0000%{opacity:0}50.0000%{opacity:1}65.0000%{opacity:0}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(4) i{animation:beat13i 21s steps(1,end) infinite}
+@keyframes beat13i{0%,100%{opacity:1}7.1429%{opacity:0}32.8571%{opacity:1}56.1905%{opacity:0}70.0000%{opacity:1}}
+.fourCrew.moving[data-row="1"] .pal:nth-child(4) b{animation:beat13b 21s steps(1,end) infinite}
+@keyframes beat13b{0%,100%{opacity:0}7.1429%{opacity:1}32.8571%{opacity:0}56.1905%{opacity:1}70.0000%{opacity:0}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(1) i{animation:beat20i 17s steps(1,end) infinite}
+@keyframes beat20i{0%,100%{opacity:1}7.6471%{opacity:0}23.5294%{opacity:1}45.2941%{opacity:0}60.5882%{opacity:1}80.0000%{opacity:0}94.1176%{opacity:1}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(1) b{animation:beat20b 17s steps(1,end) infinite}
+@keyframes beat20b{0%,100%{opacity:0}7.6471%{opacity:1}23.5294%{opacity:0}45.2941%{opacity:1}60.5882%{opacity:0}80.0000%{opacity:1}94.1176%{opacity:0}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(2) i{animation:beat21i 18s steps(1,end) infinite}
+@keyframes beat21i{0%,100%{opacity:1}4.4444%{opacity:0}25.5556%{opacity:1}50.5556%{opacity:0}71.1111%{opacity:1}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(2) b{animation:beat21b 18s steps(1,end) infinite}
+@keyframes beat21b{0%,100%{opacity:0}4.4444%{opacity:1}25.5556%{opacity:0}50.5556%{opacity:1}71.1111%{opacity:0}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(3) i{animation:beat22i 19s steps(1,end) infinite}
+@keyframes beat22i{0%,100%{opacity:1}10.0000%{opacity:0}26.3158%{opacity:1}54.7368%{opacity:0}77.3684%{opacity:1}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(3) b{animation:beat22b 19s steps(1,end) infinite}
+@keyframes beat22b{0%,100%{opacity:0}10.0000%{opacity:1}26.3158%{opacity:0}54.7368%{opacity:1}77.3684%{opacity:0}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(4) i{animation:beat23i 20s steps(1,end) infinite}
+@keyframes beat23i{0%,100%{opacity:1}1.7500%{opacity:0}27.5000%{opacity:1}60.0000%{opacity:0}78.0000%{opacity:1}}
+.fourCrew.moving[data-row="2"] .pal:nth-child(4) b{animation:beat23b 20s steps(1,end) infinite}
+@keyframes beat23b{0%,100%{opacity:0}1.7500%{opacity:1}27.5000%{opacity:0}60.0000%{opacity:1}78.0000%{opacity:0}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(1) i{animation:beat30i 17s steps(1,end) infinite}
+@keyframes beat30i{0%,100%{opacity:1}6.4706%{opacity:0}15.2941%{opacity:1}25.8824%{opacity:0}34.7059%{opacity:1}45.8824%{opacity:0}55.0000%{opacity:1}72.9412%{opacity:0}82.0588%{opacity:1}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(1) b{animation:beat30b 17s steps(1,end) infinite}
+@keyframes beat30b{0%,100%{opacity:0}6.4706%{opacity:1}15.2941%{opacity:0}25.8824%{opacity:1}34.7059%{opacity:0}45.8824%{opacity:1}55.0000%{opacity:0}72.9412%{opacity:1}82.0588%{opacity:0}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(2) i{animation:beat31i 18s steps(1,end) infinite}
+@keyframes beat31i{0%,100%{opacity:1}3.6111%{opacity:0}10.8333%{opacity:1}18.6111%{opacity:0}26.1111%{opacity:1}54.4444%{opacity:0}62.7778%{opacity:1}72.2222%{opacity:0}78.8889%{opacity:1}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(2) b{animation:beat31b 18s steps(1,end) infinite}
+@keyframes beat31b{0%,100%{opacity:0}3.6111%{opacity:1}10.8333%{opacity:0}18.6111%{opacity:1}26.1111%{opacity:0}54.4444%{opacity:1}62.7778%{opacity:0}72.2222%{opacity:1}78.8889%{opacity:0}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(3) i{animation:beat32i 19s steps(1,end) infinite}
+@keyframes beat32i{0%,100%{opacity:1}8.1579%{opacity:0}14.2105%{opacity:1}22.1053%{opacity:0}26.8421%{opacity:1}56.0526%{opacity:0}62.1053%{opacity:1}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(3) b{animation:beat32b 19s steps(1,end) infinite}
+@keyframes beat32b{0%,100%{opacity:0}8.1579%{opacity:1}14.2105%{opacity:0}22.1053%{opacity:1}26.8421%{opacity:0}56.0526%{opacity:1}62.1053%{opacity:0}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(4) i{animation:beat33i 20s steps(1,end) infinite}
+@keyframes beat33i{0%,100%{opacity:1}11.0000%{opacity:0}16.0000%{opacity:1}60.0000%{opacity:0}65.5000%{opacity:1}}
+.fourCrew.moving[data-row="3"] .pal:nth-child(4) b{animation:beat33b 20s steps(1,end) infinite}
+@keyframes beat33b{0%,100%{opacity:0}11.0000%{opacity:1}16.0000%{opacity:0}60.0000%{opacity:1}65.5000%{opacity:0}}
+.nightPair.play .toastSheet{animation-name:quietToast}
+@keyframes quietToast{0%{transform:translate(0,0)}19%{transform:translate(-50%,0)}37%{transform:translate(0,-50%)}53%,100%{transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){.fourCrew.moving .pal>*,.nightPair.play .toastSheet{animation:none!important}}

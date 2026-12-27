@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>ゆるいっぽ倶楽部 ROOM QA 2</string>
+        <string>ゆるいっぽ倶楽部 ROOM QA 3</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

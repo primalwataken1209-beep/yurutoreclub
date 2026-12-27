@@ -19,7 +19,7 @@ if len(sys.argv)==2: sys.exit()
 artifact=Path(sys.argv[2])
 if artifact.is_dir():
     info=plistlib.loads((artifact/'Info.plist').read_bytes())
-    assert info['CFBundleIdentifier']==app and str(info['CFBundleVersion'])==n
+    assert info['CFBundleIdentifier']==app and str(info['CFBundleVersion'])==('3' if n=='2' else n)
     assert not (artifact/'_CodeSignature').exists()
     assert (artifact/'PrivacyInfo.xcprivacy').exists()
     os='ios'

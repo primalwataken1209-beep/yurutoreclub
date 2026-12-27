@@ -9,7 +9,7 @@ import tempfile
 
 import ios_signing_check as signing
 
-ACK = 'UPLOAD_ROOM_QA_2_ONLY'
+ACK = 'UPLOAD_ROOM_QA_3_ONLY'
 
 
 def validate_request(env):
