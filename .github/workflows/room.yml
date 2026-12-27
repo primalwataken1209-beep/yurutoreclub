@@ -1,4 +1,4 @@
-name: Room QA 1 TestFlight
+name: Room QA 2 TestFlight
 on:
   push:
     branches: [qa/room-update-1226]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   sign:
-    if: github.run_attempt == 1 && github.event.before == 'b99e1fbdae50527c4514b72fb17f5a6c9f16249e'
+    if: github.run_attempt == 1 && github.event.before == 'd2a36d1e941e2df83b090390e4475902d6d0bb97'
     environment: ios-signing
     timeout-minutes: 40
     runs-on: macos-26-intel
@@ -21,24 +21,24 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
-      - name: Verify immutable old app and prepare offline resources
+      - name: Verify immutable updated app and prepare offline resources
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = b99e1fbdae50527c4514b72fb17f5a6c9f16249e
-          test "$(git rev-parse HEAD:step1)" = 86709875e2e39fddc5f759d47146192f77a7fd7d
+          test "$(git rev-parse HEAD^)" = d2a36d1e941e2df83b090390e4475902d6d0bb97
+          test "$(git rev-parse HEAD:step2)" = 2ac2b8aed37c7149b348c2bf0ce3b961c2f065bf
           python3 -B test_room.py
-          cd step1
+          cd step2
           npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/deps.log" 2>&1
           cp -R www-ios ios/App/App/public
           xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App >"$RUNNER_TEMP/spm.log" 2>&1
           git diff --exit-code --quiet
       - name: Verify profile, sign, inspect exported app, validate and upload once
         env:
-          IOS_BUILD_NUMBER: '1'
+          IOS_BUILD_NUMBER: '2'
           ROOM_PROFILE_SHA256: '5b069e316dd02d31592ac32ed1aead9d4c832dc888a296db42269786bf903dbe'
           YT_REVIEWED_SHA: ${{ github.sha }}
           YT_DISTRIBUTION_REVIEWED: 'true'
-          YT_UPLOAD_APPROVAL: UPLOAD_ROOM_QA_1_ONLY
+          YT_UPLOAD_APPROVAL: UPLOAD_ROOM_QA_2_ONLY
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
           IOS_ROOMQA_PROFILE_BASE64: ${{ secrets.IOS_ROOMQA_PROFILE_BASE64 }}
@@ -47,5 +47,5 @@ jobs:
           ASC_PRIVATE_KEY_P8: ${{ secrets.ASC_PRIVATE_KEY_P8 }}
         run: |
           set -euo pipefail
-          cd step1
+          cd step2
           python3 -B ../ios_testflight_upload.py --upload
