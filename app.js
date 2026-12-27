@@ -1,3 +1,39 @@
+function fourTime(d){
+ const h=d.getHours(),n=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+ const meal=h===11||h===12||h===17,work=h===9||h===15||h===16;
+ if(!meal&&!work)return "";
+ const seed=Math.imul(n*24+h,2654435761)>>>0;
+ if(((seed>>>8)%4)!==Math.floor(d.getMinutes()/15))return "";
+ return work?"lift":["slice","bowl","roll"][(seed>>>16)%3]
+}
+function FourFriends({row,motion,fail}){
+ const ref=useRef(null),[active,setActive]=useState(false),[ready,setReady]=useState(false);
+ useEffect(()=>{let live=true,seen=true;
+ const update=()=>setActive(seen&&!document.hidden);
+ const obs=typeof IntersectionObserver==="function"?new IntersectionObserver(([e])=>{seen=e.isIntersecting;update()}):null;
+ obs?.observe(ref.current);document.addEventListener("visibilitychange",update);update();
+ Promise.all(["a","b"].map(k=>{let i=new Image();i.src="images/group-"+k+".png";return i.decode()})).then(()=>{if(live)setReady(true)},()=>{if(live)fail(true)});
+ return()=>{live=false;obs?.disconnect();document.removeEventListener("visibilitychange",update)}
+ },[]);
+ return <div ref={ref} className={"fourCrew "+(active&&motion?"moving ":"")+(row===3?"lift":"eat")} data-row={row}>
+ {!ready?<img src={PJ47_DIR+PJ47_POSES.sit.src} style={{width:"38%",margin:"auto"}} alt=""/>:
+ [0,1,2,3].map(i=><div key={i} className="pal" style={{"--x":i*100/3+"%","--y":row*100/3+"%","--period":(row===3?[5.3,5,5.55,5.9]:[6.7,5.4,6.4,7.2])[i]+"s","--lag":[-.8,-1.25,-.46,-.1][i]+"s"}}><i/><b/></div>)}
+ </div>
+}
+function NightPair({motion,fail}){
+ const ref=useRef(null),[running,setRunning]=useState(false),[loaded,setLoaded]=useState(false);
+ useEffect(()=>{let seen=true;
+ const refresh=()=>setRunning(seen&&!document.hidden);
+ const obs=typeof IntersectionObserver==="function"?new IntersectionObserver(([e])=>{seen=e.isIntersecting;refresh()}):null;
+ obs?.observe(ref.current);document.addEventListener("visibilitychange",refresh);refresh();
+ return()=>{obs?.disconnect();document.removeEventListener("visibilitychange",refresh)}
+ },[]);
+ return <div ref={ref} className={"nightPair"+(running&&motion&&loaded?" play":"")+(motion?"":" still")}>
+ {!loaded&&<img alt="" style={{width:"100%"}} src={PJ47_DIR+"duo.png"}/>}
+ <img className="toastSheet" alt="" src="images/toast.png" onLoad={()=>setLoaded(true)} onError={()=>fail(true)}/>
+ </div>
+}
+
 /* app.js — index.html のインラインと同一（v51.4.2 パスワード8文字（新規登録のみ））本番は inline 版。 */
 const {useState,useEffect,useRef,createContext,useContext}=React;
 
@@ -250,6 +286,7 @@ ja:{
   welcome:{
     lead:'ピザもラーメンも楽しみながら、褒められてゆるく続ける運動アプリ。',
     srTitle:'今日もちょっと動いた。それで十分。パンジローと、ゆるいっぽ倶楽部。',
+    trialLater:'ニックネームや好きな運動は、あとでプロフィールから決められるよ🐼',
     ctaStart:'無料ではじめる', ctaTrial:'まずは体験してみる', ctaLogin:'ログイン・新規登録はこちら',
     toRegister:'登録へ進む', imgAlt:'ゆるいっぽパンダ',
     s1tag:'STEP 1', s1title:'今日の気分を選ぶ', s1text:'元気でも、疲れててもOK。まずは気分をポチッ。パンダが今日のペースを一緒に考えるよ。',
@@ -540,6 +577,7 @@ en:{
   welcome:{
     lead:'Pizza, ramen and all. A gentle fitness app that cheers you on instead of pushing you.',
     srTitle:"You moved today. That's enough. Panjiro and the YuruIppo Club.",
+    trialLater:'You can set a nickname and favorite activities later in Profile 🐼',
     ctaStart:'Start for free', ctaTrial:'Just look around first', ctaLogin:'Log in or sign up',
     toRegister:'Continue to sign up', imgAlt:'Panjiro the panda',
     s1tag:'STEP 1', s1title:'Pick how you feel', s1text:"Great day or rough day, both are fine. Just tap a mood and Panjiro will find today's pace with you.",
@@ -2273,8 +2311,8 @@ const PJ38={normal:'pj38_normal.webp',happy:'pj38_happy.webp',sleepy:'pj38_sleep
 
 
 const PJ51_DIR='assets/panda-room/v51/';
-const PJ51={normal:'pj51_normal.webp',happy:'pj51_happy.webp',guts:'pj51_guts.webp',
-            stretch:'pj51_stretch.webp',sleepy:'pj51_sleepy.webp',ramen:'pj51_ramen.webp'};
+const PJ51={normal:'pj51_normal.svg',happy:'pj51_happy.svg',guts:'pj51_guts.svg',
+            stretch:'pj51_stretch.svg',sleepy:'pj51_sleepy.svg',ramen:'pj51_ramen.svg'};
 /* 既存リアクションのid → v51画像。リアクション名・セリフ・出現率は据え置き。
    通常/優しい褒め=normal、大喜び=happy、応援・えらすぎ=guts、
    のび=stretch、深夜・まったり=sleepy、ごほうび=ramen。 */
@@ -4006,6 +4044,15 @@ function AppLogic({devId}){
     return {ok:true};
   };
 
+  const startGuestTrial=()=>{
+    if(session&&session.user){closeWelcomeGate();return;}
+    try{sessionStorage.setItem('yurutore_welcome_seen_v13','1');}catch(e){}
+    if(st&&st.auth==='guest')ytResetGuestRoomIfFresh(st);
+    setForceAuthScreen(false);setShowWelcomeGate(false);
+    setSt(s=>{const g=(s&&s.auth==='guest')?s:{...DEF,auth:'guest'};
+      return {...g,user:(g.user&&g.onboard)?g.user:{name:t('sns.friend').slice(0,20),bio:'',email:''},onboard:true};});
+    showToast(t('welcome.trialLater'));
+  };
   const closeWelcomeGate=()=>{try{sessionStorage.setItem('yurutore_welcome_seen_v13','1');}catch(e){};setShowWelcomeGate(false);};
 
   const isEmailProviderUser=session?.user?.app_metadata?.provider==='email'||(session?.user?.app_metadata?.providers||[]).includes('email');
@@ -4049,9 +4096,9 @@ function AppLogic({devId}){
 
   if(showAuthFlow||welcomeForced){
     // ① ウェルカム画面（世界観の紹介 ＋「ログイン・新規登録はこちら」）
-    if(showWelcomeGate)return<WelcomeGate onContinue={closeWelcomeGate} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice}/>;
+    if(showWelcomeGate)return<WelcomeGate onTrial={startGuestTrial} onContinue={closeWelcomeGate} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice}/>;
     // ② 登録／ログイン／初期設定
-    if(showAuthFlow)return<RegisterScreen onDone={u=>{if(!isSignedIn)ytResetGuestRoomIfFresh(st);setForceAuthScreen(false);setSt(s=>({...s,user:u,onboard:true}));}} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice} hasSession={!!session}/>;
+    if(showAuthFlow)return<RegisterScreen onTrial={startGuestTrial} onDone={u=>{if(!isSignedIn)ytResetGuestRoomIfFresh(st);setForceAuthScreen(false);setSt(s=>({...s,user:u,onboard:true}));}} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice} hasSession={!!session}/>;
   }
 
   if(isSignedIn&&!hasProfile)return<div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',color:'#4DB89E',fontSize:13}}>{t('msg.loading')}</div>;
@@ -4283,7 +4330,7 @@ function PasswordRecoveryScreen({session,onDone}){
   </div>;
 }
 
-function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice}){
+function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice}){
   const [step,setStep]=useState(0);
   const [mode,setMode]=useState('register');
   const [email,setEmail]=useState('');
@@ -4318,7 +4365,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
           <p>{t('welcome.lead')}</p>
           {authNotice&&<div className="auth-entry-msg">{authNotice}</div>}
           <button className="yg8-primary" onClick={()=>setStep(1)}>{t('welcome.ctaStart')}</button>
-          <button className="yg8-secondary" onClick={onContinue}>{t('welcome.ctaTrial')}</button>
+          <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('welcome.ctaTrial')}</button>
           <button className="yg8-linkbtn" onClick={()=>setStep(4)}>{t('welcome.ctaLogin')}</button>
           {/* 【v48】言語切替。既存デザインを崩さないよう、パネル下部に小さく置く */}
           <LangSwitch/>
@@ -4341,7 +4388,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
           <p>{c.text}</p>
           <div className="yg8-dots">{tutorial.map((_,i)=><span key={i} className={i===step-1?'active':''}/>)}</div>
           <button className="yg8-primary" onClick={()=>step<3?setStep(step+1):setStep(4)}>{step<3?t('common.next'):t('welcome.toRegister')}</button>
-          <button className="yg8-secondary" onClick={onContinue}>{t('welcome.ctaTrial')}</button>
+          <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('welcome.ctaTrial')}</button>
           <button className="yg8-linkbtn" onClick={()=>setStep(step-1)}>{t('common.back')}</button>
         </div>
       </div>
@@ -4430,7 +4477,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
             onGoogleLogin();
           }}>{t('auth.google')}</button>
         </>}
-        <button className="yg8-secondary" onClick={onContinue}>{t('auth.trial')}</button>
+        <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('auth.trial')}</button>
         <button className="yg8-linkbtn" onClick={()=>setStep(3)}>{t('common.back')}</button>
       </div>
     </div>
@@ -4439,7 +4486,7 @@ function WelcomeGate({onContinue,onLogin,onRegister,onGoogleLogin,onResetPasswor
 
 
 
-function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice,hasSession}){
+function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice,hasSession}){
   // 【修正】すでにSupabaseのログイン済み(hasSession)なら、マーケティング画面や認証フォームは
   // 不要なので、最初からプロフィール設定(step4)を表示する。
   const [step,setStep]=useState(()=>hasSession?4:0);
@@ -4459,6 +4506,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
   const [age13,setAge13]=useState(false);
   const toggle=id=>setSelActs(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);
   const goOnboard=()=>setStep(4);
+  const startTrial=()=>(!hasSession&&onTrial)?onTrial():goOnboard();
   const cards=[
     {emoji:'🐼',img:'./assets/onboarding/panjiro_onboarding_welcome.webp',imgFallback:'./assets/onboarding/panjiro_onboarding_welcome.png',imgAlt:t('alt.obWelcome'),kicker:'WELCOME',title:t('onboard.c1title'),text:t('onboard.c1text'),btn:t('onboard.c1btn')},
     {emoji:'🐼💬',img:'./assets/onboarding/panjiro_onboarding_talk.webp',imgFallback:'./assets/onboarding/panjiro_onboarding_talk.png',imgAlt:t('alt.obTalk'),kicker:'PANDA TALK',title:t('onboard.c2title'),text:t('onboard.c2text'),btn:t('onboard.c2btn')},
@@ -4483,7 +4531,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
           </div>
           <div className="welcome-dots">{cards.map((_,i)=><span key={i} className={i===step?'active':''}/>)}</div>
           <button className="welcome-main-btn" onClick={()=>setStep(step+1)}>{c.btn}</button>
-          {step===0&&<button className="welcome-sub-btn" onClick={goOnboard}>{t('welcome.ctaTrial')}</button>}
+          {step===0&&<button className="welcome-sub-btn" onClick={startTrial}>{t('welcome.ctaTrial')}</button>}
           {step>0&&<button className="welcome-sub-btn" onClick={()=>setStep(step-1)}>{t('common.back')}</button>}
           {step===0&&<button className="welcome-sub-btn" onClick={()=>setStep(3)}>{t('auth.toRegisterScreen')}</button>}
           {step===0&&<LangSwitch/>}
@@ -4566,7 +4614,7 @@ function RegisterScreen({onDone,onLogin,onRegister,onGoogleLogin,onResetPassword
             onGoogleLogin();
           }}>{t('auth.google')}</button>
         </>}
-        <button className="welcome-sub-btn" onClick={goOnboard}>{t('auth.trial')}</button>
+        <button className="welcome-sub-btn" onClick={startTrial}>{t('auth.trial')}</button>
         <button className="welcome-sub-btn" onClick={()=>setStep(2)}>{t('common.back')}</button>
       </div>
     </div>
@@ -6643,7 +6691,7 @@ function panda42PickAction({bandId,okSet,userId,now,exercisedToday,ramenOk}){
    同じ時間帯に閉じて開き直しても変わらない。localStorageは増やさない。
    ═══ */
 const PANDA42_EAT_PIZZA_PCT=25;   // eat のうちピザになる割合(%)
-const PANDA42_BEER_PCT=12;        // 夜に sofa / eat がビールへ置き換わる割合(%)
+const PANDA42_BEER_PCT=0;        // 夜に sofa / eat がビールへ置き換わる割合(%)
 const PANDA42_BEER_BANDS=['night'];       // 既存の band.id をそのまま使う。night=19〜23時
 const PANDA42_BEER_BASE=['sofa','eat'];   // この行動が選ばれた夜だけ候補になる
 
@@ -6678,7 +6726,7 @@ function roomActionOverride(){
 }
 /* 【開発用】?variant=ramen / pizza / beer で、表示するポーズを直接指定する。
    位置合わせ用の強制表示なので、時間帯や家具の条件は無視する。本番UIには出さない。 */
-const PANDA42_VARIANT_POSE={ramen:'eat',pizza:'pizza',beer:'beer'};
+const PANDA42_VARIANT_POSE={ramen:'eat',pizza:'pizza'};
 function roomVariantOverride(){
   try{
     const q=new URLSearchParams(window.location.search).get('variant');
@@ -7106,105 +7154,105 @@ const PJ47_DIR='assets/panda-room/v47/';
 const PJ47_POSES={
   normal:{
     // 部屋のまんなかで正面を向いて立っている
-    src:'01_panjiro_room_normal.webp',
+    src:'01_panjiro_room_normal.svg',
     left:42.76, top:50.46, width:21.05, height:34.83,
     tapLeft:43.39, tapTop:49.83, tapWidth:19.21, tapHeight:35.64,
     zIndex:4, hide:[]
   },
   side:{
     // 横を向いて立っている
-    src:'02_panjiro_room_side.webp',
+    src:'02_panjiro_room_side.svg',
     left:43.35, top:50.46, width:18.99, height:34.24,
     tapLeft:45.09, tapTop:49.83, tapWidth:15.83, tapHeight:35.64,
     zIndex:4, hide:[]
   },
   back:{
     // 後ろ姿で立っている
-    src:'03_panjiro_room_back.webp',
+    src:'03_panjiro_room_back.svg',
     left:42.44, top:48.95, width:21.15, height:38.13,
     tapLeft:43.65, tapTop:49.83, tapWidth:18.7, tapHeight:35.64,
     zIndex:4, hide:[]
   },
   sit:{
     // ぺたんと座っている
-    src:'04_panjiro_room_sit.webp',
+    src:'04_panjiro_room_sit.svg',
     left:44.59, top:56.14, width:16.75, height:30.2,
     tapLeft:44.66, tapTop:56.57, tapWidth:16.68, tapHeight:28.91,
     zIndex:4, hide:[]
   },
   mug:{
     // 座ってマグカップを飲んでいる
-    src:'05_panjiro_room_mug.webp',
+    src:'05_panjiro_room_mug.svg',
     left:44.84, top:56.46, width:16.54, height:29.82,
     tapLeft:44.71, tapTop:56.57, tapWidth:16.58, tapHeight:28.91,
     zIndex:4, hide:[]
   },
   phone:{
     // 座ってスマホを見ている
-    src:'06_panjiro_room_phone.webp',
+    src:'06_panjiro_room_phone.svg',
     left:44.82, top:56.44, width:16.48, height:29.72,
     tapLeft:44.69, tapTop:56.57, tapWidth:16.62, tapHeight:28.91,
     zIndex:4, hide:[]
   },
   goron:{
     // 床にゴロンと寝転がっている
-    src:'07_panjiro_room_goron.webp',
+    src:'07_panjiro_room_goron.svg',
     left:37.71, top:61.81, width:24.77, height:24.77,
     tapLeft:37.4, tapTop:62.19, tapWidth:25.2, tapHeight:23.29,
     zIndex:4, hide:[]
   },
   drowsy:{
     // 座ったままウトウトしている
-    src:'08_panjiro_room_drowsy.webp',
+    src:'08_panjiro_room_drowsy.svg',
     left:43.46, top:56.61, width:16.63, height:29.98,
     tapLeft:43.49, tapTop:56.57, tapWidth:17.02, tapHeight:28.91,
     zIndex:4, hide:[]
   },
   sleep:{
     // ふとんで寝ている
-    src:'09_panjiro_room_sleep.webp',
+    src:'09_panjiro_room_sleep.svg',
     left:37.27, top:59.88, width:25.29, height:25.29,
     tapLeft:37.0, tapTop:59.94, tapWidth:26.0, tapHeight:25.54,
     zIndex:4, hide:[]
   },
   stretch:{
     // 座ったまま両腕を上げて伸びをしている
-    src:'10_panjiro_room_stretch.webp',
+    src:'10_panjiro_room_stretch.svg',
     left:42.03, top:52.94, width:22.48, height:33.72,
     tapLeft:42.32, tapTop:53.2, tapWidth:21.37, tapHeight:32.28,
     zIndex:4, hide:[]
   },
   window:{
     // 座った後ろ姿で窓の外を眺めている(窓寄りに配置)
-    src:'11_panjiro_room_window.webp',
+    src:'11_panjiro_room_window.svg',
     left:28.76, top:56.72, width:18.0, height:28.78,
     tapLeft:31.06, tapTop:56.01, tapWidth:15.88, tapHeight:29.47,
     zIndex:4, hide:[]
   },
   training:{
     // 座ってダンベルでトレーニング
-    src:'12_panjiro_training.webp',
+    src:'12_panjiro_training.svg',
     left:42.44, top:56.87, width:20.68, height:28.34,
     tapLeft:42.52, tapTop:56.01, tapWidth:20.97, tapHeight:29.47,
     zIndex:4, hide:[]
   },
   question:{
     // 「ん？」とこちらを見ている(タップ反応)
-    src:'13_panjiro_room_question.webp',
+    src:'13_panjiro_room_question.svg',
     left:42.65, top:55.07, width:20.87, height:31.31,
     tapLeft:43.29, tapTop:56.57, tapWidth:19.43, tapHeight:28.91,
     zIndex:4, hide:[]
   },
   cheer:{
     // よろこんで応援している(運動記録連動)
-    src:'14_panjiro_room_cheer.webp',
+    src:'14_panjiro_room_cheer.svg',
     left:40.28, top:51.93, width:24.35, height:33.38,
     tapLeft:41.87, tapTop:50.96, tapWidth:22.25, tapHeight:34.52,
     zIndex:4, hide:[]
   },
   ramen:{
     // 座ってラーメンを食べている
-    src:'15_panjiro_room_ramen.webp',
+    src:'15_panjiro_room_ramen.svg',
     left:42.72, top:56.42, width:20.55, height:28.17,
     tapLeft:42.79, tapTop:55.45, tapWidth:20.43, tapHeight:30.03,
     zIndex:4, hide:[]
@@ -7554,8 +7602,8 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
   // 【v29新規追加】現在時刻(表示チップとライティング用)。60秒ごとに更新
   const [nowT,setNowT]=useState(()=>new Date());
   useEffect(()=>{
-    const t=setInterval(()=>setNowT(new Date()),60000);
-    return()=>clearInterval(t);
+    let t;const refresh=()=>{clearTimeout(t);const d=new Date();setNowT(d);t=setTimeout(refresh,60000-d.getSeconds()*1000-d.getMilliseconds())};refresh();window.addEventListener("pageshow",refresh);document.addEventListener("visibilitychange",refresh);
+    return()=>{clearTimeout(t);window.removeEventListener("pageshow",refresh);document.removeEventListener("visibilitychange",refresh)};
   },[]);
   // 【v29新規追加】家具解放の演出キューと開封ハイライト
   const [unlockQueue,setUnlockQueue]=useState([]);
@@ -7804,7 +7852,69 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
      差し替える。差し替えるのは actionDef だけなので、下流のコード(家具の非表示・
      タップ領域・会話)は v46.3 のまま一切変更していない。
      PJ47_ENABLED=false にすれば、v42 の挙動(60分ブロック)へそのまま戻る。 */
-  const pj47Force=pj47PoseOverride();
+  function guests(d){
+ const h=d.getHours();
+ if(h<8||h>=18)return "";
+ const day=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+ const mix=n=>{n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0};
+ if(mix(day+197)%3!==0||mix(day*24+h)%4!==Math.floor(d.getMinutes()/15))return "";
+ return h>=12&&h<16?"rest":"reading";
+}
+function visit(d){
+ const h=d.getHours();
+ if(h<18||h>=22)return false;
+ const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+ // Two evenings per month
+ return [7,22].includes(d.getDate()) && (h-18)*4+Math.floor(d.getMinutes()/15)===Math.imul(day>>>0,2654435761)>>>28;
+}
+const meals=["pizza","sushi","noodles"],isJP=/[ぁ-ヿ]/.test(t("room.title")),mealLabels=isJP?["ピザ","寿司","ラーメン"]:["Pizza","Sushi","Ramen"];
+const [selectedMeal,setMeal]=useState("");
+const meal=meals.includes(selectedMeal)?selectedMeal:"";
+const [failedSlot,markFailed]=useState(null),visitSlot=Math.floor(nowT.getTime()/900000);
+const noVisit=failedSlot===visitSlot,hideVisit=()=>markFailed(visitSlot);
+const groupNames=["slice","bowl","roll","lift"];
+const [toastSlot,showToast]=useState(null);
+const eligible=!noVisit&&!meal&&visit(nowT);
+React.useLayoutEffect(()=>{
+ const room=worldRef.current;
+ if(!eligible||paused||!room||!navigator.locks||typeof IntersectionObserver!=="function"){showToast(null);return}
+ const key="room.qa.lastToast";
+ let live=true,seen=false,busy=false,claimed=false,timer,ready=false;
+ const image=new Image();
+ const visible=()=>{
+   const r=room.getBoundingClientRect();
+   if(!live||!seen||document.hidden||!room.isConnected||!r.width||!r.height)return false;
+   const x=r.left+r.width/2,y=r.top+r.height*.65;
+   return room.contains(document.elementFromPoint(x,y));
+ };
+ const stop=()=>{clearTimeout(timer);showToast(null)};
+ const check=()=>{
+   if(!visible()){if(claimed)stop();return}
+   if(claimed||busy||!ready)return;
+   busy=true;
+   navigator.locks.request(key,()=>{
+     const now=Date.now();
+     if(!visible()||Math.floor(now/900000)!==visitSlot||!visit(new Date(now)))return;
+     if(!(Number(localStorage.getItem(key))<visitSlot))return;
+     localStorage.setItem(key,String(visitSlot));
+     if(localStorage.getItem(key)!==String(visitSlot))return;
+     claimed=true;showToast(visitSlot);
+     timer=setTimeout(stop,Math.min(9000,900000-now%900000));
+   }).catch(()=>{if(live)stop()}).finally(()=>{busy=false});
+ };
+ const observer=new IntersectionObserver(([e])=>{seen=e.isIntersecting;check()},{threshold:[0,.25,.5,.75,1]});
+ observer.observe(room);
+ const hide=()=>{seen=false;stop()};
+ const resume=()=>{observer.unobserve(room);observer.observe(room)};
+ window.addEventListener("pagehide",hide);window.addEventListener("pageshow",resume);
+ document.addEventListener("visibilitychange",check);
+ image.src="images/toast.png";
+ image.decode().then(()=>{if(live){ready=true;check()}}).catch(()=>{if(live)stop()});
+ return ()=>{live=false;clearTimeout(timer);observer.disconnect();window.removeEventListener("pagehide",hide);window.removeEventListener("pageshow",resume);document.removeEventListener("visibilitychange",check);showToast(null)};
+},[eligible,visitSlot,paused]);
+const visitor=!noVisit&&!meal?fourTime(nowT)||(eligible&&toastSlot===visitSlot?"duo":guests(nowT)):"";
+
+const groupRow=groupNames.indexOf(visitor),group=groupRow>=0;const together=!!visitor;const pj47Force=pj47PoseOverride();
   const pj47=usePanjiro47Life({
     bandId:band.id,
     enabled:!!(PJ47_ENABLED&&!paused&&rs.motion&&!reduceMotionRef.current),
@@ -7814,8 +7924,24 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
   });
   const useV47=!!PJ47_ENABLED;
   const v42Def=PANDA42_ACTIONS[livingPose]||PANDA42_ACTIONS.normal;
-  const actionDef=useV47?(PJ47_POSES[pj47.pose]||PJ47_POSES.normal):v42Def;
-  const actionAssetOk=useV47?true:panda42AssetReady(livingPose);
+  const daytime=visitor==="reading"||visitor==="rest";const actionDef=group?{...PJ47_POSES.sit,left:14,top:49,width:72,height:36,tapLeft:15,tapTop:57,tapWidth:70,tapHeight:28}:daytime?{...PJ47_POSES.sit,src:visitor+".png",left:45,top:54,width:35,height:32,tapLeft:26,tapTop:47,tapWidth:54,tapHeight:39}:together?{...PJ47_POSES.ramen,src:visitor+".png",left:32,top:47,width:41,height:39,tapLeft:32,tapTop:47,tapWidth:41,tapHeight:39}:meal?{...PJ47_POSES.ramen,src:meal+".svg"}:useV47?(PJ47_POSES[pj47.pose]||PJ47_POSES.normal):v42Def;
+    React.useLayoutEffect(()=>{
+    const w=worldRef.current,s=w?.querySelector('.room-v3-stage');
+    if(!s)return;
+    const fit=()=>{
+      const a=s.clientWidth,b=Math.min(w.clientWidth,a);
+      if(!a||b<=32)return;
+      const x=Math.max(0,Math.min(a-b,w.scrollLeft)),edge=16;
+      const span=Math.min(b-2*edge,a*(group?.86:daytime?.59:.43),s.clientHeight*(group?2.05:daytime?.94:.60));
+      const left=Math.min(x+b-edge-span,Math.max(x+edge,(a-span)/2+(visitor==='duo'?10:0)));
+      s.style.setProperty('--cast-left',left+'px');
+      s.style.setProperty('--cast-width',span+'px');
+    };
+    fit();const observer=typeof ResizeObserver==="function"?new ResizeObserver(fit):null;observer?.observe(w);observer?.observe(s);window.addEventListener("resize",fit);
+    w.addEventListener('scroll',fit,{passive:true});
+    return ()=>{observer?.disconnect();window.removeEventListener("resize",fit);w.removeEventListener("scroll",fit)};
+  },[visitor,group,daytime]);
+const actionAssetOk=useV47?true:panda42AssetReady(livingPose);
   /* このポーズのあいだ描かない家具(素材の中に同じ家具が描かれている場合の二重表示対策)。
      素材へフォールバックしているとき(v30立ち絵)は家具を隠す理由がないので何も隠さない。
      v47の15枚は家具を描き込んでいないので hide は全ポーズ空(=家具の描画は無変更)。 */
@@ -7858,7 +7984,7 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
     speak(line);
   };
   // 【v27新規追加】パンダ本体をタップした時の演出＋会話
-  const onPandaTap=(e)=>{
+  const onPandaTap=(e)=>{if(together){e.stopPropagation();speak(group?(isJP?["チーズ、のびるね！","ふうふう、熱いよ！","次は何にする？","せーの、いち！　ひと休み。"]:["Look at that cheese!","Careful, it’s hot!","What’s next?","One together! Now rest."])[groupRow]:visitor==="reading"?(isJP?"次のページ、いっしょにめくろう。":"Let’s turn the page together."):visitor==="rest"?(isJP?"すやすや……そっとしておこう。":"Shh… let them rest."):(isJP?"あの頃の話、まだ覚えてる？":"Remember our school days?"));return;}
     e.stopPropagation(); // 背景の会話変更と二重発火しないように
     trackEvent('panda_tap');
     /* 【v42.2】自動ミニアクションとタップリアクションが重なったら、タップを優先する。
@@ -7950,7 +8076,7 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
         {/* 【v30変更】家具なし背景+解放済み透過レイヤー方式(バイブル§9.4)。
             背景imgが通常フローでステージの大きさを決め、各レイヤーはinset:0で完全に追従する。
             未解放家具はimgタグ自体を生成しない。読み込み失敗はその家具のみ非表示。 */}
-        <div className={`room-v3-stage room-v30-stage${(band.id==='night'||band.id==='deepnight')?' is-night':''}`}>
+        <div data-cast={visitor||undefined} className={`room-v3-stage room-v30-stage${(band.id==='night'||band.id==='deepnight')?' is-night':''}`}>
           {/* z0: 背景 */}
           <img src={baseFallback?'panda_room_v3_world.png':(ROOM30_DIR+ROOM30_BASE)}
             className="room-base-img" alt={t('alt.room')}
@@ -8019,21 +8145,21 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
               /* 【v42.2】常時ループのアニメーションは廃止。基本は class なし＝完全に静止。
                  ミニアクション中だけ、1回再生のクラスが短時間ついて、また外れる。
                  タップ反応(mini-tap)は自動ミニアクションより優先する(同時に付けない)。 */
-              const tapping=!!(fxKey&&rs.motion);
+              const tapping=!together&&!!(fxKey&&rs.motion);
               const bodyCls=tapping?'mini-tap':((miniAct&&miniAct.cls&&miniAct.cls!=='mini-blink')?miniAct.cls:'');
               const blinking=!tapping&&!!(miniAct&&miniAct.cls==='mini-blink');
-              const wrapCls='room-panda42-wrap'+(bodyCls?' '+bodyCls:'');
+              const wrapCls=together?"room-panda42-wrap":"room-panda42-wrap"+(bodyCls?' '+bodyCls:'');
               const imgCls='room-panda42-img'+(blinking?' mini-blink':'')+nightCls;
-              const fx=(!tapping&&miniAct&&miniAct.fx)?miniAct:null;
+              const fx=(!together&&!tapping&&miniAct&&miniAct.fx)?miniAct:null;
               return (
                 <div className={wrapCls} aria-hidden="true"
                   style={{left:actionDef.left+'%',top:actionDef.top+'%',width:actionDef.width+'%',height:actionDef.height+'%',zIndex:actionDef.zIndex||4}}>
-                  <div className={midCls} style={{position:'absolute',inset:0}}>
-                    <img key={useV47?pj47.pose:actionDef.src}
+                  {visitor==="duo"?<NightPair motion={rs.motion} fail={hideVisit}/>:group?<FourFriends row={groupRow} motion={rs.motion} fail={hideVisit}/>:<>{daytime&&<img className="visit-host" src={PJ47_DIR+PJ47_POSES.sit.src} onError={()=>hideVisit(true)} alt="" style={{position:"absolute",right:"99%",bottom:0,width:"55%",maxWidth:"none",height:"122%",objectFit:"contain",objectPosition:"center bottom"}}/>}<div className={together?"room-panda-mid":midCls} style={{position:'absolute',inset:0}}>
+                    <img key={visitor||meal||(useV47?pj47.pose:actionDef.src)}
                       src={(useV47?PJ47_DIR:PANDA42_DIR)+actionDef.src}
                       className={imgCls+(useV47?' room-panda47-img':'')} alt=""
-                      onError={e=>{ if(useV47){pj47.markBroken(pj47.pose);} else {markPanda42Failed(actionDef.src);} }}/>
-                  </div>
+                      onError={e=>{ if(together){hideVisit(true);return;}if(meal){setMeal("");return;}if(useV47){pj47.markBroken(pj47.pose);} else {markPanda42Failed(actionDef.src);} }}/>
+                  </div></>}
                   {/* 一瞬だけ出る小さな文字(ズズ… / 💦 / Z z など)。毎回は出さない。
                       JS側のタイマーで必ず消すので、画面に残り続けることはない。 */}
                   {fx&&(
@@ -8090,7 +8216,7 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
               いまの生活状態の tap 領域へ一緒に移動させる。
               v42素材が無い(=v30立ち絵を全面表示している)ときは、従来の
               ROOM_PANDA_SPOT をそのまま使う(絵と領域がずれないようにするため)。 */}
-          <button type="button" className="room-hotspot room-panda-btn" aria-label={t('room.tapAria')}
+          <button type="button" className="room-hotspot room-panda-btn" aria-label={together?(isJP?"遊びに来た仲間の会話":"Hear from the visitors"):t("room.tapAria")}
             style={poseImgOk
               ?{left:actionDef.tapLeft+'%',top:actionDef.tapTop+'%',width:actionDef.tapWidth+'%',height:actionDef.tapHeight+'%'}
               :{left:ROOM_PANDA_SPOT.left+'%',top:ROOM_PANDA_SPOT.top+'%',width:ROOM_PANDA_SPOT.width+'%',height:ROOM_PANDA_SPOT.height+'%'}}
@@ -8128,7 +8254,7 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
         </div>
       )}
       {/* 【v25新規追加】スマホ実機のみCSSで表示される横スワイプの案内 */}
-      <div className="room-v3-swipe-hint">{t('room.swipe')}</div>
+      {together&&<div role="status" style={{fontSize:13,color:"#654428",textAlign:"center",paddingTop:6}}>{group?(isJP?["4人でピザを分けっこ。","みんなで、つるつるラーメン。","今日はみんなでお寿司！","せーの！ 4人でゆるっと筋トレ。"]:["Sharing a pizza.","Noodles for four.","Sushi with friends!","A few easy reps together."])[groupRow]:visitor==="reading"?(isJP?"パンシローの読書に、泥棒ネコも夢中。":"Panshiro and the little thief cat share a story."):visitor==="rest"?(isJP?"パンシローと泥棒ネコ、ふたりでひと休み。":"Panshiro and the little thief cat take a break."):isJP?"今夜は、同級生のワニさんとのんびり。":"Relaxing with my old classmate Wani."}</div>}<details className="dining" onToggle={e=>{if(e.currentTarget.open)e.currentTarget.scrollIntoView({block:"center"})}}><summary>{isJP?"パンジローの食卓":"At the table with Panjiro"}</summary><div>{meals.map((id,i)=><button type="button" key={id} data-meal={id} aria-pressed={meal===id} onClick={()=>setMeal(meal===id?"":id)}>{mealLabels[i]}</button>)}</div><button type="button" data-meal="reset" onClick={()=>setMeal("")}>{isJP?"いつもの姿に戻す":"Back to normal"}</button></details><div className="room-v3-swipe-hint">{t('room.swipe')}</div>
 
       {/* 【v30新規追加】今日のゆるミッションカード(常時・ステージ直下・バイブル§8.3)。
           「できた！」はstopPropagationでカード本体タップ(モーダル)と二重発火させない。
@@ -8186,7 +8312,7 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
         const it=items.find(x=>x.id===unlockQueue[0]);
         if(!it)return null;
         return(
-          <RoomModal target={layerT} title={t('ui.mdGrew')} onClose={closeUnlockModal}>
+          <section className="room-award-inline" aria-live="polite" style={{padding:12,background:"#fff8ea",borderRadius:18}}><strong>{t("ui.mdGrew")}</strong>
             <div style={{textAlign:'center',padding:'10px 0 4px'}}>
               <div style={{fontSize:40,marginBottom:6}} className="unlock-pop">{it.icon}</div>
               <div style={{fontWeight:900,fontSize:16,color:'#6a431f',marginBottom:2}}>{it.icon} {tl(it,'name')}{t('room.gotItem')}</div>
@@ -8194,8 +8320,8 @@ function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,pau
               <div style={{fontSize:12,color:'#9b7a4b',marginBottom:4}}>{tl(it,'cond')}</div>
               <div style={{fontSize:13,color:'#4a3a20'}}>{tl(it,'memory')}</div>
             </div>
-            <button type="button" className="room-modal-btn" onClick={closeUnlockModal}>{t('room.peek')}</button>
-          </RoomModal>
+            <button type="button" className="room-modal-btn" onClick={closeUnlockModal}>{isJP?'確認したよ':'Got it'}</button>
+          </section>
         );
       })()}
 
@@ -9983,7 +10109,7 @@ function isLocalDevHost(){
    ・古いビルドがキャッシュされている
    といった経路で、本番ユーザーに2画面が出てしまう可能性が残っていた。
    → v44 では「開発環境(localhost)で、かつ ?preview=1」の両方が成立したときだけに変更。
-     本番ホスト(https://yurutore-club.netlify.app/ など)では、URLに何を付けても
+     本番ホスト(https://yuruippo-club.netlify.app/ など)では、URLに何を付けても
      2画面のデバイスプレビューは絶対に表示されない。 */
 function devPreviewOn(){
   try{
