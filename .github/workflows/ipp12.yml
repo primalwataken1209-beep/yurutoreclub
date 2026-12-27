@@ -1,0 +1,49 @@
+name: Ippo12 unsigned
+on:
+  push:
+    branches: [qa/ipp12-check]
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  YT_STAGING_PUBLISHABLE_KEY: sb_publishable_CI_COMPILE_ONLY_not_a_key
+  CI: 'true'
+
+jobs:
+  ios:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/build-mobile.cjs --target=staging --ios-email-only
+      - run: npx cap sync ios
+      - run: xcodebuild -version
+      - name: Build for the simulator without code signing (compile check only)
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Confirm no production reference and the privacy manifest is bundled
+        run: |
+          if grep -rq 'eszheiabjwehcbrteqza' ios/App/App/public; then exit 1; fi
+          find "$RUNNER_TEMP/dd" -path '*App.app/PrivacyInfo.xcprivacy' | grep -q .
+      - name: Validate the bundled privacy manifest (FileTimestamp / C617.1 for @capacitor/filesystem)
+        run: |
+          manifest=$(find "$RUNNER_TEMP/dd" -path '*App.app/PrivacyInfo.xcprivacy' | head -n1)
+          plutil -lint "$manifest"
+          plutil -convert json -o "$RUNNER_TEMP/privacy.json" "$manifest"
+          node -e "const m=require(process.argv[1]);const t=m.NSPrivacyAccessedAPITypes.find(x=>x.NSPrivacyAccessedAPIType==='NSPrivacyAccessedAPICategoryFileTimestamp');if(!t||!t.NSPrivacyAccessedAPITypeReasons.includes('C617.1')||m.NSPrivacyTracking!==false)process.exit(1);console.log('privacy manifest ok')" "$RUNNER_TEMP/privacy.json"
