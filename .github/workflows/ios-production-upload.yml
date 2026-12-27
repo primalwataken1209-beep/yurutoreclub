@@ -52,7 +52,7 @@ jobs:
   production-upload:
     if: github.ref == 'refs/heads/claude/ios-production-release' && inputs.reviewed_sha == github.sha && inputs.approval == 'RELEASE_PRODUCTION_ONLY' && inputs.manual_release_confirmed && inputs.distribution_reviewed
     environment: ios-signing
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 50
     defaults:
       run:
