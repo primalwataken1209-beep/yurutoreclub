@@ -1,4 +1,4 @@
-name: Room QA 3 unsigned
+name: Room QA 3 TestFlight
 on:
   push:
     branches: [qa/room-update-1226]
@@ -6,8 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  compile:
-    if: github.run_attempt == 1 && github.event.before == '383fef5d93e01481f40d840fb6d44d5360b8495f'
+  sign:
+    if: github.run_attempt == 1 && github.event.before == 'a736ccb23807609709b076abd1345c779364fb27'
+    environment: ios-signing
     timeout-minutes: 40
     runs-on: macos-26-intel
     env:
@@ -23,12 +24,28 @@ jobs:
       - name: Verify immutable updated app and prepare offline resources
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 383fef5d93e01481f40d840fb6d44d5360b8495f
+          test "$(git rev-parse HEAD^)" = a736ccb23807609709b076abd1345c779364fb27
           test "$(git rev-parse HEAD:step2)" = d6cc32342da3a69776f6235886adc17e12f1356c
           python3 -B test_room.py
-          n=2
-          (cd step2 && npm ci --ignore-scripts --no-audit --no-fund)
-          python3 check.py 2
-          D="$RUNNER_TEMP/dd$n"
-          (cd step$n/ios/App && xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$D" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build)
-          python3 check.py "$n" "$D/Build/Products/Release-iphonesimulator/App.app"
+          cd step2
+          npm ci --ignore-scripts --no-audit --no-fund >"$RUNNER_TEMP/deps.log" 2>&1
+          cp -R www-ios ios/App/App/public
+          xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App >"$RUNNER_TEMP/spm.log" 2>&1
+          git diff --exit-code --quiet
+      - name: Verify profile, sign, inspect exported app, validate and upload once
+        env:
+          IOS_BUILD_NUMBER: '3'
+          ROOM_PROFILE_SHA256: '5b069e316dd02d31592ac32ed1aead9d4c832dc888a296db42269786bf903dbe'
+          YT_REVIEWED_SHA: ${{ github.sha }}
+          YT_DISTRIBUTION_REVIEWED: 'true'
+          YT_UPLOAD_APPROVAL: UPLOAD_ROOM_QA_3_ONLY
+          IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          IOS_ROOMQA_PROFILE_BASE64: ${{ secrets.IOS_ROOMQA_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_P8: ${{ secrets.ASC_PRIVATE_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          cd step2
+          python3 -B ../ios_testflight_upload.py --upload
