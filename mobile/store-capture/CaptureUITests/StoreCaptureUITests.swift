@@ -84,14 +84,24 @@ final class StoreCaptureUITests: XCTestCase {
         // role="button" (app.js 8551, "tap to continue"), and its own "back to home" button was not found by run 47540330822
         // (most likely hidden inside that element). The test does not force its way out of it, so it no longer saves.
         tapAfterScrolling(app, l.roomVisit, exact: false)
+        let topY = find(app, l.roomBack, exact: true).frame.minY
         var notices = 0
         while find(app, l.peek, exact: true).waitForExistence(timeout: 5) {
             notices += 1
             XCTAssertLessThanOrEqual(notices, 5, "more furniture notices than expected")
-            tap(app, l.peek, exact: true)
+            tapAfterScrolling(app, l.peek, exact: true)
         }
         XCTAssertTrue(find(app, l.roomBack, exact: true).waitForExistence(timeout: wait), "panda room")
         settle()
+        // A furniture acknowledgement can be below the fold. Return to the original framing.
+        if notices > 0 {
+            let surface = app.webViews.firstMatch
+            surface.swipeDown(velocity: .slow)
+            settle()
+            let back = find(app, l.roomBack, exact: true)
+            XCTAssertTrue(back.isHittable, "room header is offscreen")
+            XCTAssertEqual(back.frame.minY, topY, accuracy: 2, "room did not return to top")
+        }
         shoot("\(device)-\(lang)-2-room", panjiro: true)
         add(XCTAttachment(string: "furniture notices closed: \(notices)"))
         tap(app, l.roomBack, exact: true)
