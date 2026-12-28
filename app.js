@@ -4189,7 +4189,7 @@ function AppLogic({devId}){
   return(
     <>
       <div className={`screen ${platform==='android'?'android':''}`}>
-        {tab==='home'    &&<HomeScreen     state={st} setState={setSt} streak={streak} pct={pct} aiLoad={aiLoad} onOpenReport={()=>setShowRep(true)} openRoomSignal={roomJump} onRoomOpened={()=>setRoomJump(0)}/>}
+        {tab==='home'    &&<HomeScreen allowEveningPair={canShowEveningPair(authChecked,session,st.auth)} state={st} setState={setSt} streak={streak} pct={pct} aiLoad={aiLoad} onOpenReport={()=>setShowRep(true)} openRoomSignal={roomJump} onRoomOpened={()=>setRoomJump(0)}/>}
         {tab==='timeline'&&<TimelineScreen state={st} setState={setSt} showToast={showToast} refreshSignal={snsRefresh}
             onOpenReport={(post)=>{setPostAfter(!!post);setShowRep(true);}}
             onOpenUser={(id)=>setSnsUser(id)}/>}
@@ -4737,7 +4737,12 @@ const HOME_SHOW={
   legacyCta:false      // 旧・運動記録ボタン（緑グラデ版）※新デザインで表示中
 };
 
-function HomeScreen({state,setState,streak,pct,aiLoad,onOpenReport,openRoomSignal,onRoomOpened}){
+function canShowEveningPair(checked,session,owner){
+  const user=session?.user;
+  return checked===true && typeof owner==='string' && !!owner.trim() && owner!=='guest'
+    && user?.id===owner && !user.is_anonymous;
+}
+function HomeScreen({allowEveningPair=false,state,setState,streak,pct,aiLoad,onOpenReport,openRoomSignal,onRoomOpened}){
   // 【v27新規追加】パンダルーム専用ビュー(全画面)の表示状態。
   // リロードすると自動的にホームへ戻る(保存しない)ため、再読み込みでアプリが壊れない。
   const [showRoomFull,setShowRoomFull]=useState(false);
@@ -4829,7 +4834,7 @@ function HomeScreen({state,setState,streak,pct,aiLoad,onOpenReport,openRoomSigna
         <RoomErrorBoundary>
           {/* 【v42.2】全画面パンダルームを開いているあいだは、裏に隠れているこちらの
               ミニアクションのタイマーを止める(二重に動かさない・無駄に動かさない) */}
-          <PandaRoom state={state} setState={setState} streak={streak} hero={true} entryTalk={entryTalk} paused={showRoomFull}/>
+          <PandaRoom allowEveningPair={allowEveningPair} state={state} setState={setState} streak={streak} hero={true} entryTalk={entryTalk} paused={showRoomFull}/>
         </RoomErrorBoundary>
       </div>
 
@@ -4847,7 +4852,7 @@ function HomeScreen({state,setState,streak,pct,aiLoad,onOpenReport,openRoomSigna
           </div>
           <div className="room-full-body">
             <RoomErrorBoundary onExit={()=>setShowRoomFull(false)}>
-              <PandaRoom state={state} setState={setState} streak={streak} fullView={true} onExitRoom={()=>setShowRoomFull(false)}/>
+              <PandaRoom allowEveningPair={allowEveningPair} state={state} setState={setState} streak={streak} fullView={true} onExitRoom={()=>setShowRoomFull(false)}/>
             </RoomErrorBoundary>
           </div>
         </div>
@@ -7591,7 +7596,7 @@ function RoomModal({title,onClose,children,target}){
   return body;
 }
 
-function PandaRoom({state,setState,streak,hero,fullView,onExitRoom,entryTalk,paused}){
+function PandaRoom({allowEveningPair=false,state,setState,streak,hero,fullView,onExitRoom,entryTalk,paused}){
   const [selected,setSelected]=useState(null);
   // 【v28変更】初期セリフも状況(同日再入室=P4/テーマ/時間帯)に応じて選ぶ
   const [pandaTalk,setPandaTalk]=useState(()=>{
@@ -7886,7 +7891,7 @@ const [failedSlot,markFailed]=useState(null),visitSlot=Math.floor(nowT.getTime()
 const noVisit=failedSlot===visitSlot,hideVisit=()=>markFailed(visitSlot);
 const groupNames=["slice","bowl","roll","lift"];
 const [toastSlot,showToast]=useState(null);
-const eligible=!noVisit&&!meal&&visit(nowT);
+const eligible=allowEveningPair&&!noVisit&&!meal&&visit(nowT);
 React.useLayoutEffect(()=>{
  const room=worldRef.current;
  if(!eligible||paused||!room||!navigator.locks||typeof IntersectionObserver!=="function"){showToast(null);return}
