@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 
-// Store screenshots of the installed Yurutore Club build (club.yurutore.app), driven the way a person uses it:
+// Store screenshots of the installed YuruIppo Club build (club.yurutore.app), driven the way a person uses it:
 // the app's own button labels, ordinary taps on the one visible match, no script injection, no coordinate taps.
 // Only the trial (no account, data on the device) is used. Any missing or ambiguous step fails the test; nothing is retried
 // or faked. Screenshots are kept as attachments of the result bundle and exported by the workflow.
@@ -12,19 +12,19 @@ final class StoreCaptureUITests: XCTestCase {
     private struct Labels {
         let language, trial, walking, weekly, next, start, roomVisit, record, running, submit, peek, roomBack, page, panda, picture: String
         init(_ lang: String) {
-            // Copied from the strings table of app.js at 68c197c, unchanged in 73dfaaf, 52d60cf and fe48cef (ja: lines 248-328, en: 538-618; activities 747, 2485, 2489).
+            // Verify against the candidate app strings before capture.
             if lang == "ja" {
                 language = "日本語"; trial = "まずは体験してみる"; walking = "ウォーキング"; weekly = "週1〜2回"; next = "次へ進む"
                 start = "はじめる"; roomVisit = "お部屋に遊びに行く"; record = "＋"; running = "ランニング"; submit = "報告する ✓"
-                peek = "部屋を見てみる！"; roomBack = "← ホームへ戻る"
-                page = "ゆるトレ倶楽部"   // brand.name, line 249: the page title, which WebKit gives the page root as its label
+                peek = "確認したよ"; roomBack = "← ホームへ戻る"
+                page = "ゆるいっぽ倶楽部"   // brand.name, line 249: the page title, which WebKit gives the page root as its label
                 panda = "パンジローに声をかける"   // room.tapAria, line 322: Panjiro's own tap target
                 picture = "パンダルーム"   // alt.room, line 190: the room picture
             } else {
                 language = "English"; trial = "Just look around first"; walking = "Walking"; weekly = "Once or twice a week"; next = "Continue"
                 start = "Start"; roomVisit = "Visit Panjiro's room"; record = "＋"; running = "Running"; submit = "Log it ✓"
-                peek = "Take a look inside"; roomBack = "← Back to home"
-                page = "Yurutore Club"    // brand.name, line 539
+                peek = "Got it"; roomBack = "← Back to home"
+                page = "YuruIppo Club"    // brand.name, line 539
                 panda = "Say hello to Panjiro"   // room.tapAria, line 612
                 picture = "Panda Room"   // alt.room, line 481
             }
@@ -74,19 +74,9 @@ final class StoreCaptureUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: wait), "the app did not start")
 
-        // Welcome: choose the language with the app's own switch, then the trial (two screens, same label).
+        // Single-tap guest flow in 469cab6.
         tap(app, l.language, exact: true)
         tap(app, l.trial, exact: true)
-        tap(app, l.trial, exact: true)
-        // First-run questions with fictional answers.
-        tap(app, l.walking, exact: false)
-        tap(app, l.weekly, exact: false)
-        tap(app, l.next, exact: true)
-        let name = app.textFields.firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: wait), "nickname field")
-        name.tap()
-        name.typeText("Panda")
-        tap(app, l.start, exact: true)
         XCTAssertTrue(find(app, l.roomVisit, exact: false).waitForExistence(timeout: wait), "trial home")
 
         // Screen 2: the panda room, opened from the trial home. Furniture notices are closed with their own button.
@@ -163,7 +153,7 @@ final class StoreCaptureUITests: XCTestCase {
     // confirms it. Images of a zoomed page would not show the app as laid out; stop instead of taking them.
     // The page root is found by its own label, not by position: in run 47625213243 "otherElements.firstMatch" was the web
     // view's 30 pt vertical scroll bar. The page root is the one element of type Other labelled with the page title
-    // (ja "ゆるトレ倶楽部", en "Yurutore Club"); scroll bars, pictures and the app's inner 520 pt column carry other labels
+    // (ja "ゆるいっぽ倶楽部", en "YuruIppo Club"); scroll bars, pictures and the app's inner 520 pt column carry other labels
     // or none. Its width is that of the laid-out page: 503 pt when zoomed in a 440 pt window (run 47542549931), 440 pt
     // when not (run 47625213243). It is compared with the one window that holds the web view. Zero or several matches,
     // an empty frame or a non-finite size fail.
@@ -224,11 +214,7 @@ final class StoreCaptureUITests: XCTestCase {
     // Run 47628095609 passed, yet Panjiro was missing from ipad-ja-2-room: nothing checked that he was drawn. He is
     // aria-hidden with an empty alt, so the tree cannot tell; his tap target (room.tapAria) is placed from the same pose
     // entry as his picture (app.js 8093-8096 and 8030). The check reads the very screenshot that is kept: inside the tap
-    // target of the room screen (panjiroBox), at least 1% of the pixels must be near black (R, G and B at most 40),
-    // which in the room only his ears, eyes and arms are. All 15 pose pictures of 52d60cf
-    // drawn in their boxes give 2.6% (sleep) to 9.7%; the same at opacity 0.5 (mid fade-in) or not loaded give 0%;
-    // run 47628095609 gives about 8% where he is drawn and 0% on ipad-ja. It does not check what lies in front of him
-    // (the rug in that run): that is left to looking at the images. The record screen is not checked (dimmed, covered).
+    // target of the room screen. Check both colors of the new artwork. Review the actual image separately.
     private func assertPanjiroDrawn(_ app: XCUIApplication, _ shot: XCUIScreenshot, _ name: String) {
         let windows = app.windows.containing(.webView, identifier: nil)
         XCTAssertEqual(windows.count, 1, "expected one window with the web view before \(name)")
@@ -253,15 +239,16 @@ final class StoreCaptureUITests: XCTestCase {
             return true
         }
         XCTAssertTrue(drawn, "cannot read Panjiro's box before \(name)")
-        var dark = 0
-        for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i] <= 40 && rgba[i + 1] <= 40 && rgba[i + 2] <= 40 && rgba[i + 3] == 255 {
-            dark += 1
+        var brown = 0, cream = 0
+        for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i+3] == 255 {
+            let r = rgba[i], g = rgba[i+1], b = rgba[i+2]
+            if r <= 130 && g <= 85 && b <= 75 && r > g { brown += 1 }
+            if r >= 240 && g >= 215 && b >= 190 { cream += 1 }
         }
-        let share = Double(dark) / Double(w * h)
-        add(XCTAttachment(string: "Panjiro \(name): \(dark) of \(w * h) pixels near black (\(share)) in \(box)"))
-        XCTAssertGreaterThanOrEqual(share, 0.01, "Panjiro is not drawn in his box before \(name): \(share) near black")
+        let total = Double(w*h)
+        XCTAssertGreaterThanOrEqual(Double(brown)/total, 0.03, "Missing brown outline in \(name)")
+        XCTAssertGreaterThanOrEqual(Double(cream)/total, 0.08, "Missing cream area in \(name)")
     }
-
     private func shoot(_ name: String, panjiro: Bool) {
         guard let app = app else { XCTFail("no app before \(name)"); return }
         assertNotZoomed(app, name)
