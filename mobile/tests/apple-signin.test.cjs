@@ -6,7 +6,7 @@ const SUPA='https://knftduojdalnawvkbelt.supabase.co',CALLBACK='club.yurutore.ap
 // Code-level checks only: the App ID is registered, but no Services ID, key or Supabase Apple provider exists yet.
 async function signInScreen(t,opts){
   const s=await launch(t,opts);
-  await s.click(opts.lang==='en'?'Log in or sign up':'ログイン・新規登録はこちら');
+  await s.click(opts.lang==='en'?'Create a free account':'無料で新規登録');
   return s;
 }
 const appleButton=s=>s.w.document.querySelector('button.yt-apple-signin');
@@ -29,7 +29,7 @@ test('an Apple-enabled build shows the button on iOS only',async t=>{
 });
 test('Apple sign-up keeps the 13+ check, then opens the PKCE browser flow with the exact callback',async t=>{
   const s=await signInScreen(t,{platform:'ios',apple:true});
-  await s.click('新規登録');
+  assert.ok(s.button('無料で登録する'));
   appleButton(s).click();await settle();
   assert.match(s.w.document.getElementById('root').textContent,/13歳以上の方のみ登録できます/);
   assert.equal(s.log.open.length,0);
@@ -43,7 +43,7 @@ test('Apple sign-up keeps the 13+ check, then opens the PKCE browser flow with t
 });
 test('a failure to start Apple sign-in shows an Apple message, not the Google one',async t=>{
   const s=await signInScreen(t,{platform:'ios',apple:true});
-  await s.click('ログイン');
+  await s.click('登録済みの方はログイン');
   [...s.w.document.querySelectorAll('input[type=checkbox]')][0].click();await settle();
   s.w.capacitorBrowser.Browser.open=async()=>{throw new Error('no browser');};
   appleButton(s).click();await settle(300);

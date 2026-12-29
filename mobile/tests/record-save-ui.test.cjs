@@ -7,8 +7,8 @@ const {launch,staging,settle}=require('./app-harness.cjs');
 // The whole built app on a simulated Android shell, started as a trial user.
 async function app(t,fsys,config){
   const s=await launch(t,{fsys,config});
-  await s.click('まずは体験してみる');
-  assert.ok(!s.button('まずは体験してみる'));
+  await s.click('登録せずに体験する');
+  assert.ok(!s.button('登録せずに体験する'));
   assert.ok(s.button('お部屋に遊びに行く'),'trial home reached');
   // Inject write failures only after the new guest has a committed baseline.
   for(let i=0;i<40&&!saved(fsys)?.onboard;i++)await settle(100);
@@ -40,7 +40,7 @@ test('the app starts when head scripts run before the body exists, as in a WebVi
   t.after(()=>dom.window.close());
   for(let i=0;i<60&&!dom.window.document.querySelector('#root button');i++)await settle(100);
   assert.equal(rootAtStorage,false,'storage ran before #root existed');
-  assert.ok([...dom.window.document.querySelectorAll('button')].some(b=>b.textContent.includes('まずは体験')),'app started');
+  assert.ok([...dom.window.document.querySelectorAll('button')].some(b=>b.textContent.includes('登録せずに体験する')),'app started');
   assert.ok(fsys.calls.some(c=>c[0]==='read'),'native storage active');
 });
 test('the praise screen appears only after the record is committed to the device file',async t=>{
@@ -189,7 +189,7 @@ test('one tap trial survives restart with the same guest and one saved record',a
   assert.equal(before.reports.length,1);
   first.w.close();
   const again=await launch(t,{fsys});
-  if(again.button('まずは体験してみる'))await again.click('まずは体験してみる');
+  if(again.button('登録せずに体験する'))await again.click('登録せずに体験する');
   assert.ok(again.w.document.querySelector('.fab'));
   const after=appState(again);
   assert.equal(after.user.name,before.user.name);

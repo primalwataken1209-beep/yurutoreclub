@@ -8,7 +8,7 @@ const mobile=path.resolve(__dirname,'..'),root=path.resolve(mobile,'..');
 const SUPA='https://knftduojdalnawvkbelt.supabase.co',CALLBACK='club.yurutore.app://auth/callback';
 const EMAIL='input[placeholder="example@email.com"]';
 const read=(dir,f)=>fs.readFileSync(path.join(dir,f),'utf8');
-async function signInScreen(t,opts){const s=await launch(t,opts);await s.click('ログイン・新規登録はこちら');return s;}
+async function signInScreen(t,opts){const s=await launch(t,opts);await s.click('無料で新規登録');return s;}
 const texts=s=>[...s.w.document.querySelectorAll('button')].map(b=>b.textContent.replace(/\s+/g,''));
 // A stand-in Supabase that accepts the flows (simulated only; the real service is not contacted): password and PKCE
 // token grants return a session for one user, the user endpoint accepts a new password, data reads return nothing.
@@ -64,7 +64,7 @@ test('iOS email-only: no Google/Apple button or divider on the login and sign-up
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true});
   assert.equal(s.w.YT_NATIVE.oauthEnabled,false);assert.equal(s.w.YT_NATIVE.appleEnabled,false);
   for(const tab of ['ログイン','新規登録']){
-    await s.click(tab);
+    await s.click(tab==='ログイン'?'登録済みの方はログイン':'はじめての方は新規登録');
     const b=texts(s),root=s.w.document.getElementById('root').textContent;
     assert.equal(b.some(x=>/Google|Apple/.test(x)),false,tab+': no OAuth button');
     assert.equal(s.w.document.querySelector('button.yt-apple-signin'),null);
@@ -78,7 +78,7 @@ test('iOS email-only: no Google/Apple button or divider on the login and sign-up
 test('iOS email-only: email sign-in, sign-up and password reset still reach Supabase; the reset link comes back through the app callback',async t=>{
   const sb=fakeSupabase();
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
-  await s.click('ログイン');
+  await s.click('登録済みの方はログイン');
   s.fill(EMAIL,'user@example.test');s.fill('input[type=password]','not-a-real-password-1');
   await s.click('ログインする');await settle(300);
   const login=sb.calls.find(c=>c.url.pathname==='/auth/v1/token');
@@ -99,11 +99,11 @@ test('iOS email-only: email sign-in, sign-up and password reset still reach Supa
 test('iOS email-only: sign-up sends the address to Supabase (13+ check kept); default iOS and Android builds keep Google',async t=>{
   const sb=fakeSupabase();
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
-  await s.click('新規登録');
+  assert.ok(s.button('無料で登録する'));
   s.fill(EMAIL,'new@example.test');
   for(const el of s.w.document.querySelectorAll('input[type=password]'))
     {Object.getOwnPropertyDescriptor(s.w.HTMLInputElement.prototype,'value').set.call(el,'not-a-real-password-1');el.dispatchEvent(new s.w.Event('input',{bubbles:true}));}
-  const submit=()=>[...s.w.document.querySelectorAll('button')].find(b=>/無料ではじめる/.test(b.textContent));
+  const submit=()=>[...s.w.document.querySelectorAll('button')].find(b=>/無料で登録する/.test(b.textContent));
   submit().click();await settle(300);
   assert.equal(sb.calls.some(c=>c.url.pathname==='/auth/v1/signup'),false,'not sent before the 13+ check');
   for(const c of s.w.document.querySelectorAll('input[type=checkbox]'))if(!c.checked)c.click();await settle();
@@ -120,7 +120,7 @@ test('iOS email-only: sign-up sends the address to Supabase (13+ check kept); de
 test('simulated success: email + password sign-in gives SIGNED_IN and leaves the sign-in screen',async t=>{
   const sb=acceptingSupabase();
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
-  await s.click('ログイン');
+  await s.click('登録済みの方はログイン');
   s.fill(EMAIL,'user@example.test');s.fill('input[type=password]','not-a-real-password-1');
   await s.click('ログインする');await settle(600);
   const grant=sb.calls.find(c=>c.url.pathname==='/auth/v1/token');
@@ -148,7 +148,7 @@ test('simulated success: reset mail → link back to the app → PASSWORD_RECOVE
   const sb=acceptingSupabase();
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
   const c=s.w.eval('supabaseClient'),events=[];c.auth.onAuthStateChange(e=>events.push(e));
-  await s.click('ログイン');await s.click('パスワードを忘れた方はこちら');
+  await s.click('登録済みの方はログイン');await s.click('パスワードを忘れた方はこちら');
   s.fill(EMAIL,'user@example.test');await s.click('再設定メールを送る');await settle(300);
   const rec=sb.calls.find(c=>c.url.pathname==='/auth/v1/recover');
   assert.equal(rec&&rec.url.searchParams.get('redirect_to'),CALLBACK);
@@ -199,7 +199,7 @@ for(const addEmailIdentity of [false,true])test('simulated: a Google-only accoun
   const s=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
   const c=s.w.eval('supabaseClient'),events=[];c.auth.onAuthStateChange(e=>events.push(e));
   // Before: no password yet → email sign-in is refused, nothing is created.
-  await s.click('ログイン');
+  await s.click('登録済みの方はログイン');
   s.fill(EMAIL,'google-user@example.test');s.fill('input[type=password]','new-password-123');await s.click('ログインする');await settle(500);
   assert.equal((await c.auth.getSession()).data.session,null,'no session before a password exists');
   // Recovery link → PASSWORD_RECOVERY → new password.
@@ -213,7 +213,7 @@ for(const addEmailIdentity of [false,true])test('simulated: a Google-only accoun
   // Then sign out and sign in with the email password.
   await c.auth.signOut();await settle(300);
   const fresh=await signInScreen(t,{platform:'ios',iosEmailOnly:true,fetch:sb.fetch});
-  await fresh.click('ログイン');
+  await fresh.click('登録済みの方はログイン');
   fresh.fill(EMAIL,'google-user@example.test');fresh.fill('input[type=password]','new-password-123');await fresh.click('ログインする');await settle(700);
   const after=(await fresh.w.eval('supabaseClient').auth.getSession()).data.session;
   assert.equal(after&&after.user.id,GUID,'same UUID');
@@ -226,3 +226,14 @@ for(const addEmailIdentity of [false,true])test('simulated: a Google-only accoun
   assert.ok(reads.some(q=>q.includes('id=eq.'+GUID)),'profile read by the same UUID');
   assert.equal(reads.some(q=>/id=eq\.(?!00000000-0000-4000-8000-0000000000bb)/.test(q)),false,'no other UUID');
 });
+for(const [lang,label] of [['ja','登録済みの方'],['en','Already have an account?']]){
+  test('direct iOS login and switch to registration '+lang,async t=>{
+    const s=await launch(t,{platform:'ios',iosEmailOnly:true,lang});
+    await s.click(label);
+    const d=s.w.document, pw=()=>d.querySelector('#entry-password');
+    assert.equal(pw().autocomplete,'current-password');
+    d.querySelector('.entry-switch').click();await settle();
+    assert.equal(pw().autocomplete,'new-password');
+    assert.ok(d.querySelector('input[type=checkbox]'));
+  });
+}

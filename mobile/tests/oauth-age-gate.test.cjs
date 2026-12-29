@@ -4,13 +4,13 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {launch,settle}=require('./app-harness.cjs');
 const SUPA='https://knftduojdalnawvkbelt.supabase.co';
-const L={ja:{cta:'ログイン・新規登録はこちら',reg:'新規登録',login:'ログイン',google:'Googleでログイン',need:/13歳以上の方のみ登録できます/},
-         en:{cta:'Log in or sign up',reg:'Sign up',login:'Log in',google:'Continue with Google',need:/You need to be 13 or older to sign up/}};
+const L={ja:{reg:'無料で新規登録',login:'ログイン',google:'Googleでログイン',need:/13歳以上の方のみ登録できます/},
+         en:{reg:'Create a free account',login:'Log in',google:'Continue with Google',need:/You need to be 13 or older to sign up/}};
 const boxes=s=>[...s.w.document.querySelectorAll('input[type=checkbox]')];
 for(const [platform,apple] of [['android',false],['ios',true]])for(const lang of ['ja','en'])for(const tab of ['reg','login']){
   test(`${platform}/${lang}/${tab}: no OAuth browser until the age box is ticked`,async t=>{
     const s=await launch(t,{platform,apple,lang});const l=L[lang];
-    await s.click(l.cta);await s.click(l[tab]);
+    await s.click(l[tab]);
     assert.equal(boxes(s).length,1,'one age box');
     const buttons=[()=>s.button(l.google)];
     if(apple)buttons.push(()=>s.w.document.querySelector('button.yt-apple-signin'));

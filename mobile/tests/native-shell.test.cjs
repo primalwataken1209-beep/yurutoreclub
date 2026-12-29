@@ -142,8 +142,8 @@ test('the bundled app starts and the trial works with the network switched off',
   for(let i=0;i<50&&!w.document.querySelector('#root button');i++)await settle(100);
   assert.ok(w.YT_NATIVE&&w.YT_NATIVE.target==='staging');
   const button=label=>[...w.document.querySelectorAll('button')].find(b=>b.textContent.includes(label));
-  assert.ok(button('まずは体験'),'welcome rendered: '+w.document.getElementById('root').textContent.slice(0,120));
-  button('まずは体験').click();await settle();
+  assert.ok(button('登録せずに体験する'),'welcome rendered: '+w.document.getElementById('root').textContent.slice(0,120));
+  button('登録せずに体験する').click();await settle();
   assert.deepEqual(errors,[]);
   assert.ok(attempts.every(u=>u.startsWith('https://knftduojdalnawvkbelt.supabase.co/')),'only the staging API was attempted: '+attempts);
   assert.deepEqual(remote,[],'no remote resources requested');

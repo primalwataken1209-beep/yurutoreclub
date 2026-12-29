@@ -220,7 +220,7 @@ ja:{
   confirm:{badge:'STEP 1 完了', title:'確認メールを送信しました',
     to:'{email} 宛に', body:'確認メールを送信しました。メール内のリンクを開いて登録を完了してください。',
     resend:'確認メールを再送信する', back:'ログイン画面に戻る',
-    spam:'メールが届かない場合は、迷惑メールフォルダも確認してみてね🐼'},
+    spam:'メールが届かない場合は、迷惑メールフォルダも確認してみてね。'},
   msg:{loading:'読み込み中…',
     emailRequired:'メールアドレスを入力してください', emailInvalid:'正しいメールアドレスを入力してください',
     passRequired:'パスワードを入力してください', passShort:'パスワードは8文字以上で入力してください',
@@ -3769,6 +3769,7 @@ function AppLogic({devId}){
   /* 【v43.1】ログアウト直後は、必ずウェルカム／認証画面から始める。
      体験版のローカルデータ（guestバケット）が残っていてもホームへ素通りさせない。 */
   const [forceAuthScreen,setForceAuthScreen]=useState(false);
+  const [returnToLogin,setReturnToLogin]=useState(false);
   const [showWelcomeGate,setShowWelcomeGate]=useState(()=>{try{['yurutore_welcome_seen_v8_food','yurutore_welcome_seen_v9_food','yurutore_welcome_seen_v10_food','yurutore_welcome_seen_v12_gate'].forEach(k=>localStorage.removeItem(k));const force=(location.hash==='#welcome'||location.search.includes('welcome=1'));if(force){sessionStorage.removeItem('yurutore_welcome_seen_v13');return true;}return sessionStorage.getItem('yurutore_welcome_seen_v13')!=='1';}catch(e){return true;}});
 
   useEffect(()=>{
@@ -4030,7 +4031,7 @@ function AppLogic({devId}){
     setSt({...DEF,auth:'guest'});
     setForceAuthScreen(true);
     try{ sessionStorage.removeItem('yurutore_welcome_seen_v13'); }catch(e){}
-    setShowWelcomeGate(true);
+    setReturnToLogin(false);setShowWelcomeGate(true);
   };
 
   /* アカウント削除: 受付済み（ytDelAccepted）なら signOut→本人の端末キーだけ削除→ウェルカムへ。それ以外は端末を変えずにエラー */
@@ -4050,7 +4051,7 @@ function AppLogic({devId}){
     setShowRep(false);
     setSt({...DEF,auth:'guest'});
     setForceAuthScreen(true);
-    setShowWelcomeGate(true);
+    setReturnToLogin(false);setShowWelcomeGate(true);
     if(r.pending)setAuthNotice(t('legal.delPending'));
     else if(r.done)setAuthNotice(t('legal.delDone'));
     return {ok:true};
@@ -4081,6 +4082,7 @@ function AppLogic({devId}){
         setAuthError('');setAuthNotice('');
         if(session&&supabaseClient)await supabaseClient.auth.signOut();
         setSession(null);
+        setForceAuthScreen(true);setReturnToLogin(true);setShowWelcomeGate(true);
         setAwaitingConfirmationEmail(null);
       }}
     />;
@@ -4107,10 +4109,10 @@ function AppLogic({devId}){
   }catch(e){return false;}})();
 
   if(showAuthFlow||welcomeForced){
-    // ① ウェルカム画面（世界観の紹介 ＋「ログイン・新規登録はこちら」）
-    if(showWelcomeGate)return<WelcomeGate onTrial={startGuestTrial} onContinue={closeWelcomeGate} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice}/>;
+    // ① 初回の入口とメール確認後のログイン
+    if(showWelcomeGate)return<WelcomeGate loginFirst={returnToLogin} onLeaveLogin={()=>setReturnToLogin(false)} onTrial={startGuestTrial} onContinue={closeWelcomeGate} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} clearAuth={()=>{setAuthError('');setAuthNotice('');}} authError={authError} authNotice={authNotice}/>;
     // ② 登録／ログイン／初期設定
-    if(showAuthFlow)return<RegisterScreen onTrial={startGuestTrial} onDone={u=>{if(!isSignedIn)ytResetGuestRoomIfFresh(st);setForceAuthScreen(false);setSt(s=>({...s,user:u,onboard:true}));}} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} authError={authError} authNotice={authNotice} hasSession={!!session}/>;
+    if(showAuthFlow)return<RegisterScreen onTrial={startGuestTrial} onDone={u=>{if(!isSignedIn)ytResetGuestRoomIfFresh(st);setForceAuthScreen(false);setSt(s=>({...s,user:u,onboard:true}));}} onLogin={handleLogin} onRegister={handleRegister} onGoogleLogin={handleGoogleLogin} onResetPassword={handlePasswordReset} authLoading={authLoading} clearAuth={()=>{setAuthError('');setAuthNotice('');}} authError={authError} authNotice={authNotice} hasSession={!!session}/>;
   }
 
   if(isSignedIn&&!hasProfile)return<div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',color:'#4DB89E',fontSize:13}}>{t('msg.loading')}</div>;
@@ -4242,13 +4244,32 @@ function AppLogic({devId}){
 /* ═══ 確認メール送信画面（新規追加） ═══ */
 // 新規登録直後、または「メール未確認のセッションがある」場合に必ず表示する画面。
 // この画面が出ている間は、プロフィール設定やホーム画面には進めない。
+function EntryPanda(){
+  return <img className="entry-panda" alt="" src="./assets/panda-room/v51/pj51_happy.svg"/>;
+}
+function EntryChoices({choose,trial,notice,guide}){
+  const ja=useLang()==='ja';
+  return <div className="entry-scroll"><div className="entry-box">
+    <div className="entry-art"><h1>{t('brand.name')}</h1>
+    <p>{ja?'今日も、ゆるくいこう。':'One little step at a time.'}</p>
+    <img src="./images/friends.png" alt=""/></div>
+    <div className="entry-options">
+      {notice&&<div role="status" className="auth-entry-msg">{notice}</div>}
+      <button className="entry-new" onClick={()=>choose('register')}>
+        <small>{ja?'はじめての方':'New here?'}</small>{ja?'無料で新規登録':'Create a free account'}</button>
+      <button className="entry-return" onClick={()=>choose('login')}>
+        <small>{ja?'登録済みの方・機種変更の方':'Already have an account?'}</small>{ja?'ログイン':'Log in'}</button>
+      <button className="entry-trial" onClick={trial}>{ja?'登録せずに体験する':'Try without an account'}</button>
+      {guide&&<button className="entry-guide" onClick={guide}>{ja?'使い方を見る':'How it works'}</button>}
+      <LangSwitch/>
+    </div>
+  </div></div>;
+}
 function ConfirmEmailScreen({email,loading,error,notice,onResend,onBackToLogin}){
   return(
     <div className="welcome-screen auth-entry-screen">
-      <div className="welcome-bg-orb orb-one"/><div className="welcome-bg-orb orb-two"/>
-      <div className="auth-entry-card fade-up">
-        <div className="welcome-badge">{t('confirm.badge')}</div>
-        <div className="auth-panda">🐼📩</div>
+      <div className="auth-entry-card entry-static">
+        <EntryPanda/>
         <h1>{t('confirm.title')}</h1>
         <p>
           {email?<>{t('confirm.to',{email})}<br/></>:null}
@@ -4257,8 +4278,8 @@ function ConfirmEmailScreen({email,loading,error,notice,onResend,onBackToLogin})
         {(error||notice)&&<div className={`auth-entry-msg ${error?'err':''}`}>{error||notice}</div>}
         <button className="welcome-main-btn" disabled={loading} onClick={onResend}>{loading?t('common.sending'):t('confirm.resend')}</button>
         <button className="welcome-sub-btn" onClick={onBackToLogin}>{t('confirm.back')}</button>
-        <div style={{textAlign:'center',marginTop:14,fontSize:11,color:'#90a8a0',lineHeight:1.7,background:'#f0faf8',borderRadius:12,padding:'10px 14px'}}>
-          {t('confirm.spam')}
+        <div style={{textAlign:'center',marginTop:14,fontSize:13,color:'#47695e',lineHeight:1.7,background:'#f0faf8',borderRadius:12,padding:'10px 14px'}}>
+          {t('confirm.spam')}<br/>{ytGetLang()==='ja'?'届かない場合は、すでに登録済みかもしれません。ログイン画面でパスワードの再設定もできます。':'No email? You may already have an account. You can reset your password on the login screen.'}
         </div>
       </div>
     </div>
@@ -4276,7 +4297,7 @@ function ConfirmEmailScreen({email,loading,error,notice,onResend,onBackToLogin})
 function AgeConfirmRow({checked,onChange}){
   return(
     <label style={{display:'flex',alignItems:'flex-start',gap:9,cursor:'pointer',
-                   margin:'2px 0 10px',fontSize:12,color:'#5a7a72',lineHeight:1.65}}>
+                   margin:'2px 0 10px',fontSize:14,color:'#425f55',lineHeight:1.65}}>
       <input type="checkbox" checked={!!checked} onChange={e=>onChange(e.target.checked)}
         style={{width:17,height:17,marginTop:1,accentColor:'#4DB89E',flexShrink:0,cursor:'pointer'}}/>
       <span>{t('legal.age13')}</span>
@@ -4284,9 +4305,9 @@ function AgeConfirmRow({checked,onChange}){
   );
 }
 function LegalConsentNote(){
-  const a={color:'#2f8a72',fontWeight:700,textDecoration:'underline'};
+  const a={color:'#135f4c',fontWeight:700,textDecoration:'underline'};
   return(
-    <div style={{fontSize:11,color:'#7aada0',lineHeight:1.75,margin:'0 0 12px'}}>
+    <div style={{fontSize:13,color:'#425f55',lineHeight:1.75,margin:'0 0 12px'}}>
       {t('legal.agreePre')}
       <a href={LEGAL_URLS.terms} target="_blank" rel="noopener noreferrer" style={a}>{t('legal.terms')}</a>
       {t('legal.agreeMid')}
@@ -4342,9 +4363,9 @@ function PasswordRecoveryScreen({session,onDone}){
   </div>;
 }
 
-function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice}){
-  const [step,setStep]=useState(0);
-  const [mode,setMode]=useState('register');
+function WelcomeGate({loginFirst,onLeaveLogin,onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,clearAuth,authError,authNotice}){
+  const [step,setStep]=useState(loginFirst?4:0);
+  const [mode,setMode]=useState(loginFirst?'login':'register');
   const [email,setEmail]=useState('');
   const [pass,setPass]=useState('');
   const [localNotice,setLocalNotice]=useState('');
@@ -4359,32 +4380,9 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
     {tag:t('welcome.s2tag'),icon:'🎯',title:t('welcome.s2title'),text:t('welcome.s2text')},
     {tag:t('welcome.s3tag'),icon:'🏠',title:t('welcome.s3title'),text:t('welcome.s3text')}
   ];
-  const pandaSrc='./welcome_panda_food_clean.png';
-  // 【v46】ウェルカム上部のメインビジュアル（キャッチコピー入りの新ビジュアル）
-  const heroSrc='./assets/welcome/welcome_panjiro_v2.webp';
-  const heroFallback='./assets/welcome/welcome_panjiro_v2.png';
-
-  if(step===0){
-    return(
-      <div className="yg8-welcome">
-        <div className="yg8-image-wrap">
-          <img className="yg8-main-img" src={heroSrc} onError={(e)=>{e.currentTarget.onerror=null;e.currentTarget.src=heroFallback;}} alt={t('alt.welcomeHero')}/>
-        </div>
-        <div className="yg8-panel">
-          <div className="yg8-mini-badge">{t('brand.badge')}</div>
-          {/* 【v46】キャッチコピーはメインビジュアル内に含まれるため、画面上は非表示にして見出しの意味だけ残す */}
-          <h1 className="yg8-sr-only">{t('welcome.srTitle')}</h1>
-          <p>{t('welcome.lead')}</p>
-          {authNotice&&<div className="auth-entry-msg">{authNotice}</div>}
-          <button className="yg8-primary" onClick={()=>setStep(1)}>{t('welcome.ctaStart')}</button>
-          <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('welcome.ctaTrial')}</button>
-          <button className="yg8-linkbtn" onClick={()=>setStep(4)}>{t('welcome.ctaLogin')}</button>
-          {/* 【v48】言語切替。既存デザインを崩さないよう、パネル下部に小さく置く */}
-          <LangSwitch/>
-        </div>
-      </div>
-    );
-  }
+  const pandaSrc='./assets/panda-room/v51/pj51_happy.svg';
+  if(step===0)return <EntryChoices notice={authNotice} trial={onTrial||onContinue} guide={()=>setStep(1)}
+    choose={next=>{clearAuth();setMode(next);setStep(4);}}/>;
 
   if(step>=1&&step<=3){
     const c=tutorial[step-1];
@@ -4399,7 +4397,7 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
           <h1>{c.title}</h1>
           <p>{c.text}</p>
           <div className="yg8-dots">{tutorial.map((_,i)=><span key={i} className={i===step-1?'active':''}/>)}</div>
-          <button className="yg8-primary" onClick={()=>step<3?setStep(step+1):setStep(4)}>{step<3?t('common.next'):t('welcome.toRegister')}</button>
+          <button className="yg8-primary" onClick={()=>step<3?setStep(step+1):(setMode('register'),setStep(4))}>{step<3?t('common.next'):t('welcome.toRegister')}</button>
           <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('welcome.ctaTrial')}</button>
           <button className="yg8-linkbtn" onClick={()=>setStep(step-1)}>{t('common.back')}</button>
         </div>
@@ -4411,20 +4409,17 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
   if(resetMode){
     return(
       <div className="yg8-welcome yg8-auth">
-        <div className="yg8-auth-visual">
-          <img src={pandaSrc} onError={(e)=>{e.currentTarget.onerror=null;e.currentTarget.src='./images/welcome_panda_food_clean.png';}} alt={t('welcome.imgAlt')}/>
-        </div>
-        <div className="yg8-panel yg8-auth-panel">
-          <div className="yg8-mini-badge">{t('auth.resetBadge')}</div>
+        <div className="yg8-panel yg8-auth-panel entry-static"><EntryPanda/>
+
           <h1>{t('auth.resetTitle')}</h1>
           <p>{t('auth.resetLead')}</p>
-          <label className="lbl">{t('auth.email')}</label>
-          <input className="field" placeholder="example@email.com" value={resetEmail} onChange={e=>setResetEmail(e.target.value)} autoCapitalize="none"/>
+          <label className="lbl" htmlFor="entry-email">{t('auth.email')}</label>
+          <input id="entry-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="example@email.com" value={resetEmail} onChange={e=>setResetEmail(e.target.value)} autoCapitalize="none"/>
           {(authError||authNotice)&&<div className={`auth-entry-msg ${authError?'err':''}`}>{authError||authNotice}</div>}
           <button className="yg8-primary" disabled={authLoading} onClick={async()=>{
             if(onResetPassword)await onResetPassword(resetEmail);
           }}>{authLoading?t('common.sending'):t('auth.sendReset')}</button>
-          <button className="yg8-linkbtn" onClick={()=>setResetMode(false)}>{t('auth.backToLogin')}</button>
+          <button className="yg8-linkbtn" disabled={authLoading} onClick={()=>{clearAuth();setResetMode(false);}}>{t('auth.backToLogin')}</button>
         </div>
       </div>
     );
@@ -4432,22 +4427,15 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
 
   return(
     <div className="yg8-welcome yg8-auth">
-      <div className="yg8-auth-visual">
-        <img src={pandaSrc} onError={(e)=>{e.currentTarget.onerror=null;e.currentTarget.src='./images/welcome_panda_food_clean.png';}} alt={t('welcome.imgAlt')}/>
-      </div>
-      <div className="yg8-panel yg8-auth-panel">
-        <div className="yg8-mini-badge">START</div>
-        <h1>{t('auth.title')}</h1>
-        <p>{t('auth.leadGate')}</p>
-        <div className="yg8-auth-mode">
-          <button className={mode==='register'?'sel':''} onClick={()=>{setMode('register');setLocalError('');}}>{t('auth.tabRegister')}</button>
-          <button className={mode==='login'?'sel':''} onClick={()=>{setMode('login');setLocalError('');}}>{t('auth.tabLogin')}</button>
-        </div>
-        <label className="lbl">{t('auth.email')}</label>
-        <input className="field" placeholder="example@email.com" value={email} onChange={e=>setEmail(e.target.value)} autoCapitalize="none"/>
-        <label className="lbl">{t('auth.password')}</label>
-        <input className="field" type="password" placeholder={t(mode==='login'?'auth.passwordPhLogin':'auth.passwordPh')} value={pass} onChange={e=>setPass(e.target.value)}/>
-        {mode==='login'&&<button className="yg8-linkbtn" style={{marginTop:-6,marginBottom:8,alignSelf:'flex-end'}} onClick={()=>{setResetEmail(email);setResetMode(true);}}>{t('auth.forgot')}</button>}
+      <div className="yg8-panel yg8-auth-panel entry-static"><EntryPanda/>
+
+        <h1>{mode==='login'?t('auth.tabLogin'):t('auth.tabRegister')}</h1>
+        <p>{mode==='login'?(ytGetLang()==='ja'?'登録したメールアドレスでログインしてください。':'Use the email you signed up with.'):(ytGetLang()==='ja'?'メールアドレスでアカウントを作ります。':'Create an account with your email.')}</p>
+        <label className="lbl" htmlFor="entry-email">{t('auth.email')}</label>
+        <input id="entry-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="example@email.com" value={email} onChange={e=>setEmail(e.target.value)} autoCapitalize="none"/>
+        <label className="lbl" htmlFor="entry-password">{t('auth.password')}</label>
+        <input id="entry-password" autoComplete={mode==='login'?'current-password':'new-password'} className="field" type="password" placeholder={t(mode==='login'?'auth.passwordPhLogin':'auth.passwordPh')} value={pass} onChange={e=>setPass(e.target.value)}/>
+        {mode==='login'&&<button className="yg8-linkbtn" style={{marginTop:-6,marginBottom:8,alignSelf:'flex-end'}} disabled={authLoading} onClick={()=>{clearAuth();setLocalError('');setLocalNotice('');setPass('');setResetEmail(email);setResetMode(true);}}>{t('auth.forgot')}</button>}
         {/* 【v50新規追加】新規登録のときだけ、13歳以上の確認と規約同意を表示する */}
         {mode==='register'&&<><AgeConfirmRow checked={age13} onChange={v=>{setAge13(v);setLocalError('');}}/><LegalConsentNote/></>}
         {(localError||authError||authNotice||localNotice)&&<div className={`auth-entry-msg ${(localError||authError)?'err':''}`}>{localError||authError||authNotice||localNotice}</div>}
@@ -4476,7 +4464,7 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
             if(!result||!result.success)return; // エラーはauthErrorで表示される
             onContinue();
           }
-        }}>{authLoading?t('common.checking'):mode==='register'?t('auth.submitRegister'):t('auth.submitLogin')}</button>
+        }}>{authLoading?t('common.checking'):mode==='register'?(ytGetLang()==='ja'?'無料で登録する':'Create account'):t('auth.submitLogin')}</button>
         {onGoogleLogin&&<>
           <div style={{display:'flex',alignItems:'center',gap:8,margin:'12px 0'}}>
             <div style={{flex:1,height:1,background:'#dceee8'}}/><span style={{fontSize:11,color:'#b0c8c0'}}>{t('common.or')}</span>
@@ -4489,8 +4477,11 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
             onGoogleLogin();
           }}>{t('auth.google')}</button>
         </>}
-        <button className="yg8-secondary" onClick={onTrial||onContinue}>{t('auth.trial')}</button>
-        <button className="yg8-linkbtn" onClick={()=>setStep(3)}>{t('common.back')}</button>
+        {!onGoogleLogin&&mode==='login'&&<p className="entry-help">{ytGetLang()==='ja'?'以前Googleを使っていた方は、登録時と同じメールアドレスでパスワードの再設定をお試しください。':'Used Google before? Reset your password with the same email address instead of creating a new account.'}</p>}
+        <button className="entry-switch" disabled={authLoading} onClick={()=>{
+          clearAuth();setMode(mode==='login'?'register':'login');setLocalError('');setLocalNotice('');setPass('');setAge13(false);
+        }}>{mode==='login'?(ytGetLang()==='ja'?'はじめての方は新規登録':'New here? Create an account'):(ytGetLang()==='ja'?'登録済みの方はログイン':'Already registered? Log in')}</button>
+        <button className="entry-guide" disabled={authLoading} onClick={()=>{clearAuth();setPass('');setAge13(false);setLocalNotice('');setLocalError('');onLeaveLogin?.();setStep(0);}}>{t('common.back')}</button>
       </div>
     </div>
   );
@@ -4498,7 +4489,7 @@ function WelcomeGate({onContinue,onTrial,onLogin,onRegister,onGoogleLogin,onRese
 
 
 
-function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,authError,authNotice,hasSession}){
+function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onResetPassword,authLoading,clearAuth,authError,authNotice,hasSession}){
   // 【修正】すでにSupabaseのログイン済み(hasSession)なら、マーケティング画面や認証フォームは
   // 不要なので、最初からプロフィール設定(step4)を表示する。
   const [step,setStep]=useState(()=>hasSession?4:0);
@@ -4525,6 +4516,7 @@ function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onReset
     {emoji:'🐼🏠',img:'./assets/onboarding/panjiro_onboarding_room.webp',imgFallback:'./assets/onboarding/panjiro_onboarding_room.png',imgAlt:t('alt.obRoom'),kicker:'PANDA ROOM',title:t('onboard.c3title'),text:t('onboard.c3text'),btn:t('onboard.c3btn')}
   ];
 
+  if(step===0)return <EntryChoices trial={startTrial} notice={authNotice} choose={next=>{clearAuth();setMode(next);setStep(3);}}/>;
   if(step<3){
     const c=cards[step];
     return(
@@ -4555,40 +4547,32 @@ function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onReset
   // 【新規追加】パスワード再設定モードの画面
   if(step===3&&resetMode)return(
     <div className="welcome-screen auth-entry-screen">
-      <div className="welcome-bg-orb orb-one"/><div className="welcome-bg-orb orb-two"/>
-      <div className="auth-entry-card fade-up">
-        <div className="welcome-badge">{t('auth.resetBadge')}</div>
-        <div className="auth-panda">🐼🔑</div>
+      <div className="auth-entry-card entry-static">
+        <EntryPanda/>
         <h1>{t('auth.resetTitle')}</h1>
         <p>{t('auth.resetLead')}</p>
-        <label className="lbl">{t('auth.email')}</label>
-        <input className="field" placeholder="example@email.com" value={resetEmail} onChange={e=>setResetEmail(e.target.value)} autoCapitalize="none"/>
+        <label className="lbl" htmlFor="entry-email">{t('auth.email')}</label>
+        <input id="entry-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="example@email.com" value={resetEmail} onChange={e=>setResetEmail(e.target.value)} autoCapitalize="none"/>
         {(authError||authNotice)&&<div className={`auth-entry-msg ${authError?'err':''}`}>{authError||authNotice}</div>}
         <button className="welcome-main-btn" disabled={authLoading} onClick={async()=>{
           if(onResetPassword)await onResetPassword(resetEmail);
         }}>{authLoading?t('common.sending'):t('auth.sendReset')}</button>
-        <button className="welcome-sub-btn" onClick={()=>setResetMode(false)}>{t('auth.backToLogin')}</button>
+        <button className="welcome-sub-btn" disabled={authLoading} onClick={()=>{clearAuth();setResetMode(false);}}>{t('auth.backToLogin')}</button>
       </div>
     </div>
   );
 
   if(step===3)return(
     <div className="welcome-screen auth-entry-screen">
-      <div className="welcome-bg-orb orb-one"/><div className="welcome-bg-orb orb-two"/>
-      <div className="auth-entry-card fade-up">
-        <div className="welcome-badge">START</div>
-        <div className="auth-panda">🐼✨</div>
-        <h1>{t('auth.title')}</h1>
-        <p>{t('auth.leadReg')}</p>
-        <div className="auth-mode-row">
-          <button className={mode==='register'?'sel':''} onClick={()=>{setMode('register');setLocalError('');}}>{t('auth.tabRegister')}</button>
-          <button className={mode==='login'?'sel':''} onClick={()=>{setMode('login');setLocalError('');}}>{t('auth.tabLogin')}</button>
-        </div>
-        <label className="lbl">{t('auth.email')}</label>
-        <input className="field" placeholder="example@email.com" value={email} onChange={e=>setEmail(e.target.value)} autoCapitalize="none"/>
-        <label className="lbl">{t('auth.password')}</label>
-        <input className="field" type="password" placeholder={t(mode==='login'?'auth.passwordPhLogin':'auth.passwordPh')} value={pass} onChange={e=>setPass(e.target.value)}/>
-        {mode==='login'&&<button className="welcome-sub-btn" style={{marginTop:-4,marginBottom:6}} onClick={()=>{setResetEmail(email);setResetMode(true);}}>{t('auth.forgot')}</button>}
+      <div className="auth-entry-card entry-static">
+        <EntryPanda/>
+        <h1>{mode==='login'?t('auth.tabLogin'):t('auth.tabRegister')}</h1>
+        <p>{mode==='login'?(ytGetLang()==='ja'?'登録したメールアドレスでログインしてください。':'Use the email you signed up with.'):(ytGetLang()==='ja'?'メールアドレスでアカウントを作ります。':'Create an account with your email.')}</p>
+        <label className="lbl" htmlFor="entry-email">{t('auth.email')}</label>
+        <input id="entry-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="example@email.com" value={email} onChange={e=>setEmail(e.target.value)} autoCapitalize="none"/>
+        <label className="lbl" htmlFor="entry-password">{t('auth.password')}</label>
+        <input id="entry-password" autoComplete={mode==='login'?'current-password':'new-password'} className="field" type="password" placeholder={t(mode==='login'?'auth.passwordPhLogin':'auth.passwordPh')} value={pass} onChange={e=>setPass(e.target.value)}/>
+        {mode==='login'&&<button className="welcome-sub-btn" style={{marginTop:-4,marginBottom:6}} disabled={authLoading} onClick={()=>{clearAuth();setLocalError('');setLocalNotice('');setPass('');setResetEmail(email);setResetMode(true);}}>{t('auth.forgot')}</button>}
         {/* 【v50新規追加】新規登録のときだけ、13歳以上の確認と規約同意を表示する */}
         {mode==='register'&&<><AgeConfirmRow checked={age13} onChange={v=>{setAge13(v);setLocalError('');}}/><LegalConsentNote/></>}
         {(localError||authError||authNotice||localNotice)&&<div className={`auth-entry-msg ${(localError||authError)?'err':''}`}>{localError||authError||authNotice||localNotice}</div>}
@@ -4613,7 +4597,7 @@ function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onReset
             if(!result||!result.success)return; // エラーはauthErrorで表示される
             goOnboard();
           }
-        }}>{authLoading?t('common.checking'):mode==='register'?t('auth.submitRegister'):t('auth.submitLogin')}</button>
+        }}>{authLoading?t('common.checking'):mode==='register'?(ytGetLang()==='ja'?'無料で登録する':'Create account'):t('auth.submitLogin')}</button>
         {onGoogleLogin&&<>
           <div style={{display:'flex',alignItems:'center',gap:8,margin:'10px 0'}}>
             <div style={{flex:1,height:1,background:'#dceee8'}}/><span style={{fontSize:11,color:'#b0c8c0'}}>{t('common.or')}</span>
@@ -4626,8 +4610,11 @@ function RegisterScreen({onTrial,onDone,onLogin,onRegister,onGoogleLogin,onReset
             onGoogleLogin();
           }}>{t('auth.google')}</button>
         </>}
-        <button className="welcome-sub-btn" onClick={startTrial}>{t('auth.trial')}</button>
-        <button className="welcome-sub-btn" onClick={()=>setStep(2)}>{t('common.back')}</button>
+        {!onGoogleLogin&&mode==='login'&&<p className="entry-help">{ytGetLang()==='ja'?'以前Googleを使っていた方は、登録時と同じメールアドレスでパスワードの再設定をお試しください。':'Used Google before? Reset your password with the same email address instead of creating a new account.'}</p>}
+        <button className="entry-switch" disabled={authLoading} onClick={()=>{
+          clearAuth();setMode(mode==='login'?'register':'login');setLocalError('');setLocalNotice('');setPass('');setAge13(false);
+        }}>{mode==='login'?(ytGetLang()==='ja'?'はじめての方は新規登録':'New here? Create an account'):(ytGetLang()==='ja'?'登録済みの方はログイン':'Already registered? Log in')}</button>
+        <button className="entry-guide" disabled={authLoading} onClick={()=>{clearAuth();setPass('');setAge13(false);setLocalNotice('');setLocalError('');setStep(0);}}>{t('common.back')}</button>
       </div>
     </div>
   );
@@ -10207,4 +10194,3 @@ function BuildStamp(){
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
-

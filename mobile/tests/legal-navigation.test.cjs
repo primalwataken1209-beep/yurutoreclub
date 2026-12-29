@@ -79,7 +79,7 @@ for(const [name,titles] of Object.entries(PAGES))for(const [i,lang] of ['ja','en
     assert.ok(s.w.YT_NATIVE&&s.w.YT_NATIVE.target==='staging','the shell is running on the page');
   });
 test('the profile links in the running app go to the real pages, in Japanese and English',async t=>{
-  for(const [lang,trial,profile] of [['ja','まずは体験してみる','プロフ'],['en','Just look around first','Profile']]){
+  for(const [lang,trial,profile] of [['ja','登録せずに体験する','プロフ'],['en','Try without an account','Profile']]){
     const s=await open(t,{lang});
     for(let i=0;i<60&&!s.w.document.querySelector('#root button');i++)await settle(100);
     const button=l=>[...s.w.document.querySelectorAll('button')].find(b=>b.textContent.replace(/\s+/g,'').includes(l.replace(/\s+/g,'')));
