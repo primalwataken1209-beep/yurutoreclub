@@ -1,4 +1,4 @@
-# App Store screenshots of the iOS candidate 469cab6 on the iOS Simulator. Capture only, one job, 60 minutes at most.
+# App Store screenshots of the iOS candidate bc4a5f9 on the iOS Simulator. Capture only, one job, 60 minutes at most.
 # No secrets, no environment, no signing, no Apple upload, no sign-in, no SNS: the trial with fictional local data.
 # The candidate is a fixed commit checked out on its own; this branch only adds the capture tools, not app changes.
 # Runs on a push to this branch only (workflow_dispatch needs the file on the default branch).
@@ -6,7 +6,7 @@ name: iOS store capture (simulator, unsigned, trial only)
 
 on:
   push:
-    branches: [claude/ios-capture-469cab6]
+    branches: [claude/ios-capture-bc4a5f9]
 
 permissions:
   contents: read
@@ -16,13 +16,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CAPTURE_SHA: 469cab63a00ca70b9951c111ed428d5deaaedff7
+  CAPTURE_SHA: bc4a5f9a6efd6a8f09f685f04bdf66feca5e43f8
   PRODUCTION_HOST: eszheiabjwehcbrteqza.supabase.co
   STAGING_REF: knftduojdalnawvkbelt
 
 jobs:
   capture:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:
       run:
@@ -120,7 +120,7 @@ jobs:
       - name: Upload the images and records (kept 3 days)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ios-store-capture-469cab6
+          name: ios-store-capture-bc4a5f9
           path: ${{ runner.temp }}/store-capture
           if-no-files-found: error
           retention-days: 3

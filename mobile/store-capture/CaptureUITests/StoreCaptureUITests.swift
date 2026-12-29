@@ -14,14 +14,14 @@ final class StoreCaptureUITests: XCTestCase {
         init(_ lang: String) {
             // Verify against the candidate app strings before capture.
             if lang == "ja" {
-                language = "日本語"; trial = "まずは体験してみる"; walking = "ウォーキング"; weekly = "週1〜2回"; next = "次へ進む"
+                language = "日本語"; trial = "登録せずに体験する"; walking = "ウォーキング"; weekly = "週1〜2回"; next = "次へ進む"
                 start = "はじめる"; roomVisit = "お部屋に遊びに行く"; record = "＋"; running = "ランニング"; submit = "報告する ✓"
                 peek = "確認したよ"; roomBack = "← ホームへ戻る"
                 page = "ゆるいっぽ倶楽部"   // brand.name, line 249: the page title, which WebKit gives the page root as its label
                 panda = "パンジローに声をかける"   // room.tapAria, line 322: Panjiro's own tap target
                 picture = "パンダルーム"   // alt.room, line 190: the room picture
             } else {
-                language = "English"; trial = "Just look around first"; walking = "Walking"; weekly = "Once or twice a week"; next = "Continue"
+                language = "English"; trial = "Try without an account"; walking = "Walking"; weekly = "Once or twice a week"; next = "Continue"
                 start = "Start"; roomVisit = "Visit Panjiro's room"; record = "＋"; running = "Running"; submit = "Log it ✓"
                 peek = "Got it"; roomBack = "← Back to home"
                 page = "YuruIppo Club"    // brand.name, line 539
@@ -74,7 +74,7 @@ final class StoreCaptureUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: wait), "the app did not start")
 
-        // Single-tap guest flow in 469cab6.
+        // Single-tap guest flow in bc4a5f9.
         tap(app, l.language, exact: true)
         tap(app, l.trial, exact: true)
         XCTAssertTrue(find(app, l.roomVisit, exact: false).waitForExistence(timeout: wait), "trial home")
