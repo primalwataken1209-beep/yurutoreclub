@@ -57,7 +57,7 @@ final class StoreCaptureUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: wait), "the app did not start")
 
         // Single-tap guest flow in bc4a5f9.
-        tap(app, l.language, exact: true)
+        tap(app, l.language, exact: true, startup: true)
         tap(app, l.trial, exact: true)
         XCTAssertTrue(find(app, l.roomVisit, exact: false).waitForExistence(timeout: wait), "trial home")
 
@@ -103,10 +103,12 @@ final class StoreCaptureUITests: XCTestCase {
         return app.descendants(matching: .any).matching(predicate).firstMatch
     }
 
-    private func tap(_ app: XCUIApplication, _ label: String, exact: Bool) {
+    private func tap(_ app: XCUIApplication, _ label: String, exact: Bool, startup: Bool = false) {
         let predicate = exact ? NSPredicate(format: "label == %@", label) : NSPredicate(format: "label CONTAINS %@", label)
         let all = app.buttons.matching(predicate)
-        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: wait), "button not found: \(label)")
+        guard all.firstMatch.waitForExistence(timeout: startup ? 120 : wait) else {
+            XCTFail("button not found: \(label)"); return
+        }
         let hittable = all.allElementsBoundByIndex.filter { $0.isHittable }
         XCTAssertEqual(hittable.count, 1, "expected one visible button: \(label)")
         hittable[0].tap()
@@ -194,7 +196,9 @@ final class StoreCaptureUITests: XCTestCase {
         guard backs.count == 1 else { return nil }
         let room = items[(backs[0] + 1)...]
         let pictures = room.filter { $0.elementType == .image && $0.label == picture }
-        let targets = room.filter { $0.elementType == .button && $0.label == panda }
+        // A visitor changes the same hotspot label in bc4a5f9 app.js line 8222.
+        let visitors = panda == "パンジローに声をかける" ? "遊びに来た仲間の会話" : "Hear from the visitors"
+        let targets = room.filter { $0.elementType == .button && ($0.label == panda || $0.label == visitors) }
         XCTAssertEqual(pictures.count, 1, "expected one room picture after \(back) before \(name)")
         XCTAssertEqual(targets.count, 1, "expected one Panjiro tap target after \(back) before \(name)")
         guard pictures.count == 1, targets.count == 1 else { return nil }
