@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Collects the 8 screenshots exported from the result bundles, checks their pixel sizes against the App Store sizes below,
+// Collects the two screenshots per job exported from the result bundles, checks their pixel sizes against the App Store sizes below,
 // and writes images/ and manifest.json. Usage: node collect-images.cjs <capture out dir> <simulators.json> <candidate sha> <dest>
 // Sizes (portrait, pixels) from Apple's "Screenshot specifications"; re-check the page before each run.
 'use strict';
@@ -16,7 +16,9 @@ const entries=dir=>{const m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.j
   return found;};
 fs.mkdirSync(path.join(dest,'images'),{recursive:true});
 const out=[];
-for(const dev of ['iphone','ipad'])for(const lang of ['ja','en']){
+const {SHOT_DEVICE:dev,SHOT_LANG:lang}=process.env;
+if(!['iphone','ipad'].includes(dev)||!['ja','en'].includes(lang))fail('unexpected selection');
+{
   const dir=path.join(src,`attachments-${dev}-${lang}`);
   for(const shot of ['1-record','2-room']){
     const want=`${dev}-${lang}-${shot}`;

@@ -7,9 +7,11 @@ app=$1; xctestrun=$2; picks=$3; out=$4
 mkdir -p "$out"
 field() { node -e 'const j=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o[k],j);process.stdout.write(String(v))' "$picks" "$1"; }
 runtime=$(field runtime.id)
-for dev in iphone ipad; do
+[[ "$SHOT_DEVICE" == iphone || "$SHOT_DEVICE" == ipad ]] || exit 2
+[[ "$SHOT_LANG" == ja || "$SHOT_LANG" == en ]] || exit 2
+for dev in "$SHOT_DEVICE"; do
   type=$(field "$dev.id")
-  for lang in ja en; do
+  for lang in "$SHOT_LANG"; do
     name="capture-$dev-$lang"
     udid=$(xcrun simctl create "$name" "$type" "$runtime")
     echo "$dev $lang $udid" >> "$out/simulators-used.txt"

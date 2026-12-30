@@ -36,27 +36,9 @@ final class StoreCaptureUITests: XCTestCase {
     private var pandaLabel: String?
     private var roomBackLabel: String?
     private var pictureLabel: String?
-    private var dumped = false
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-    }
-
-    // At the first failure, keep what the app showed: a screenshot and the accessibility tree the test searched
-    // (run 47540330822 failed with neither). Both are attachments of the result bundle; trial screens with fictional data only.
-    override func record(_ issue: XCTIssue) {
-        if !dumped, let app = app {
-            dumped = true
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "failure-screen"
-            shot.lifetime = .keepAlways
-            add(shot)
-            let tree = XCTAttachment(string: app.debugDescription)
-            tree.name = "failure-accessibility-tree"
-            tree.lifetime = .keepAlways
-            add(tree)
-        }
-        super.record(issue)
     }
 
     func testCaptureTrialScreens() throws {

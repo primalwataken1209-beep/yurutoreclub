@@ -1,4 +1,4 @@
-# App Store screenshots of the iOS candidate bc4a5f9 on the iOS Simulator. Capture only, one job, 60 minutes at most.
+# App Store screenshots of the iOS candidate bc4a5f9 on the iOS Simulator. Capture only, independent device/language pairs.
 # No secrets, no environment, no signing, no Apple upload, no sign-in, no SNS: the trial with fictional local data.
 # The candidate is a fixed commit checked out on its own; this branch only adds the capture tools, not app changes.
 # Runs on a push to this branch only (workflow_dispatch needs the file on the default branch).
@@ -6,7 +6,7 @@ name: iOS store capture (simulator, unsigned, trial only)
 
 on:
   push:
-    branches: [claude/ios-capture-bc4a5f9]
+    branches: [claude/ios-capture-bc4a5f9-split]
 
 permissions:
   contents: read
@@ -22,6 +22,15 @@ env:
 
 jobs:
   capture:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        device: [iphone, ipad]
+        locale: [ja, en]
+    env:
+      SHOT_DEVICE: ${{ matrix.device }}
+      SHOT_LANG: ${{ matrix.locale }}
     runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:
@@ -81,7 +90,8 @@ jobs:
       - name: Block the app's hosts on this runner and check the block
         run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
       # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
-      - name: Capture (iPhone and iPad, Japanese and English)
+      - name: Capture selected device and language
+        timeout-minutes: 37
         run: |
           grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
           app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
@@ -93,14 +103,12 @@ jobs:
       - name: Network record
         if: always()
         run: sudo bash tools/mobile/store-capture/network-report.sh "$RUNNER_TEMP/net" "$RUNNER_TEMP"
-      # Only when something failed: the block and network records and, if a capture test failed, its summary and attachments
-      # (the screen and accessibility tree at the failure, and any screenshot taken before it; trial screens with fictional data).
-      # Not checked images, not for the store. Public repository: runner addresses, routes, pf counters, nc errors, no credentials.
+      # Failed cases only: keep network records and existing synthetic attachments.
       - name: Upload the diagnostics (failure only, kept 3 days)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ios-store-capture-diagnostics
+          name: ios-store-capture-diagnostics-${{ matrix.device }}-${{ matrix.locale }}
           path: |
             ${{ runner.temp }}/net/*.txt
             ${{ runner.temp }}/net/*.err
@@ -120,7 +128,7 @@ jobs:
       - name: Upload the images and records (kept 3 days)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ios-store-capture-bc4a5f9
+          name: ios-store-capture-bc4a5f9-${{ matrix.device }}-${{ matrix.locale }}
           path: ${{ runner.temp }}/store-capture
           if-no-files-found: error
           retention-days: 3
