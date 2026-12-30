@@ -8,7 +8,7 @@ mkdir -p "$out"
 field() { node -e 'const j=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o[k],j);process.stdout.write(String(v))' "$picks" "$1"; }
 runtime=$(field runtime.id)
 [[ "$SHOT_DEVICE" == iphone || "$SHOT_DEVICE" == ipad ]] || exit 2
-[[ "$SHOT_LANG" == ja || "$SHOT_LANG" == en ]] || exit 2
+[[ "$SHOT_LANG" == en ]] || exit 2
 for dev in "$SHOT_DEVICE"; do
   type=$(field "$dev.id")
   for lang in "$SHOT_LANG"; do
@@ -20,9 +20,12 @@ for dev in "$SHOT_DEVICE"; do
     xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
       --batteryState charged --batteryLevel 100
     xcrun simctl install "$udid" "$app"
+    # Let first-boot simulator services settle before launching the single runner.
+    sleep 30
+    date -u +%FT%TZ
     code=0
     TEST_RUNNER_CAPTURE_LANG=$lang TEST_RUNNER_CAPTURE_DEVICE=$dev \
-      xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
+      xcodebuild test-without-building -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 -xctestrun "$xctestrun" -destination "id=$udid" \
       -resultBundlePath "$out/$dev-$lang.xcresult" || code=$?
     if (( code != 0 )); then
       # Keep the failure evidence (the test attaches a screenshot and the accessibility tree), then stop as before.

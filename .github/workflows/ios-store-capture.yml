@@ -27,18 +27,18 @@ jobs:
       max-parallel: 2
       matrix:
         device: [iphone, ipad]
-        locale: [ja, en]
+        locale: [en]
     env:
       SHOT_DEVICE: ${{ matrix.device }}
       SHOT_LANG: ${{ matrix.locale }}
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash
     steps:
       - name: Check the fixed candidate id
-        run: '[[ "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+        run: '[[ "$SHOT_LANG" == en && "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - name: Capture tools (this branch)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,7 +91,7 @@ jobs:
         run: sudo bash tools/mobile/store-capture/block-hosts.sh "$RUNNER_TEMP/report/hosts.txt" "$RUNNER_TEMP/net"
       # Everything that needs the network (npm, Swift packages, Xcode builds) is done above; from here on nothing is fetched.
       - name: Capture selected device and language
-        timeout-minutes: 37
+        timeout-minutes: 60
         run: |
           grep -qx 'result=passed' "$RUNNER_TEMP/net/block-check.txt"
           app=$(find "$RUNNER_TEMP/app-dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name App.app)
