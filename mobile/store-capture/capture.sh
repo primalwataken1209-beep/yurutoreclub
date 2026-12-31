@@ -8,7 +8,7 @@ mkdir -p "$out"
 field() { node -e 'const j=require(process.argv[1]);const v=process.argv[2].split(".").reduce((o,k)=>o[k],j);process.stdout.write(String(v))' "$picks" "$1"; }
 runtime=$(field runtime.id)
 [[ "$SHOT_DEVICE" == iphone || "$SHOT_DEVICE" == ipad ]] || exit 2
-[[ "$SHOT_LANG" == en ]] || exit 2
+[[ "$SHOT_LANG" == ja || "$SHOT_LANG" == en ]] || exit 2
 for dev in "$SHOT_DEVICE"; do
   type=$(field "$dev.id")
   for lang in "$SHOT_LANG"; do

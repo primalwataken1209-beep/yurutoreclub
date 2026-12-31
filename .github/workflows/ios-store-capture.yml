@@ -1,4 +1,4 @@
-# App Store screenshots of the iOS candidate bc4a5f9 on the iOS Simulator. Capture only, independent device/language pairs.
+# App Store screenshots of the iOS candidate c733d40 on the iOS Simulator. Capture only, independent device/language pairs.
 # No secrets, no environment, no signing, no Apple upload, no sign-in, no SNS: the trial with fictional local data.
 # The candidate is a fixed commit checked out on its own; this branch only adds the capture tools, not app changes.
 # Runs on a push to this branch only (workflow_dispatch needs the file on the default branch).
@@ -6,7 +6,7 @@ name: iOS store capture (simulator, unsigned, trial only)
 
 on:
   push:
-    branches: [claude/ios-capture-bc4a5f9-split]
+    branches: [claude/ios-capture-c733d40-split]
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CAPTURE_SHA: bc4a5f9a6efd6a8f09f685f04bdf66feca5e43f8
+  CAPTURE_SHA: c733d406846a6be109012c107e2b15d8c3a38bd1
   PRODUCTION_HOST: eszheiabjwehcbrteqza.supabase.co
   STAGING_REF: knftduojdalnawvkbelt
 
@@ -27,7 +27,7 @@ jobs:
       max-parallel: 2
       matrix:
         device: [iphone, ipad]
-        locale: [en]
+        locale: [ja, en]
     env:
       SHOT_DEVICE: ${{ matrix.device }}
       SHOT_LANG: ${{ matrix.locale }}
@@ -38,7 +38,7 @@ jobs:
         shell: bash
     steps:
       - name: Check the fixed candidate id
-        run: '[[ "$SHOT_LANG" == en && "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+        run: '[[ "$SHOT_LANG" =~ ^(ja|en)$ && "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - name: Capture tools (this branch)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,7 +128,7 @@ jobs:
       - name: Upload the images and records (kept 3 days)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ios-store-capture-bc4a5f9-${{ matrix.device }}-${{ matrix.locale }}
+          name: ios-store-capture-c733d40-${{ matrix.device }}-${{ matrix.locale }}
           path: ${{ runner.temp }}/store-capture
           if-no-files-found: error
           retention-days: 3
