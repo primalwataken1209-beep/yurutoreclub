@@ -204,6 +204,16 @@ final class StoreCaptureUITests: XCTestCase {
         guard pictures.count == 1, targets.count == 1 else { return nil }
         let box = targets[0].frame
         XCTAssertTrue(pictures[0].frame.contains(box), "Panjiro's box \(box) is not inside the room picture \(pictures[0].frame) before \(name)")
+        // In four-person scenes the button spans the entire group. Only the
+        // second sprite is Panjiro. Keep both color thresholds unchanged.
+        let groupLabels: Set<String> = ["4人でピザを分けっこ。", "みんなで、つるつるラーメン。", "今日はみんなでお寿司！", "せーの！ 4人でゆるっと筋トレ。"]
+        if room.contains(where: { groupLabels.contains($0.label) }) {
+            guard targets[0].label == visitors else {
+                XCTFail("Group scene without group hotspot"); return nil
+            }
+            return CGRect(x: box.minX + 0.26 * box.width, y: box.minY,
+                          width: 0.23 * box.width, height: box.height)
+        }
         return box
     }
 
@@ -249,10 +259,10 @@ final class StoreCaptureUITests: XCTestCase {
         guard let app = app else { XCTFail("no app before \(name)"); return }
         assertNotZoomed(app, name)
         let screen = XCUIScreen.main.screenshot()
-        if panjiro { assertPanjiroDrawn(app, screen, name) }
         let shot = XCTAttachment(screenshot: screen)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+        if panjiro { assertPanjiroDrawn(app, screen, name) }
     }
 }

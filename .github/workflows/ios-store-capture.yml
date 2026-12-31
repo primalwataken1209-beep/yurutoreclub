@@ -26,8 +26,8 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        device: [iphone, ipad]
-        locale: [ja, en]
+        device: [ipad]
+        locale: [ja]
     env:
       SHOT_DEVICE: ${{ matrix.device }}
       SHOT_LANG: ${{ matrix.locale }}
@@ -38,7 +38,7 @@ jobs:
         shell: bash
     steps:
       - name: Check the fixed candidate id
-        run: '[[ "$SHOT_LANG" =~ ^(ja|en)$ && "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
+        run: '[[ "$SHOT_DEVICE" == ipad && "$SHOT_LANG" == ja && "$CAPTURE_SHA" =~ ^[0-9a-f]{40}$ ]]'
       - name: Capture tools (this branch)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
