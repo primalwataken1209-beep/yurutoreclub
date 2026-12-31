@@ -8075,6 +8075,7 @@ const actionAssetOk=useV47?true:panda42AssetReady(livingPose);
         <div className="room-v3-level">Lv.{level}<small>{unlocked.length}/{items.length}</small></div>
       </div>
 
+      <div className="room-v3-viewport">
       <div className="room-v3-world" ref={worldRef} onClick={chooseTalk}>
         {/* 【v30変更】家具なし背景+解放済み透過レイヤー方式(バイブル§9.4)。
             背景imgが通常フローでステージの大きさを決め、各レイヤーはinset:0で完全に追従する。
@@ -8242,12 +8243,13 @@ const actionAssetOk=useV47?true:panda42AssetReady(livingPose);
           {!baseFallback&&!fullView&&monologueOn&&!speechOpen&&(
             <div className="room-today-monologue" aria-live="off">{roomTodayMonologue(band.id)}</div>
           )}
+        </div>
+      </div>
           {/* 時刻・季節チップ(小さく・部屋を隠さない) */}
           <div className="room-status-chip" aria-label={t('ui.roomStatusAria',{band:tl(band),time:clockText,season:tl(season)})}>
             <span>{band.icon} {tl(band)} {clockText}</span>
             <span className="rsc-season">{season.icon} {tl(season)} {season.dateText}</span>
           </div>
-        </div>
       </div>
       {/* 【v41.2fix】自己診断表示。URLに ?debug=1 を付けたときだけ出る（通常は一切表示されない）。
           実機で「夜にならない」ときは、どの値が想定と違うかをここで確認できる。 */}
